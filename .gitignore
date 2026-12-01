@@ -1,0 +1,13 @@
+.env
+node_modules/
+.next/
+__pycache__/
+*.pyc
+backend/models/
+.DS_Store
+.pytest_cache/
+certbot/
+
+# Docker / local artifacts
+*.log
+/tmp/

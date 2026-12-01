@@ -1,0 +1,113 @@
+# TrustLens AI — full stack.
+# Source code is BIND-MOUNTED into every app container, so edits on the host
+# are picked up live (uvicorn --reload / next dev) without rebuilding images.
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: trustlens-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-trustlens}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-trustlens}
+      POSTGRES_DB: ${POSTGRES_DB:-trustlens}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-trustlens} -d ${POSTGRES_DB:-trustlens}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [trustlens]
+
+  redis:
+    image: redis:7-alpine
+    container_name: trustlens-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [trustlens]
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: trustlens-backend
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      MODEL_DIR: /app/models
+      PYTHONPATH: /app
+    volumes:
+      # >>> live code mount: edit ./backend on the host, uvicorn reloads <<<
+      - ./backend:/app
+      - modelcache:/app/models
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    entrypoint: ["/app/entrypoint.sh"]
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/app"]
+    expose: ["8000"]
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/api/v1/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    networks: [trustlens]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: trustlens-frontend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      # Browser-side calls go through nginx; server-side calls use the internal network.
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080/api/v1}
+      INTERNAL_API_BASE_URL: http://backend:8000/api/v1
+      WATCHPACK_POLLING: "true"
+    volumes:
+      # >>> live code mount: edit ./frontend on the host, next dev reloads <<<
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      backend: {condition: service_started}
+    expose: ["3000"]
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    networks: [trustlens]
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: trustlens-nginx
+    restart: unless-stopped
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "${PUBLIC_PORT:-8080}:80"
+    depends_on: [backend, frontend]
+    networks: [trustlens]
+
+volumes:
+  pgdata:
+  redisdata:
+  modelcache:
+
+networks:
+  trustlens:
+    driver: bridge

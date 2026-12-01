@@ -1,0 +1,321 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   TOKENS — cream paper, banana yellow, warm ink.
+   Light is the default; `html.dark` swaps the same names.
+   ============================================================ */
+
+:root,
+html.light {
+  color-scheme: light;
+
+  --ink-950: 255 253 248;   /* page */
+  --ink-900: 255 255 255;   /* card */
+  --ink-850: 253 250 242;   /* alt surface */
+  --ink-800: 250 246 236;
+  --ink-750: 245 240 228;
+  --ink-700: 238 232 218;
+  --ink-600: 226 219 203;
+
+  --c-contrast: 26 24 20;   /* headings */
+  --on-accent: 255 253 248; /* text on ink-filled buttons */
+
+  --s-100: 26 24 20;
+  --s-200: 38 35 30;
+  --s-300: 62 58 50;
+  --s-400: 92 86 76;
+  --s-500: 124 116 103;
+  --s-600: 140 132 117;
+  --s-700: 196 188 172;
+  --s-800: 224 217 203;
+  --s-900: 240 235 224;
+
+  --banana: 255 209 64;
+  --banana-soft: 255 243 206;
+  --banana-deep: 214 158 0;
+  --banana-text: 135 98 2;  /* readable gold on cream */
+
+  --green: 46 143 101;
+  --green-text: 20 109 73;
+  --alert: 214 110 48;
+  --alert-text: 170 79 24;
+  --critical: 214 54 76;
+  --critical-text: 178 28 52;
+
+  --line: 26 24 20;
+  --shadow-soft: 0 1px 2px rgb(26 24 20 / 0.04);
+  --shadow-lift: 0 1px 2px rgb(26 24 20 / 0.04), 0 10px 24px -16px rgb(26 24 20 / 0.18);
+  --shadow-float: 0 24px 56px -28px rgb(26 24 20 / 0.24);
+
+  --selection: rgb(255 209 64 / 0.45);
+  --scrollbar: rgb(26 24 20 / 0.16);
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --ink-950: 22 20 17;
+  --ink-900: 30 27 23;
+  --ink-850: 36 32 27;
+  --ink-800: 44 39 33;
+  --ink-750: 54 48 40;
+  --ink-700: 66 59 49;
+  --ink-600: 84 75 63;
+
+  --c-contrast: 250 247 240;
+  --on-accent: 26 24 20;
+
+  --s-100: 250 247 240;
+  --s-200: 238 234 225;
+  --s-300: 212 206 194;
+  --s-400: 173 166 152;
+  --s-500: 140 132 119;
+  --s-600: 112 104 92;
+  --s-700: 88 81 70;
+  --s-800: 64 58 49;
+  --s-900: 44 39 33;
+
+  --banana: 255 209 64;
+  --banana-soft: 72 60 28;
+  --banana-deep: 255 196 25;
+  --banana-text: 250 198 60;
+
+  --green: 70 183 134;
+  --green-text: 94 203 155;
+  --alert: 230 134 74;
+  --alert-text: 240 157 103;
+  --critical: 232 85 108;
+  --critical-text: 246 120 140;
+
+  --line: 250 247 240;
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 28px -18px rgb(0 0 0 / 0.8);
+  --shadow-float: 0 24px 56px -28px rgb(0 0 0 / 0.85);
+
+  --selection: rgb(255 209 64 / 0.3);
+  --scrollbar: rgb(250 247 240 / 0.16);
+}
+
+* { -webkit-tap-highlight-color: transparent; }
+html { scroll-behavior: smooth; }
+html, body { height: 100%; }
+
+body {
+  @apply bg-ink-950 text-slate-400 antialiased;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+::selection { background: var(--selection); }
+
+@layer base {
+  h1, h2, h3, h4 { @apply font-semibold tracking-tight text-white; }
+  p, li { line-height: 1.75; }
+}
+
+@layer components {
+  /* ---------- Surfaces: flat cards, hairline borders ---------- */
+  .panel {
+    @apply relative rounded-2xl border;
+    border-color: rgb(var(--line) / 0.1);
+    background-color: rgb(var(--ink-900));
+    transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.25s ease,
+      transform 0.25s ease;
+  }
+  .panel-pad { @apply panel p-6 sm:p-7; }
+  .panel-hover {
+    @apply transition-all duration-300;
+  }
+  .panel-hover:hover {
+    border-color: rgb(var(--line) / 0.22);
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-2px);
+  }
+
+  /* ---------- Buttons: ink-filled primary, quiet secondary ---------- */
+  .btn {
+    @apply relative inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5
+           text-sm font-medium transition-all duration-200 outline-none
+           focus-visible:ring-2 focus-visible:ring-offset-2
+           disabled:cursor-not-allowed disabled:opacity-40;
+    --tw-ring-color: rgb(var(--banana));
+    --tw-ring-offset-color: rgb(var(--ink-950));
+  }
+  .btn-primary {
+    @apply btn;
+    background-color: rgb(var(--c-contrast));
+    color: rgb(var(--on-accent));
+  }
+  .btn-primary:hover:not(:disabled) { opacity: 0.86; }
+  .btn-primary:active:not(:disabled) { transform: scale(0.985); }
+
+  .btn-banana {
+    @apply btn;
+    background-color: rgb(var(--banana));
+    color: rgb(26 24 20);
+  }
+  .btn-banana:hover:not(:disabled) { background-color: rgb(var(--banana-deep)); }
+
+  .btn-ghost {
+    @apply btn border text-slate-300;
+    border-color: rgb(var(--line) / 0.16);
+    background-color: transparent;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    border-color: rgb(var(--line) / 0.32);
+    color: rgb(var(--c-contrast));
+  }
+  .btn-danger {
+    @apply btn border text-critical-400;
+    border-color: rgb(var(--critical) / 0.35);
+  }
+
+  .btn-spinner {
+    @apply h-3.5 w-3.5 animate-spin rounded-full border-2;
+    border-color: rgb(var(--on-accent) / 0.3);
+    border-top-color: rgb(var(--on-accent));
+  }
+
+  /* text/icons sitting on an ink-filled surface */
+  .on-accent { color: rgb(var(--on-accent)); }
+
+  /* ---------- Inputs ---------- */
+  .input {
+    @apply w-full rounded-xl border px-4 py-3 text-sm text-slate-200
+           placeholder:text-slate-600 outline-none transition-all duration-200;
+    border-color: rgb(var(--line) / 0.14);
+    background-color: rgb(var(--ink-850));
+  }
+  .input:focus {
+    border-color: rgb(var(--banana-deep));
+    background-color: rgb(var(--ink-900));
+    box-shadow: 0 0 0 3px rgb(var(--banana) / 0.25);
+  }
+  textarea.input { @apply leading-relaxed; }
+  .label { @apply mb-2 block text-2xs font-semibold uppercase tracking-[.12em] text-slate-500; }
+  select.input option { background-color: rgb(var(--ink-900)); color: rgb(var(--s-200)); }
+
+  /* ---------- Chips ---------- */
+  .chip {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1
+           text-2xs font-medium;
+  }
+  .chip-neutral {
+    @apply chip text-slate-500;
+    background-color: rgb(var(--line) / 0.06);
+  }
+  .chip-azure, .chip-banana, .chip-caution, .chip-demo {
+    @apply chip;
+    background-color: rgb(var(--banana) / 0.22);
+    color: rgb(var(--banana-text));
+  }
+  .chip-aqua, .chip-safe {
+    @apply chip;
+    background-color: rgb(var(--green) / 0.16);
+    color: rgb(var(--green-text));
+  }
+  .chip-critical {
+    @apply chip;
+    background-color: rgb(var(--critical) / 0.14);
+    color: rgb(var(--critical-text));
+  }
+
+  /* ---------- Type ---------- */
+  .eyebrow { @apply text-2xs font-semibold uppercase tracking-[.18em] text-slate-500; }
+  .section-title {
+    @apply font-display text-2xl font-normal tracking-tight text-white sm:text-3xl;
+  }
+  .display {
+    @apply font-display font-normal tracking-tight text-white;
+  }
+  .tablehead {
+    @apply text-left text-2xs font-semibold uppercase tracking-[.1em] text-slate-500;
+  }
+  .gradient-text { color: rgb(var(--banana-text)); }
+
+  /* banana highlighter behind a word */
+  .mark {
+    background: linear-gradient(transparent 62%, rgb(var(--banana) / 0.55) 62%);
+    padding: 0 0.12em;
+  }
+
+  .hairline {
+    @apply h-px w-full border-0;
+    background-color: rgb(var(--line) / 0.1);
+  }
+
+  .skeleton {
+    @apply rounded-xl;
+    background-color: rgb(var(--line) / 0.05);
+    background-image: linear-gradient(
+      90deg,
+      rgb(var(--line) / 0) 0%,
+      rgb(var(--line) / 0.06) 50%,
+      rgb(var(--line) / 0) 100%
+    );
+    background-size: 200% 100%;
+    @apply animate-shimmer;
+  }
+
+  /* collapsible detail block used across result pages */
+  .disclosure > summary {
+    @apply flex cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm
+           font-medium text-slate-300 transition-colors;
+  }
+  .disclosure > summary:hover { color: rgb(var(--c-contrast)); }
+  .disclosure > summary::-webkit-details-marker { display: none; }
+  .disclosure > summary .caret { transition: transform 0.25s ease; }
+  .disclosure[open] > summary .caret { transform: rotate(90deg); }
+  .disclosure[open] > summary { color: rgb(var(--c-contrast)); }
+
+  /* retired decorative classes — kept as inert so nothing breaks */
+  .aurora-blob, .grid-bg { display: none; }
+}
+
+@layer utilities {
+  .delay-50 { animation-delay: 50ms; }
+  .delay-100 { animation-delay: 100ms; }
+  .delay-150 { animation-delay: 150ms; }
+  .delay-200 { animation-delay: 200ms; }
+  .delay-300 { animation-delay: 300ms; }
+  .delay-400 { animation-delay: 400ms; }
+  .delay-500 { animation-delay: 500ms; }
+  .delay-700 { animation-delay: 700ms; }
+
+  .reveal { opacity: 0; transform: translateY(16px); }
+  .reveal.is-visible { animation: fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .text-balance { text-wrap: balance; }
+}
+
+/* ---------- Theme toggle ---------- */
+.theme-icon { transition: opacity 0.35s ease, transform 0.35s ease; }
+html.light .theme-icon-sun { opacity: 1; transform: rotate(0) scale(1); }
+html.light .theme-icon-moon { opacity: 0; transform: rotate(-90deg) scale(0.5); }
+html.dark .theme-icon-sun { opacity: 0; transform: rotate(90deg) scale(0.5); }
+html.dark .theme-icon-moon { opacity: 1; transform: rotate(0) scale(1); }
+
+html.theme-animating,
+html.theme-animating * {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease !important;
+}
+
+/* ---------- Scrollbar ---------- */
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal { opacity: 1; transform: none; }
+}
