@@ -11,17 +11,21 @@ fi
 
 compose=(docker compose -p antam --env-file .env.production -f docker-compose.production.yml)
 "${compose[@]}" config --quiet
-"${compose[@]}" up -d --build
+"${compose[@]}" up -d --build db redis backend frontend
+# Refresh both mounted config and upstream DNS after app containers change.
+"${compose[@]}" up -d --no-deps --force-recreate nginx
 
-port="$(awk -F= '$1 == "PUBLIC_PORT" { value=$2 } END { gsub(/[\r\" ]/, "", value); print value }' .env.production)"
+binding="$("${compose[@]}" port nginx 80)"
+port="${binding##*:}"
 if [[ ! "$port" =~ ^[0-9]+$ ]]; then
-  echo "PUBLIC_PORT in .env.production must be a numeric port." >&2
+  echo "Cannot determine the published nginx port." >&2
   exit 1
 fi
 
 health_url="http://127.0.0.1:${port}/api/v1/health"
 for attempt in {1..60}; do
-  if curl --silent --show-error --fail --max-time 5 "$health_url" >/dev/null; then
+  if curl --silent --show-error --fail --max-time 5 "$health_url" >/dev/null && \
+     curl --silent --show-error --fail --max-time 5 "http://127.0.0.1:${port}/assistant" >/dev/null; then
     echo "Production is healthy at 127.0.0.1:${port}."
     exit 0
   fi

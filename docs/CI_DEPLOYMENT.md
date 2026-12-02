@@ -25,4 +25,4 @@ Không đưa private key vào Git. Public key tương ứng đã được thêm 
 
 ## VPS
 
-Production config nằm trong `~/MoMoTechDay/.env.production` trên server, quyền `0600`; các secret ứng dụng được sinh riêng trên VPS. Compose chỉ mở `127.0.0.1:18080`, không mở cổng web ra Internet. Để truy cập qua domain, cần cấu hình DNS và reverse proxy HTTPS riêng.
+Production config nằm trong `~/MoMoTechDay/.env.production` trên server, quyền `0600`; các secret ứng dụng được sinh riêng trên VPS. Compose mở HTTP ở `0.0.0.0:8080` để reverse proxy hiện có truy cập. Proxy của domain `momo-techday.kindredlattice.com` trỏ tới cổng `8080` của VPS và kết thúc TLS ở phía proxy. `PUBLIC_BIND_ADDRESS` và `PUBLIC_PORT` có thể cấu hình trong env; DB/Redis/backend vẫn không publish cổng host. Nginx được tạo lại sau mỗi deploy để nạp config và địa chỉ container mới. Health check kiểm tra cả API lẫn trang trợ lý.

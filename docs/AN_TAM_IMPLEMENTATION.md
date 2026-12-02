@@ -78,9 +78,9 @@ Sau đó chạy `python scripts/package_handoff.py` (cần reportlab, Pillow, im
 
 ## Production cho momo-techday.kindredlattice.com
 
-Dùng `docker-compose.production.yml`: frontend build production, API không reload, DB/Redis/backend không mở cổng host, nginx chỉ bind loopback `127.0.0.1:18080`. Tạo `.env.production` từ `.env.production.example` và sinh secrets ngẫu nhiên; file thật bị loại khỏi Git/ZIP. Dùng project Compose riêng `antam` để không đụng dịch vụ khác trên VPS.
+Dùng `docker-compose.production.yml`: frontend build production, API không reload, DB/Redis/backend không mở cổng host, nginx mở HTTP ở `0.0.0.0:8080` cho reverse proxy hiện có. Tạo `.env.production` từ `.env.production.example` và sinh secrets ngẫu nhiên; file thật bị loại khỏi Git/ZIP. Dùng project Compose riêng `antam` để không đụng dịch vụ khác trên VPS.
 
-Nếu host có reverse proxy, thêm virtual host cho domain trỏ `http://127.0.0.1:18080` và cấp TLS ở proxy đó. Nếu project được quyền sở hữu cổng 80/443, profile `edge` cung cấp Caddy tự cấp TLS sau khi DNS trỏ đúng máy: `docker compose -p antam --env-file .env.production -f docker-compose.production.yml --profile edge up -d --build`.
+Nếu host có reverse proxy, thêm virtual host cho domain trỏ HTTP vào cổng `8080` của VPS (hoặc `http://127.0.0.1:8080` nếu proxy cùng host) và cấp TLS ở proxy đó. Nếu project được quyền sở hữu cổng 80/443, profile `edge` cung cấp Caddy tự cấp TLS sau khi DNS trỏ đúng máy: `docker compose -p antam --env-file .env.production -f docker-compose.production.yml --profile edge up -d --build`.
 
 Chỉ bật `SEED_ON_STARTUP=true` trên môi trường demo có chủ đích vì tài khoản mẫu được công bố. Production secrets placeholder hoặc dưới 32 ký tự bị từ chối ngay lúc khởi động. Source đã có trên VPS; cập nhật qua GitHub Actions → SSH → Makefile, build và chạy container trên server.
 
