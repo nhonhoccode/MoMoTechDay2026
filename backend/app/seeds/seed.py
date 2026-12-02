@@ -34,6 +34,16 @@ DEMO_USERS = [
     ("admin@trustlens.demo", "TrustLens#2026", "Quản trị viên demo", "admin"),
     ("analyst@trustlens.demo", "TrustLens#2026", "Chuyên viên phân tích demo", "analyst"),
     ("demo@trustlens.demo", "TrustLens#2026", "Người dùng demo", "user"),
+    # Ordinary users so the sender/receiver flow can be demonstrated with two
+    # real logins side by side (e.g. one normal window, one incognito).
+    # Each one backs an entry in the demo address book on /transfer, so a
+    # verification request is delivered straight to their account instead of the
+    # sender having to copy a link around.
+    ("an@trustlens.demo", "TrustLens#2026", "Nguyễn Văn An", "user"),
+    ("binh@trustlens.demo", "TrustLens#2026", "Trần Thị Bình", "user"),
+    ("me@trustlens.demo", "TrustLens#2026", "Mẹ", "user"),
+    ("shop@trustlens.demo", "TrustLens#2026", "Shop bán iPhone (Facebook)", "user"),
+    ("ctv@trustlens.demo", "TrustLens#2026", "Người tuyển CTV (Zalo)", "user"),
 ]
 
 # DEMO community phone reports (clearly fictional numbers in the +84 test range).

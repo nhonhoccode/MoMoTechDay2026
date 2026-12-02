@@ -79,33 +79,109 @@ def call_structured(schema, data: dict, instruction: str):
         ) from exc
 
 
-def suggest_questions(purpose: str) -> dict:
+# Questions whose answers live in NO system: not in a bank record, not in a
+# leaked database, not on a hacked Zalo account. A scammer holding stolen PII or
+# a cloned voice still cannot answer them. Grouped by the relationship the sender
+# declared, because shared knowledge differs per relationship.
+SHARED_KNOWLEDGE_QUESTIONS = {
+    "gia_dinh": [
+        "Món ăn mà người nhà hay nấu cho anh/chị nhất là món gì?",
+        "Ở nhà mọi người gọi anh/chị bằng tên thân mật nào?",
+        "Lần gần nhất cả nhà ăn cơm cùng nhau là dịp gì?",
+        "Nhà mình có nuôi con vật nào không, tên là gì?",
+        "Ai trong nhà hay gọi điện cho anh/chị nhiều nhất?",
+    ],
+    "ban_be": [
+        "Lần cuối hai đứa gặp nhau là ở đâu và làm gì?",
+        "Quán hai đứa hay ngồi với nhau tên là gì?",
+        "Ai là người giới thiệu chúng ta quen nhau?",
+        "Biệt danh mình hay gọi bạn là gì?",
+        "Chuyện buồn cười nhất hai đứa từng trải qua là chuyện gì?",
+    ],
+    "khach_hang": [
+        "Anh/chị nhắc lại giúp tôi giá và điều kiện hoàn tiền đã thỏa thuận?",
+        "Lần đầu anh/chị liên hệ tôi là qua kênh nào, ngày nào?",
+        "Đơn hàng gần nhất giữa hai bên là mặt hàng gì?",
+        "Ngoài khoản này, hai bên còn khoản nào chưa thanh toán không?",
+    ],
+    # With a stranger there is no shared history to draw on, so the only honest
+    # lever is a live action that is hard to fake on the spot.
+    "nguoi_la": [
+        "Anh/chị gọi video ngay bây giờ và giơ tay chào được không?",
+        "Tài khoản nhận tiền đứng tên ai, có trùng tên anh/chị không?",
+        "Anh/chị đọc giúp tôi tên ngân hàng và bốn số cuối tài khoản nhận?",
+        "Chúng ta có thể gặp trực tiếp hoặc giao dịch qua bên trung gian không?",
+    ],
+}
+
+RELATION_LABELS = {
+    "gia_dinh": ("gia dinh", "nguoi than"),
+    "ban_be": ("ban be", "dong nghiep"),
+    "khach_hang": ("khach hang", "doi tac", "mua ban"),
+    "nguoi_la": ("nguoi la", "moi quen qua mang"),
+}
+
+
+def detect_relation(purpose: str) -> str | None:
+    """The sender's relationship is written into the purpose by the transfer flow."""
+    folded = fold(purpose or "")
+    for key, needles in RELATION_LABELS.items():
+        if any(n in folded for n in needles):
+            return key
+    return None
+
+
+def suggest_questions(purpose: str, relation: str | None = None) -> dict:
+    relation = relation or detect_relation(purpose)
+
     if settings.llm_provider != "template" and settings.llm_api_key:
+        hint = ""
+        if relation:
+            hint = (
+                f" Quan hệ người gửi khai báo: {relation}."
+                " Hãy hỏi điều mà CHỈ hai người này biết và KHÔNG tồn tại trong bất kỳ"
+                " cơ sở dữ liệu nào (kỷ niệm chung, thói quen, tên gọi trong nhà),"
+                " để kẻ đánh cắp dữ liệu hoặc chiếm tài khoản không thể trả lời."
+            )
         return {
             **call_structured(
                 Questions,
-                {"purpose": redact(purpose)},
-                "Sinh tối đa 3 câu hỏi BAN ĐẦU theo mục đích; không hỏi bí mật, OTP, giấy tờ, thông tin tài khoản.",
+                {"purpose": redact(purpose), "relation": relation or "khong ro"},
+                "Sinh tối đa 3 câu hỏi BAN ĐẦU theo mục đích; không hỏi bí mật, OTP, giấy tờ, thông tin tài khoản."
+                + hint,
             ),
             "provider": settings.llm_provider,
+            "relation": relation,
         }
-    questions = [
-        "Khoản tiền này dùng cho việc gì và cần vào thời điểm nào?",
-        "Chúng ta có thể xác nhận yêu cầu này qua kênh liên lạc đã biết nào?",
-    ]
-    if re.search(r"mua|hang|dat coc|don hang", fold(purpose)):
-        questions.insert(
-            0,
-            "Bạn có thể mô tả hàng hóa, tổng giá và điều kiện hoàn tiền đã thỏa thuận không?",
+
+    if relation and relation in SHARED_KNOWLEDGE_QUESTIONS:
+        questions = list(SHARED_KNOWLEDGE_QUESTIONS[relation][:3])
+        note = (
+            "Gợi ý theo quan hệ anh/chị đã chọn. Hãy hỏi điều chỉ hai người biết và "
+            "không có trong bất kỳ hệ thống nào — tránh câu mà người khác tra được "
+            "trên mạng xã hội."
         )
     else:
-        questions.insert(
-            0, "Vì sao cần khoản tiền này và số tiền đã thống nhất là bao nhiêu?"
-        )
+        questions = [
+            "Khoản tiền này dùng cho việc gì và cần vào thời điểm nào?",
+            "Chúng ta có thể xác nhận yêu cầu này qua kênh liên lạc đã biết nào?",
+        ]
+        if re.search(r"mua|hang|dat coc|don hang", fold(purpose)):
+            questions.insert(
+                0,
+                "Bạn có thể mô tả hàng hóa, tổng giá và điều kiện hoàn tiền đã thỏa thuận không?",
+            )
+        else:
+            questions.insert(
+                0, "Vì sao cần khoản tiền này và số tiền đã thống nhất là bao nhiêu?"
+            )
+        note = "Gợi ý theo mẫu nội bộ; hãy sửa cho đúng tình huống trước khi gửi."
+
     return {
         "questions": questions,
         "provider": "template",
-        "note": "Gợi ý theo mẫu nội bộ; hãy sửa cho đúng tình huống trước khi gửi.",
+        "relation": relation,
+        "note": note,
     }
 
 

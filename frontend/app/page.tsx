@@ -45,13 +45,16 @@ export default function Home() {
             Tạo phiên để người nhận trả lời, đối chiếu yêu cầu chuyển tiền và xem căn cứ trước khi anh/chị quyết định. Hoặc kiểm tra ngay một tin nhắn đáng ngờ.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link href="/verification/new" className="btn-primary">
-              Xác minh trước khi chuyển tiền
+            <Link href="/transfer" className="btn-primary">
+              Thử luồng chuyển tiền
             </Link>
             <Link href="/scanner" className="btn-ghost">
               Kiểm tra lừa đảo
             </Link>
           </div>
+          <p className="mt-3 text-2xs text-slate-500">
+            Màn hình chuyển tiền là bản mô phỏng để minh họa — không có giao dịch thật.
+          </p>
         </div>
 
         <div className="animate-scale-in delay-100">
