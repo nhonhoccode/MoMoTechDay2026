@@ -16,30 +16,42 @@ jobs:
     name: Deploy to VPS
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
     steps:
-      - name: Load SSH key from GitHub Actions secret
+      - name: Configure SSH from GitHub Actions secrets
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
         run: |
-          if [ -z "$DEPLOY_SSH_KEY" ]; then
-            echo "::error title=Missing GitHub secret::Add the repository Actions secret DEPLOY_SSH_KEY before deploying."
-            exit 1
-          fi
+          for secret in DEPLOY_HOST DEPLOY_USER DEPLOY_PORT DEPLOY_SSH_KEY DEPLOY_HOST_KEY; do
+            if [ -z "${!secret}" ]; then
+              echo "::error title=Missing GitHub secret::Add the repository Actions secret $secret before deploying."
+              exit 1
+            fi
+          done
 
           install -d -m 700 "$HOME/.ssh"
           printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/id_ed25519"
           chmod 600 "$HOME/.ssh/id_ed25519"
           ssh-keygen -y -f "$HOME/.ssh/id_ed25519" >/dev/null
-          printf '%s\n' '[124.158.13.117]:250 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHhq30sAMmARtTWo3NTdhU97KutCcj23WWzO54I1lj3f' > "$HOME/.ssh/known_hosts"
+          ssh_host="$DEPLOY_HOST"
+          if [ "$DEPLOY_PORT" != '22' ]; then
+            ssh_host="[$DEPLOY_HOST]:$DEPLOY_PORT"
+          fi
+          printf '%s %s\n' "$ssh_host" "$DEPLOY_HOST_KEY" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
+          ssh-keygen -lf "$HOME/.ssh/known_hosts" >/dev/null
 
-      - name: Pull and deploy on aechungta
+      - name: Pull and deploy on server
         run: >-
-          ssh -T -p 250
+          ssh -T -p "$DEPLOY_PORT"
           -i "$HOME/.ssh/id_ed25519"
           -o IdentitiesOnly=yes
           -o BatchMode=yes
           -o StrictHostKeyChecking=yes
           -o ConnectTimeout=15
-          bbsw@124.158.13.117
+          "$DEPLOY_USER@$DEPLOY_HOST"
           'make deploy-production'
