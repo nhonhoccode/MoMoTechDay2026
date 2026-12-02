@@ -1,8 +1,11 @@
 # An Tâm AI — Xác minh trước, chuyển tiền sau
 
-Tạo phiên có thời hạn, gửi link/QR cho người nhận, nhận phản hồi và xem căn cứ trước khi quyết định. Bao gồm scanner thụ động cho tin nhắn/URL/ảnh/QR/tài liệu, lịch sử riêng, kho kiến thức và Academy.
+Tạo phiên xác minh có thời hạn, mời người nhận qua link/QR, gợi ý câu hỏi trước khi gửi yêu cầu; người nhận gửi một lần và phản hồi được cập nhật realtime. Người gửi tự chọn chuyển hoặc không chuyển; AI hỗ trợ tùy chọn. Bao gồm scanner thụ động cho tin nhắn/URL/ảnh/QR/tài liệu, lịch sử riêng, kho kiến thức và Academy.
 
 - [Hướng dẫn triển khai, API mới và đối chiếu PRD](docs/AN_TAM_IMPLEMENTATION.md)
+- [Luồng hiện hành: gợi ý trước, yêu cầu và trả lời một lần](docs/VERIFICATION_MESSAGE.md)
+- [Dữ liệu hỏi–đáp và quyền quyết định của người gửi](docs/BILATERAL_VERIFICATION.md)
+- [Phòng chat realtime: protocol, vận hành và kiểm thử](docs/REALTIME_CHAT.md)
 - [PRD](docs/An_Tam_AI_PRD.md)
 - [Kết quả đánh giá offline 30 tình huống giả lập](docs/verification_evaluation.json)
 

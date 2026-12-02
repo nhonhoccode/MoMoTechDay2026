@@ -9,7 +9,7 @@ export class ApiError extends Error {
   }
 }
 
-function authHeaders(): Record<string, string> {
+export function authHeaders(): Record<string, string> {
   if (typeof window === 'undefined') return {};
   const token = window.localStorage.getItem('trustlens_token');
   const headers: Record<string,string> = token ? { Authorization: `Bearer ${token}` } : {};

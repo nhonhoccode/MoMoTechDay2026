@@ -189,3 +189,46 @@ curl -s localhost:8080/api/v1/system/sources | jq      # trạng thái nguồn d
 - Chưa nghiệm thu HTTPS public, LLM thật, microphone/TTS trên thiết bị vật lý. Deploy đang chờ chủ dự án thiết lập VPS/DNS theo yêu cầu.
 
 Bộ bàn giao nằm trong `artifacts/` (không đưa vào Git): hướng dẫn 1 trang A4, slide 8 trang, MP4 walkthrough có chú thích 112 giây dựng từ ảnh QA thật và source ZIP không chứa `.env`, dependencies hoặc dữ liệu runtime. Video chưa có giọng thuyết minh.
+
+## Phòng chat WebSocket/WSS — 02/12/2026
+
+**58/58 test PASS**, gồm 9 test chat bổ sung trên PostgreSQL/Redis thật. Đã kiểm tra tin hai chiều, typing, lịch sử, mã chống lặp, quyền/Origin, hết hạn/hủy, tin mới vô hiệu hóa phân tích, chống kết quả AI cũ ghi đè, thứ tự gửi đồng thời, phân trang và invalidation qua Redis.
+
+Migration cài mới 0001→0004 và nâng cấp 0003→0004 đều thành công; build frontend và TypeScript qua. Browser QA qua WSS/TLS local kiểm tra hai browser context, mobile, socket bị ngắt khi đang gửi, reload/history, AI trên transcript, đóng cả hai bên, không polling REST và không tràn ngang. Chưa deploy domain public; báo cáo/ảnh mới tại `artifacts/realtime/`. [Chi tiết kỹ thuật](REALTIME_CHAT.md).
+
+## Xác minh hai bên, người gửi quyết định — 02/12/2026
+
+**76/76 test PASS** trên bộ backend đầy đủ với PostgreSQL và Redis thử nghiệm riêng. Bổ sung 14 test quy trình hai bên và 4 test realtime/đồng thời: quyền hỏi/trả lời/đánh giá, yêu cầu làm rõ, revision cũ, chống lặp, giới hạn, hết hạn, xóa nội dung, hai xác nhận không ghi đè nhau, câu trả lời mới không bị đánh dấu khớp bởi đánh giá cũ, câu hỏi mới đua với quyết định. Chọn chuyển không dùng AI, chọn chuyển khi còn thiếu có xác nhận, từ chối sớm và chặn người nhận quyết định đều qua.
+
+Migration `0004`→`0005_bilateral_verification` đã áp dụng trên DB demo và hai DB kiểm thử. Build production Next.js 14.2.35 và TypeScript thành công.
+
+Browser QA qua **WSS/TLS local** đã qua 16 mục kiểm tra bằng hai context độc lập, gồm người nhận mobile 390×844. Quy trình thực tế: tạo/mời một bước; giữ câu trả lời đang soạn khi đổi tab; hỏi–đáp hai chiều; yêu cầu làm rõ và bổ sung; người hỏi đánh giá; từng bên xác nhận giao dịch; ngắt socket giữa lúc gửi và reconnect không lặp; reload còn dữ liệu; người gửi chọn và người nhận chỉ đọc kết quả; từ chối sớm; xác nhận lựa chọn khi còn mục thiếu; người ngoài bị chặn. Đo được **0 lần gọi AI**, **0 GET polling trạng thái**, **0 page error**, không tràn ngang trên mobile. Báo cáo và ảnh: `artifacts/verification-flow/browser-qa.json` cùng thư mục.
+
+Hướng dẫn A4, 8 slide và walkthrough 112 giây được cập nhật theo giao diện hỏi–đáp mới. Video là ảnh QA có chú thích, chưa có thuyết minh. HTTPS public vẫn chờ chủ dự án cấu hình VPS/DNS. [Thiết kế và giới hạn](BILATERAL_VERIFICATION.md).
+
+
+## Rút gọn thành gửi phản hồi rồi tự quyết định — 02/12/2026
+
+**77/77 test backend PASS** trên PostgreSQL/Redis thử nghiệm riêng. Đã kiểm tra một phản hồi là đủ để người gửi chọn, không cần review, câu hỏi ngược, xác nhận riêng hai bên hay AI. Người gửi vẫn giữ quyền chọn khi còn câu chưa trả lời; quyền, version/revision cũ, chống lặp và các test tương thích API cũ đều qua. Build production frontend và TypeScript thành công.
+
+Browser QA qua **WSS/TLS local** vượt 15 mục với hai context, gồm mobile 390×844: danh sách hỏi–đáp chung, giữ bản đang soạn khi đổi tab chat, gửi phản hồi live, không có nút/bước đối chiếu cũ, hỏi lại tùy chọn, bổ sung khi hộp quyết định đang mở (nút ghi nhận bản cũ bị khóa), reconnect không lặp, reload, chọn chuyển và chọn không chuyển sau khi đọc một phản hồi, người nhận chỉ xem kết quả, người ngoài bị chặn và không tràn ngang. **0 gọi AI, 0 GET polling, 0 page error**. Tài khoản QA riêng không thêm phiên thử nghiệm vào lịch sử tài khoản demo dùng chung. Ảnh/báo cáo mới: `artifacts/simple-verification/`.
+
+Không cần migration mới; schema 0005 giữ dữ liệu cũ. Hướng dẫn A4, 8 slide và walkthrough có chú thích 112 giây được cập nhật theo luồng rút gọn. HTTPS public tiếp tục chờ cấu hình của chủ dự án. [Luồng hiện hành](BILATERAL_VERIFICATION.md).
+
+
+## Một màn chat, một ô nhập — 02/12/2026
+
+Frontend production build và TypeScript qua. Source backend giữ nguyên từ bộ 77 test trước. Đã rebuild/recreate frontend local, thay cache và dependencies ẩn danh cũ; runtime thực tế ở cổng 8080 là Next.js 14.2.35.
+
+Browser QA **18 mục PASS**, thử trực tiếp người gửi tại localhost:8080 qua WS và người nhận mobile qua proxy TLS local/WSS. Bao gồm một composer cho cả trả lời và chat, không nav/tab/sidebar trong phòng, mời/chi tiết chỉ mở khi cần, draft khi mở menu, phản hồi live, quyền người gửi, chat hai chiều, reconnect không lặp, khóa quyết định cũ khi có phản hồi mới, cả hai lựa chọn không cần AI, reload chỉ đọc, nhiều câu hỏi cùng ô nhập, dừng trước phản hồi, người ngoài, vừa viewport 390×844 và ô nhập vẫn nhìn thấy khi thu nhỏ xuống 390×530. 0 gọi AI, 0 GET polling, 0 page error. Ảnh/báo cáo mới ở `artifacts/conversation-ui/`.
+
+Đây là kiểm thử trình duyệt headless và viewport mô phỏng; chưa nghiệm thu bàn phím trên điện thoại vật lý hay HTTPS public. [Thiết kế hiện hành](CONVERSATION_UI.md).
+
+
+## Message xác thực một lượt — 02/12/2026
+
+**78/78 test backend PASS** trên PostgreSQL/Redis QA riêng. Thay các test chat nhiều lượt/review bằng test quy tắc yêu cầu và phản hồi bị khóa: gợi ý theo mục đích trước gửi, đủ câu hỏi, nguyên tử, retry cùng nội dung không thêm event/version, lần hai khác nội dung bị từ chối, chặn endpoint riêng/WS, quyền/hạn, phản hồi legacy, xóa nội dung và race hai lần trả lời hoặc trả lời đua với quyết định. Build frontend và TypeScript qua.
+
+Browser QA **16 mục PASS**: gợi ý hiện trước tạo/gửi, người gửi không có composer, người nhận gửi một lần, giữ draft khi mở chi tiết, phản hồi qua WSS, version cũ bị khóa khi phản hồi tới, mất ô nhập sau gửi/reload, retry không ghi thêm, sửa lần hai và gửi chat WS bị `409`, hai lựa chọn của người gửi không cần AI, người ngoài và viewport 390×844/390×530. 0 GET polling, 0 gọi AI phân tích bắt buộc, 0 page error. Ảnh/báo cáo tại `artifacts/single-exchange/`.
+
+Không thêm migration; dữ liệu trước được giữ. Hướng dẫn/slides/walkthrough cập nhật theo một lượt xác thực; HTTPS public vẫn chờ cấu hình chủ dự án. [Thiết kế hiện hành](VERIFICATION_MESSAGE.md).

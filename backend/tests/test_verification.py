@@ -10,7 +10,13 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 from app.db.session import get_db
 from app.models.user import User
-from app.models.verification import VerificationSession, Invitation, VerificationEvent
+from app.models.verification import (
+    VerificationSession,
+    Invitation,
+    VerificationEvent,
+    ChatMessage,
+    VerificationQuestion,
+)
 from app.core.security import create_access_token
 from app.api.v1.routers import verification, memory
 from app.services import verification as svc
@@ -23,7 +29,14 @@ def env():
     engine = create_engine(
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
-    for cls in (User, VerificationSession, Invitation, VerificationEvent):
+    for cls in (
+        User,
+        VerificationSession,
+        Invitation,
+        VerificationEvent,
+        VerificationQuestion,
+        ChatMessage,
+    ):
         cls.__table__.create(engine)
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     db = factory()
@@ -114,7 +127,12 @@ def test_guest_end_to_end_and_idempotent_decision(env):
         assert (
             c.post(
                 f"/api/v1/sessions/{sid}/decision",
-                json={"decision": "APPROVED"},
+                json={
+                    "decision": "APPROVED",
+                    "expected_version": r.json()["version"],
+                    "human_confirmed": True,
+                    "acknowledge_incomplete": True,
+                },
                 headers=h[0],
             ).status_code
             == 200
@@ -258,22 +276,25 @@ def test_ai_failure_preserves_submitted(env, monkeypatch):
     )
 
 
-def test_two_way_needs_both_responses(env):
+def test_old_two_way_flag_does_not_require_or_allow_an_extra_exchange(env):
     c, db, u, h = env
     sid, t = make(env, two_way=True)
     g = join(env, t)
-    assert (
-        submit(env, sid, g, counter_questions=["Mục đích cụ thể là gì?"])["status"]
-        == "OPEN"
-    )
-    assert c.post(f"/api/v1/sessions/{sid}/analyze", headers=h[0]).status_code == 409
     r = c.post(
         f"/api/v1/sessions/{sid}/responses",
-        json={"answers": ["Mua sách để đọc."]},
-        headers=h[0],
+        headers=g,
+        json={"answers": ["Mua sách"], "counter_questions": ["Hỏi lại?"]},
     )
-    assert r.status_code == 200, r.text
-    assert r.json()["status"] == "SUBMITTED"
+    assert r.status_code == 422
+    assert submit(env, sid, g)["status"] == "SUBMITTED"
+    assert (
+        c.post(
+            f"/api/v1/sessions/{sid}/responses",
+            headers=h[0],
+            json={"answers": ["Bổ sung"]},
+        ).status_code
+        == 403
+    )
 
 
 def test_question_secrets_and_injection_have_no_authority(env):

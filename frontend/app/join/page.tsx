@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import Icon from "@/components/Icon";
 import { apiPost, currentUser } from "@/lib/api";
 
 export default function Join() {
@@ -48,60 +47,37 @@ export default function Join() {
   }
 
   return (
-    <div className="panel-pad mx-auto max-w-xl">
-      <h1 className="display text-3xl">Tham gia xác minh</h1>
-
-      {/* One warning, stated once. The three stacked paragraphs this replaced
-          said the same thing at the same weight, so none of them got read. */}
-      <p className="mt-3 text-sm leading-relaxed text-slate-400">
-        Link mời chỉ cấp quyền vào một phiên - nó{" "}
-        <span className="text-white">không chứng minh danh tính</span> của ai
-        cả.
-      </p>
-
-      <p className="mt-2 text-2xs text-slate-500">
-        {user
-          ? `Đang dùng tài khoản ${user.email}`
-          : "Tham gia với tư cách khách sẽ mang nhãn “Chưa xác minh danh tính”."}
-      </p>
-
-      {!token && (
-        <div
-          role="alert"
-          className="mt-5 flex gap-3 rounded-xl bg-[rgb(var(--alert)/0.12)] p-4 text-xs text-alert-400"
-        >
-          <Icon name="alert" size={16} className="mt-px shrink-0" />
-          Không có link mời. Hãy mở đúng link người gửi đã chia sẻ.
-        </div>
-      )}
-
-      {error && (
-        <div
-          role="alert"
-          className="mt-5 flex gap-3 rounded-xl bg-[rgb(var(--critical)/0.1)] p-4 text-xs text-critical-400"
-        >
-          <Icon name="alert" size={16} className="mt-px shrink-0" />
-          {error}
-        </div>
-      )}
-
-      <div className="mt-6 flex flex-wrap gap-3">
-        <button
-          className="btn-primary"
-          disabled={!token || busy}
-          onClick={join}
-        >
-          {busy && <span className="btn-spinner" />}
-          {busy ? "Đang tham gia" : "Tham gia phiên"}
-        </button>
-        <Link
-          className="btn-ghost"
-          href="/login"
-          onClick={() => sessionStorage.setItem("antam_after_login", "/join")}
-        >
-          Đăng nhập tài khoản được mời
-        </Link>
+    <div className="space-y-5 py-8">
+      <div className="space-y-2">
+        <h1 className="text-2xl font-semibold text-white">Trả lời người gửi</h1>
+        <p className="text-slate-500">
+          Bạn chỉ gửi câu trả lời một lần cho yêu cầu này.
+        </p>
       </div>
+      {(!token || error) && (
+        <p role="alert" className="text-sm text-critical-400">
+          {error || "Hãy mở link mời người gửi đã chia sẻ."}
+        </p>
+      )}
+      <button
+        className="btn-primary w-full"
+        disabled={!token || busy}
+        onClick={join}
+      >
+        {busy ? "Đang vào…" : "Mở yêu cầu xác thực"}
+      </button>
+      <p className="text-sm text-slate-500">
+        {user
+          ? "Đang dùng tài khoản " + user.email
+          : "Không cần đăng nhập để trả lời qua link khách."}
+      </p>
+      <Link
+        href="/login"
+        className="inline-block py-2 text-sm underline"
+        onClick={() => sessionStorage.setItem("antam_after_login", "/join")}
+      >
+        Dùng tài khoản được mời
+      </Link>
     </div>
   );
 }

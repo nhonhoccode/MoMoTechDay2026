@@ -13,6 +13,7 @@ from sqlalchemy import (
     String,
     Text,
     Uuid,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.session import Base
@@ -36,6 +37,7 @@ class VerificationSession(Base, UUIDPrimaryKey, Timestamps, SoftDelete):
         DateTime(timezone=True), nullable=True
     )
     version: Mapped[int] = mapped_column(Integer, default=1)
+    chat_sequence: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     questions: Mapped[list] = mapped_column(JSON, default=list)
     counter_questions: Mapped[list] = mapped_column(JSON, default=list)
     responses: Mapped[dict] = mapped_column(JSON, default=dict)
@@ -51,6 +53,12 @@ class VerificationSession(Base, UUIDPrimaryKey, Timestamps, SoftDelete):
         DateTime(timezone=True), nullable=True
     )
     decided_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
+    participant_confirmations: Mapped[dict] = mapped_column(
+        JSON, default=dict, server_default="{}"
+    )
+    decision_context: Mapped[dict] = mapped_column(
+        JSON, default=dict, server_default="{}"
+    )
     remember_related: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
@@ -82,3 +90,63 @@ class VerificationEvent(Base, UUIDPrimaryKey, Timestamps):
     actor_role: Mapped[str] = mapped_column(String(16))
     action: Mapped[str] = mapped_column(String(48))
     detail: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class ChatMessage(Base, UUIDPrimaryKey, Timestamps):
+    __tablename__ = "verification_messages"
+    __table_args__ = (
+        UniqueConstraint("session_id", "sequence", name="uq_room_message_sequence"),
+        UniqueConstraint(
+            "session_id",
+            "sender_role",
+            "client_message_id",
+            name="uq_room_client_message",
+        ),
+    )
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("verification_sessions.id", ondelete="CASCADE"), index=True
+    )
+    sequence: Mapped[int] = mapped_column(Integer)
+    sender_role: Mapped[str] = mapped_column(String(16))
+    sender_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("users.id"), nullable=True
+    )
+    client_message_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    content: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(String(20), default="text", server_default="text")
+    question_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("verification_questions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    details: Mapped[dict] = mapped_column(JSON, default=dict, server_default="{}")
+
+
+class VerificationQuestion(Base, UUIDPrimaryKey, Timestamps):
+    __tablename__ = "verification_questions"
+    __table_args__ = (
+        UniqueConstraint(
+            "session_id",
+            "asker_role",
+            "client_question_id",
+            name="uq_verification_question_client",
+        ),
+    )
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("verification_sessions.id", ondelete="CASCADE"), index=True
+    )
+    asker_role: Mapped[str] = mapped_column(String(16))
+    client_question_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    question: Mapped[str] = mapped_column(Text)
+    answer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    answer_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    answered_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    review_status: Mapped[str] = mapped_column(
+        String(24), default="unanswered", server_default="unanswered"
+    )
+    review_note: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    reviewed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )

@@ -30,6 +30,9 @@ def now(db):
 
 
 def event(db, s, actor, role, action):
+    from app.services import room_broker  # noqa: F401 - registers commit hooks
+
+    db.info.setdefault("room_changes", set()).add(str(s.id))
     db.add(
         VerificationEvent(
             session_id=s.id,
@@ -92,15 +95,48 @@ def snapshot(db, s, role):
         db.commit()
     rows = db.scalars(
         select(VerificationEvent)
-        .where(VerificationEvent.session_id == s.id)
+        .where(
+            VerificationEvent.session_id == s.id,
+            VerificationEvent.action != "message_sent",
+        )
         .order_by(VerificationEvent.created_at, VerificationEvent.id)
     ).all()
+    from app.services.chat import recent
+
+    messages = recent(db, s.id)
+    from app.services import verification_flow as flow
+
+    verification_questions = flow.questions(db, s.id)
     return {
+        "verification_exchange": flow.exchange(db, s, role, verification_questions),
+        "verification_questions": verification_questions,
+        "verification_progress": flow.summary(s, verification_questions),
+        "participant_confirmations": s.participant_confirmations or {},
+        "decision_context": s.decision_context or {},
+        "transfer_decision": "will_transfer"
+        if s.status == "APPROVED"
+        else "will_not_transfer"
+        if s.status == "REJECTED"
+        else None,
+        "messages": messages,
+        "chat_sequence": s.chat_sequence,
+        "has_more_messages": bool(messages and messages[0]["sequence"] > 1),
         "id": str(s.id),
         "role": role,
         "recipient_email": db.get(User, s.recipient_id).email
         if role == "sender" and s.recipient_id
         else None,
+        "recipient_joined": bool(
+            db.scalar(
+                select(Invitation.id)
+                .where(
+                    Invitation.session_id == s.id,
+                    Invitation.redeemed_at.is_not(None),
+                    Invitation.revoked_at.is_(None),
+                )
+                .limit(1)
+            )
+        ),
         "duration_minutes": s.duration_minutes,
         "recipient_label": s.recipient_label,
         "amount_vnd": s.amount_vnd,
@@ -132,7 +168,7 @@ def snapshot(db, s, role):
             }
             for e in rows
         ],
-        "notice": "Chấp thuận chỉ ghi nhận quyết định trong An Tâm AI; bạn tự quyết định thanh toán bên ngoài.",
+        "notice": "Người gửi tự quyết định có chuyển khoản hay không. Ứng dụng ghi nhận lựa chọn; tiền được chuyển tại ngân hàng/ví do người gửi sử dụng.",
     }
 
 
@@ -184,6 +220,11 @@ def publish(db, sid, user):
         raise HTTPException(409, "Người nhận đã tham gia; không cấp link mới.")
     stamp = now(db)
     if s.status == "DRAFT":
+        if not s.questions:
+            raise HTTPException(422, "Chọn ít nhất một câu hỏi xác thực trước khi gửi.")
+        from app.services.chat import add_openers
+
+        add_openers(db, s)
         s.expires_at = stamp + timedelta(minutes=s.duration_minutes)
         s.status = "OPEN"
     for inv in db.scalars(
@@ -249,38 +290,9 @@ def redeem(db, token, user):
 
 
 def respond(db, sid, p, user, guest):
-    s = get_locked(db, sid)
-    role = access(db, s, user, guest)
-    fresh(db, s)
-    existing = s.responses.get(role)
-    if existing:
-        if existing == p.answers and (
-            role == "sender" or s.counter_questions == p.counter_questions
-        ):
-            return snapshot(db, s, role)
-        raise HTTPException(409, "Phản hồi đã gửi và đã khóa.")
-    if s.status != "OPEN":
-        raise HTTPException(409, "Phiên không nhận phản hồi ở trạng thái này.")
-    expected = s.questions if role == "recipient" else s.counter_questions
-    if role == "sender" and (not s.two_way or not s.responses.get("recipient")):
-        raise HTTPException(409, "Chưa có câu hỏi hai chiều để trả lời.")
-    if len(p.answers) != len(expected):
-        raise HTTPException(422, "Cần trả lời đủ các câu hỏi.")
-    if role == "recipient":
-        if s.two_way and not p.counter_questions:
-            raise HTTPException(
-                422, "Phiên hai chiều cần ít nhất một câu hỏi cho người gửi."
-            )
-        if not s.two_way and p.counter_questions:
-            raise HTTPException(422, "Phiên này không bật xác minh hai chiều.")
-        s.counter_questions = p.counter_questions
-    s.responses = {**s.responses, role: p.answers}
-    if not s.two_way or set(s.responses) == {"recipient", "sender"}:
-        s.status = "SUBMITTED"
-    s.version += 1
-    event(db, s, user, role, "responses_submitted")
-    db.commit()
-    return snapshot(db, s, role)
+    from app.services.verification_flow import submit_response
+
+    return submit_response(db, sid, p, user, guest)
 
 
 def analyze(db, sid, user):
@@ -308,8 +320,15 @@ def analyze(db, sid, user):
     version = s.version
     event(db, s, user, role, "analysis_started")
     db.commit()
+    from app.services.chat import recent
+
+    s.chat_messages = recent(db, s.id, limit=100)
+    from app.services.verification_flow import questions
+
+    s.verification_questions = questions(db, s.id)
     try:
         result = analyze_session(s)
+        result["chat_sequence"] = s.chat_sequence
     except Exception:
         s = get_locked(db, sid)
         fresh(db, s)
@@ -336,7 +355,17 @@ def analyze(db, sid, user):
     return snapshot(db, s, role)
 
 
-def decide(db, sid, decision, user):
+def decide(
+    db,
+    sid,
+    decision,
+    user,
+    *,
+    expected_version=None,
+    acknowledge_incomplete=False,
+    human_confirmed=False,
+    note="",
+):
     s = get_locked(db, sid)
     role = access(db, s, user, None)
     if role != "sender":
@@ -344,13 +373,32 @@ def decide(db, sid, decision, user):
     fresh(db, s)
     if s.status == decision:
         return snapshot(db, s, role)
-    allowed = (
-        {"REVIEW_READY"}
-        if decision == "APPROVED"
-        else {"OPEN", "SUBMITTED", "REVIEW_READY"}
-    )
-    if s.status not in allowed:
+    if s.status not in {"OPEN", "SUBMITTED", "REVIEW_READY"}:
         raise HTTPException(409, "Không thể quyết định ở trạng thái hiện tại.")
+    if expected_version is not None and expected_version != s.version:
+        raise HTTPException(
+            409,
+            "Phiên vừa có cập nhật. Hãy xem lại câu trả lời và xác nhận quyết định một lần nữa.",
+        )
+    from app.services import verification_flow as flow
+
+    progress = flow.summary(s, flow.questions(db, s.id))
+    if decision == "APPROVED":
+        if not human_confirmed or expected_version is None:
+            raise HTTPException(
+                409, "Người gửi cần xem lại và tự xác nhận quyết định chuyển khoản."
+            )
+    s.decision_context = {
+        "human_confirmed": bool(human_confirmed),
+        "verification_version": s.version,
+        "acknowledged_incomplete": bool(
+            acknowledge_incomplete and not progress["ready"]
+        ),
+        "unresolved_issues": progress["issues"],
+        "response_count_at_decision": progress["sender_answers_received"],
+        "note": note.strip(),
+        "ai_used": bool(s.analysis),
+    }
     s.status = decision
     s.decided_at = now(db)
     s.decided_by = user.id

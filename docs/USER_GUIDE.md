@@ -1,3 +1,15 @@
+# Xác thực một lần trước khi chuyển khoản
+
+1. Người gửi nhập người nhận, số tiền và mục đích, bấm **Gợi ý câu hỏi**. Chọn/chỉnh một câu rồi **Gửi yêu cầu xác thực** và chia sẻ link mời.
+2. Người nhận mở yêu cầu, nhập câu trả lời rồi bấm **Gửi câu trả lời**. Chỉ gửi được một lần; gửi xong không sửa hoặc nhắn tiếp.
+3. Người gửi thấy phản hồi ngay, tự chọn **Chuyển khoản / Không chuyển** rồi xác nhận. Tiền được chuyển riêng tại ngân hàng/ví; AI không quyết định thay.
+
+Màn phiên chỉ có yêu cầu và phản hồi. Thông tin/QR/AI ở menu **···**. Không có chat tự do, câu hỏi bổ sung hoặc bước đánh dấu khớp.
+
+**Local:** http://localhost:8080/login — `demo@trustlens.demo` / `TrustLens#2026`. Người nhận có thể mở link bằng cửa sổ ẩn danh. Sau một lượt, muốn thử nội dung khác thì tạo yêu cầu mới.
+
+---
+
 # TrustLens AI — Hướng dẫn sử dụng
 
 > Dành cho người dùng cuối. Không cần tài khoản, không cần cài đặt gì — chỉ cần trình duyệt.

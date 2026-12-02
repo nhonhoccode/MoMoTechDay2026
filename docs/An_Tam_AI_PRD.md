@@ -7,6 +7,19 @@
 
 **Thông điệp:** Xác minh trước, chuyển tiền sau.
 
+## Luồng hiện hành — message xác thực một lượt
+
+Điều chỉnh mới nhất ngày 02/12/2026:
+
+1. Người gửi nhập thông tin khoản tiền, nhận gợi ý câu hỏi **trước** khi gửi; chọn/chỉnh câu hỏi rồi gửi yêu cầu xác thực một lần.
+2. Người nhận trả lời toàn bộ yêu cầu và gửi **một lần**. Gửi xong bị khóa, không sửa/bổ sung, hỏi ngược hoặc nhắn tiếp.
+3. Phản hồi/trạng thái push realtime qua WS/WSS. Người gửi đọc và tự chọn chuyển hay không; AI chỉ hỗ trợ tùy chọn.
+4. Phiên chỉ bao gồm yêu cầu và phản hồi, không có chat tự do. Server chặn cả gửi nhiều lần và các đường API/WS vượt giới hạn; retry giống hệt chỉ trả trạng thái đã lưu.
+
+Đặc tả hiện hành: [VERIFICATION_MESSAGE.md](VERIFICATION_MESSAGE.md). Các phiên bản UI chat nhiều lượt, hỏi bổ sung/review hoặc bắt buộc AI bên dưới đã được thay bằng luồng này. Ứng dụng chỉ ghi nhận lựa chọn, không thực hiện chuyển tiền.
+
+---
+
 ### 1. Tổng quan sản phẩm
 An Tâm AI là web app độc lập hỗ trợ người dùng kiểm tra rủi ro và xác minh người nhận trước khi quyết định chuyển tiền. Người gửi tạo một phiên có thời hạn tự chọn, đưa ra câu hỏi, mời người nhận trả lời; AI phân tích câu trả lời và các dấu hiệu đáng ngờ; người gửi xem xét rồi chấp thuận hoặc từ chối. Sản phẩm không giữ tiền, không thực hiện giao dịch và không phụ thuộc API MoMo.
 

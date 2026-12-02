@@ -154,6 +154,8 @@ def suggest_questions(purpose: str, relation: str | None = None) -> dict:
             "relation": relation,
         }
 
+    # Relationship first: shared knowledge is the strongest lever, because the
+    # answer exists in no database a scammer could have stolen.
     if relation and relation in SHARED_KNOWLEDGE_QUESTIONS:
         questions = list(SHARED_KNOWLEDGE_QUESTIONS[relation][:3])
         note = (
@@ -162,11 +164,18 @@ def suggest_questions(purpose: str, relation: str | None = None) -> dict:
             "trên mạng xã hội."
         )
     else:
+        # No relationship declared: fall back to the purpose of the transfer.
         questions = [
             "Khoản tiền này dùng cho việc gì và cần vào thời điểm nào?",
             "Chúng ta có thể xác nhận yêu cầu này qua kênh liên lạc đã biết nào?",
         ]
-        if re.search(r"mua|hang|dat coc|don hang", fold(purpose)):
+        if re.search(r"vien phi|chua benh|benh vien|kham benh", fold(purpose)):
+            questions = [
+                "Khoản tiền này dùng đóng viện phí ở bệnh viện nào?",
+                "Khoản viện phí này gồm những chi phí gì và cần vào thời điểm nào?",
+                "Tôi có thể gọi lại qua số quen thuộc nào để xác nhận yêu cầu này?",
+            ]
+        elif re.search(r"mua|hang|dat coc|don hang", fold(purpose)):
             questions.insert(
                 0,
                 "Bạn có thể mô tả hàng hóa, tổng giá và điều kiện hoàn tiền đã thỏa thuận không?",
@@ -199,6 +208,18 @@ def analyze_session(session) -> dict:
     articles = retrieve(session.purpose)
     for article in articles:
         sources["knowledge:" + article["id"]] = article["excerpt"]
+    # Include a bounded tail of the conversation with stable evidence references.
+    budget = 10000
+    for message in reversed(getattr(session, "chat_messages", [])):
+        if budget <= 0:
+            break
+        content = message["content"][:budget]
+        sources[f"chat:{message['sequence']}:{message['sender_role']}"] = content
+        budget -= len(content)
+    for question in getattr(session, "verification_questions", []):
+        sources[f"question:{question['id']}"] = question["question"]
+        if question["answer"]:
+            sources[f"answer:{question['id']}"] = question["answer"]
     safe_sources = {key: redact(value) for key, value in sources.items()}
     external = settings.llm_provider != "template" and bool(settings.llm_api_key)
     if external:
@@ -227,7 +248,7 @@ def analyze_session(session) -> dict:
             contributions.extend(risk_engine.build_contributions(signals=signals))
             for signal in signals[:3]:
                 evidence.append({"quote": signal.matches[0], "source": key})
-            if key.startswith(("recipient:", "sender:")):
+            if key.startswith(("recipient:", "sender:", "chat:", "answer:")):
                 # Explicitly different amounts are evidence; do not infer implicit amounts.
                 match = re.search(
                     r"(\d[\d.,]*)\s*(trieu|triệu|tr|nghin|nghìn|ngan|ngàn|k|vnd|đồng|dong)\b",

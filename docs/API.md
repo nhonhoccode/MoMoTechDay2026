@@ -3,8 +3,7 @@
 Base URL (local qua nginx): `http://localhost:8080/api/v1`
 OpenAPI tương tác: `http://localhost:8080/docs` · OpenAPI JSON: `/openapi.json`
 
-Xác thực: `Authorization: Bearer <JWT>` — chỉ **bắt buộc** cho nhóm `/admin/*` và `/auth/me`.
-Quét và gửi báo cáo không cần đăng nhập.
+Xác thực tài khoản: `Authorization: Bearer <JWT>`. Admin, lịch sử riêng, tạo phiên và quyết định chuyển khoản yêu cầu đăng nhập và đúng quyền. Người nhận khách dùng `X-Session-Guest` cho HTTP và khung auth đầu tiên cho WebSocket. Quét và gửi báo cáo không cần đăng nhập.
 
 Rate limit (mặc định, cấu hình trong `.env`): quét 30/phút, báo cáo 10/phút, auth 10/phút.
 Vượt giới hạn trả về `429` kèm `detail` tiếng Việt.
@@ -163,3 +162,25 @@ URL chỉ hiện hostname, danh tính người báo cáo không bao giờ đư�
 Danh sách endpoint mới và quy tắc quyền/hạn/token: [AN_TAM_IMPLEMENTATION.md](AN_TAM_IMPLEMENTATION.md). Các endpoint nằm cùng base `/api/v1`; schema chi tiết có tại Swagger `/docs`.
 
 Lịch sử scan và `GET /scan/{scan_id}` hiện yêu cầu chủ tài khoản hoặc cookie phiên trình duyệt tương ứng. Scan không đăng nhập không còn dùng IP/User-Agent làm quyền đọc dữ liệu. Quét URL mặc định thụ động; `URL_FETCH_ENABLED=false` ngăn fetch trực tiếp dù client gửi `deep=true`.
+
+
+## Realtime cập nhật phiên
+
+- `WS(S) /api/v1/sessions/{id}/ws`: phòng chat xác thực bằng frame đầu tiên, không đặt JWT/guest credential trong URL.
+- `GET /api/v1/sessions/{id}/messages?before_sequence=...&limit=50`: tải tin nhắn cũ theo cursor, tối đa 100/lần, có kiểm tra quyền.
+- Snapshot phiên có thêm `messages`, `chat_sequence`, `has_more_messages`, `recipient_joined`.
+- Draft có thể chưa có câu hỏi; phát hành bắt buộc có câu hỏi. UI hiện hành gửi nguyên bộ phản hồi một lần, không có chat tự do.
+
+Protocol đầy đủ, quy tắc reconnect và vô hiệu hóa kết quả AI: [REALTIME_CHAT.md](REALTIME_CHAT.md).
+
+
+## Yêu cầu xác thực một lượt
+
+- `POST /sessions/questions`: `{purpose}` → gợi ý ban đầu, không tạo/gửi yêu cầu.
+- Tạo draft và `/publish` gửi bộ câu hỏi cố định; phải có ít nhất một câu. UI chọn/chỉnh một câu trước khi gửi.
+- `POST /sessions/{id}/responses`: `{answers:[...]}`. Chỉ người nhận, trả lời đủ một lần. Retry giống nhau idempotent; nội dung khác lần hai `409`. Không nhận câu hỏi ngược.
+- Các mutation `/sessions/{id}/questions`, `/questions/{qid}/answer`, `/review`, `/confirm-transaction` bị chặn để không vượt quy tắc một lượt. Không gửi chat qua WebSocket (`message` → `409`).
+- `POST /sessions/{id}/decision`: `{decision: APPROVED|REJECTED, expected_version, human_confirmed}`. Chỉ người gửi; không cần AI hoặc xác nhận của bên kia.
+- Snapshot có `verification_exchange: {questions, answers, submitted, can_respond}`. WS/WSS push sau commit; không polling REST.
+
+[Luồng và quy tắc đồng thời](VERIFICATION_MESSAGE.md). API lịch sử vẫn đọc được dữ liệu cũ theo quyền.
