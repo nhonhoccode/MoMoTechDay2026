@@ -124,8 +124,8 @@ export default function CreateSession() {
           Bạn đang định chuyển cho ai?
         </h1>
         <p className="mt-3">
-          Mời người nhận vào cùng một phiên để hai bên đặt câu hỏi, trả lời và
-          đối chiếu thông tin trước khi bạn quyết định.
+          Gửi câu hỏi cho người nhận, đọc phản hồi ngay trong phiên rồi tự quyết
+          định chuyển khoản.
         </p>
       </header>
       <form onSubmit={create} className="panel-pad space-y-5">

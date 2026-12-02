@@ -205,3 +205,12 @@ Migration `0004`→`0005_bilateral_verification` đã áp dụng trên DB demo v
 Browser QA qua **WSS/TLS local** đã qua 16 mục kiểm tra bằng hai context độc lập, gồm người nhận mobile 390×844. Quy trình thực tế: tạo/mời một bước; giữ câu trả lời đang soạn khi đổi tab; hỏi–đáp hai chiều; yêu cầu làm rõ và bổ sung; người hỏi đánh giá; từng bên xác nhận giao dịch; ngắt socket giữa lúc gửi và reconnect không lặp; reload còn dữ liệu; người gửi chọn và người nhận chỉ đọc kết quả; từ chối sớm; xác nhận lựa chọn khi còn mục thiếu; người ngoài bị chặn. Đo được **0 lần gọi AI**, **0 GET polling trạng thái**, **0 page error**, không tràn ngang trên mobile. Báo cáo và ảnh: `artifacts/verification-flow/browser-qa.json` cùng thư mục.
 
 Hướng dẫn A4, 8 slide và walkthrough 112 giây được cập nhật theo giao diện hỏi–đáp mới. Video là ảnh QA có chú thích, chưa có thuyết minh. HTTPS public vẫn chờ chủ dự án cấu hình VPS/DNS. [Thiết kế và giới hạn](BILATERAL_VERIFICATION.md).
+
+
+## Rút gọn thành gửi phản hồi rồi tự quyết định — 02/12/2026
+
+**77/77 test backend PASS** trên PostgreSQL/Redis thử nghiệm riêng. Đã kiểm tra một phản hồi là đủ để người gửi chọn, không cần review, câu hỏi ngược, xác nhận riêng hai bên hay AI. Người gửi vẫn giữ quyền chọn khi còn câu chưa trả lời; quyền, version/revision cũ, chống lặp và các test tương thích API cũ đều qua. Build production frontend và TypeScript thành công.
+
+Browser QA qua **WSS/TLS local** vượt 15 mục với hai context, gồm mobile 390×844: danh sách hỏi–đáp chung, giữ bản đang soạn khi đổi tab chat, gửi phản hồi live, không có nút/bước đối chiếu cũ, hỏi lại tùy chọn, bổ sung khi hộp quyết định đang mở (nút ghi nhận bản cũ bị khóa), reconnect không lặp, reload, chọn chuyển và chọn không chuyển sau khi đọc một phản hồi, người nhận chỉ xem kết quả, người ngoài bị chặn và không tràn ngang. **0 gọi AI, 0 GET polling, 0 page error**. Tài khoản QA riêng không thêm phiên thử nghiệm vào lịch sử tài khoản demo dùng chung. Ảnh/báo cáo mới: `artifacts/simple-verification/`.
+
+Không cần migration mới; schema 0005 giữ dữ liệu cũ. Hướng dẫn A4, 8 slide và walkthrough có chú thích 112 giây được cập nhật theo luồng rút gọn. HTTPS public tiếp tục chờ cấu hình của chủ dự án. [Luồng hiện hành](BILATERAL_VERIFICATION.md).

@@ -13,7 +13,7 @@ import {
 } from "@/lib/verification";
 import { useSessionRoom } from "@/lib/useSessionRoom";
 import QuestionsPanel from "@/components/verification/QuestionsPanel";
-import TransactionCheck from "@/components/verification/TransactionCheck";
+import TransactionDetails from "@/components/verification/TransactionDetails";
 import TransferDecision from "@/components/verification/TransferDecision";
 import Conversation from "@/components/verification/Conversation";
 
@@ -137,7 +137,7 @@ export default function Session({ params }: { params: { id: string } }) {
     const q = data?.verification_questions.find((q) => q.id === id);
     setTab("verification");
     setFocus({
-      kind: q?.asker_role === data?.role ? "review" : "answer",
+      kind: q?.asker_role === data?.role ? "view" : "answer",
       question_id: id,
       nonce: Date.now(),
     });
@@ -145,11 +145,7 @@ export default function Session({ params }: { params: { id: string } }) {
   function next() {
     if (!data) return;
     const n = data.verification_progress.next_actions[data.role];
-    if (n.kind === "confirm") {
-      document
-        .getElementById("transaction-check")
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-    } else if (n.kind === "decide") {
+    if (n.kind === "decide") {
       document
         .getElementById("sender-decision")
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -184,15 +180,13 @@ export default function Session({ params }: { params: { id: string } }) {
   const sender = data.role === "sender";
   const progress = data.verification_progress;
   const task = progress.next_actions[data.role];
-  const stage = ended ? 2 : !data.recipient_joined ? 0 : progress.ready ? 2 : 1;
   const unread = room.messages.filter(
     (m) =>
       m.kind === "text" &&
       m.sender_role !== data.role &&
       m.sequence > lastReadSequence,
   ).length;
-  const todo =
-    progress.roles[data.role].to_answer + progress.roles[data.role].to_review;
+  const todo = progress.roles[data.role].to_answer;
   return (
     <div className="space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -236,31 +230,6 @@ export default function Session({ params }: { params: { id: string } }) {
           )}
         </div>
       </header>
-      <ol
-        className="grid grid-cols-3 gap-2"
-        aria-label="Tiến trình phiên xác minh"
-      >
-        {["Mời vào phiên", "Hỏi & đối chiếu", "Người gửi quyết định"].map(
-          (label, i) => (
-            <li
-              key={label}
-              className={`rounded-xl border px-3 py-3 text-sm ${i === stage ? "border-[rgb(var(--momo-deep))] bg-banana-soft font-medium text-white" : "border-[rgb(var(--line)/0.12)] text-slate-500"}`}
-              aria-current={stage === i ? "step" : undefined}
-            >
-              <span className="mr-2">
-                {[
-                  data.recipient_joined,
-                  progress.ready,
-                  !!data.transfer_decision,
-                ][i]
-                  ? "✓"
-                  : i + 1}
-              </span>
-              {label}
-            </li>
-          ),
-        )}
-      </ol>
       {error && (
         <p
           className="rounded-xl border border-current px-4 py-3 text-critical-400"
@@ -384,11 +353,7 @@ export default function Session({ params }: { params: { id: string } }) {
           </div>
           {task.kind !== "wait" && (
             <button className="btn-primary" onClick={next}>
-              {task.kind === "decide"
-                ? "Xem quyết định"
-                : task.kind === "confirm"
-                  ? "Đối chiếu ngay"
-                  : "Làm ngay"}
+              {task.kind === "decide" ? "Xem quyết định" : "Xem câu hỏi"}
             </button>
           )}
         </section>
@@ -401,7 +366,7 @@ export default function Session({ params }: { params: { id: string } }) {
               aria-pressed={tab === "verification"}
               onClick={() => setTab("verification")}
             >
-              Câu hỏi xác minh{todo ? ` (${todo})` : ""}
+              Câu hỏi & phản hồi{todo ? ` (${todo})` : ""}
             </button>
             <button
               className={`${tab === "conversation" ? "btn-primary" : "btn-ghost"} min-w-0 flex-1 !px-3 !text-sm sm:!text-base`}
@@ -514,9 +479,8 @@ export default function Session({ params }: { params: { id: string } }) {
           </details>
         </div>
         <aside className="min-w-0 space-y-4">
-          <TransactionCheck data={data} disabled={!writable} mutate={mutate} />
-
           <TransferDecision data={data} disabled={!writable} mutate={mutate} />
+          <TransactionDetails data={data} />
           {ended && !data.transfer_decision && (
             <section className="panel-pad space-y-3">
               <h2>Phiên đã kết thúc</h2>

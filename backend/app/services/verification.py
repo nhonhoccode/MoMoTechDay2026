@@ -414,11 +414,6 @@ def decide(
             raise HTTPException(
                 409, "Người gửi cần xem lại và tự xác nhận quyết định chuyển khoản."
             )
-        if not progress["ready"] and not acknowledge_incomplete:
-            raise HTTPException(
-                409,
-                "Còn mục chưa xác minh. Hãy xem lại hoặc xác nhận đã biết các mục chưa hoàn tất.",
-            )
     s.decision_context = {
         "human_confirmed": bool(human_confirmed),
         "verification_version": s.version,
@@ -426,6 +421,7 @@ def decide(
             acknowledge_incomplete and not progress["ready"]
         ),
         "unresolved_issues": progress["issues"],
+        "response_count_at_decision": progress["sender_answers_received"],
         "note": note.strip(),
         "ai_used": bool(s.analysis),
     }

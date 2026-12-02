@@ -109,12 +109,15 @@ export type VerificationQuestion = {
 export type VerificationProgress = {
   ready: boolean;
   total_questions: number;
+  answered_questions: number;
+  sender_answers_received: number;
   accepted_questions: number;
   issues: { code: string; label: string }[];
   roles: Record<
     "sender" | "recipient",
     {
       asked: number;
+      answers_received: number;
       to_answer: number;
       to_review: number;
       accepted: number;

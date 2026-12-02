@@ -42,7 +42,10 @@ def test_question_answer_review_and_confirmation_push_to_other_socket(env):
                 for v in f["session"]["verification_questions"]
             ),
         )["session"]
-        assert state["verification_progress"]["roles"]["sender"]["to_review"] == 1
+        assert (
+            state["verification_progress"]["roles"]["sender"]["answers_received"] == 1
+        )
+        assert state["verification_progress"]["ready"]
         r = a.post(
             f"/api/v1/sessions/{sid}/questions/{q['id']}/review",
             headers=h[0],
