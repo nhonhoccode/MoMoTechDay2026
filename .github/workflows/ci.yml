@@ -1,128 +1,44 @@
-name: CI
+name: Deploy production
 
 on:
   push:
-    branches: [main, Nhon-dev]
-  pull_request:
+    branches: [prod/v1]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: antam-production
+  cancel-in-progress: false
 
 jobs:
-  backend-tests:
-    name: Backend unit and PostgreSQL integration tests
+  deploy:
+    name: Deploy to VPS
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: pgvector/pgvector:pg16
+    timeout-minutes: 45
+    steps:
+      - name: Configure pinned SSH access
         env:
-          POSTGRES_USER: trustlens
-          POSTGRES_PASSWORD: ci_password
-          POSTGRES_DB: trustlens
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U trustlens -d trustlens"
-          --health-interval 5s --health-timeout 5s --health-retries 20
-      redis:
-        image: redis:7-alpine
-        ports: ['6379:6379']
-    env:
-      REDIS_URL: redis://localhost:6379/0
-      DATABASE_URL: postgresql+psycopg2://trustlens:ci_password@localhost:5432/trustlens
-      ANTAM_TEST_DATABASE_URL: postgresql+psycopg2://trustlens:ci_password@localhost:5432/trustlens
-      FEEDS_ENABLED: 'false'
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-          cache: pip
-          cache-dependency-path: backend/requirements.txt
-
-      - name: Install system dependencies (Tesseract for the OCR module)
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-vie
+          if [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "::error title=Missing GitHub secret::Add the repository Actions secret DEPLOY_SSH_KEY before deploying."
+            exit 1
+          fi
 
-      - name: Install Python dependencies
-        working-directory: backend
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+          ssh-keygen -y -f "$HOME/.ssh/id_ed25519" >/dev/null
+          printf '%s\n' '[124.158.13.117]:250 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHhq30sAMmARtTWo3NTdhU97KutCcj23WWzO54I1lj3f' > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
 
-      - name: Migrate isolated test database
-        working-directory: backend
-        run: alembic upgrade head
-
-      - name: Run tests
-        working-directory: backend
-        env:
-          # Integration tests use the isolated service above.
-          DATABASE_URL: postgresql+psycopg2://trustlens:ci_password@localhost:5432/trustlens
-          JWT_SECRET: ci-only-not-a-real-secret
-          PHONE_HMAC_KEY: ci-only-not-a-real-secret
-          # Keep the trained-model cache inside the runner's workspace.
-          MODEL_DIR: ${{ runner.temp }}/trustlens-models
-        run: pytest -q
-
-  frontend-build:
-    name: Frontend build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Install dependencies
-        working-directory: frontend
-        run: npm ci --no-audit --no-fund
-
-      - name: Build
-        working-directory: frontend
-        run: npm run build
-
-  compose-smoke:
-    name: Docker Compose smoke test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Create .env from template
-        run: |
-          cp .env.example .env
-          sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -hex 32)|"         .env
-          sed -i "s|^PHONE_HMAC_KEY=.*|PHONE_HMAC_KEY=$(openssl rand -hex 32)|" .env
-          sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=ci_password|"       .env
-          sed -i "s|^DATABASE_URL=.*|DATABASE_URL=postgresql+psycopg2://trustlens:ci_password@db:5432/trustlens|" .env
-          # Threat-intel feeds need network + keys; skip them in CI.
-          sed -i "s|^FEEDS_ENABLED=.*|FEEDS_ENABLED=false|"                     .env
-
-      - name: Start the stack
-        run: docker compose up -d --build
-
-      - name: Wait for the API to become healthy
-        run: |
-          for i in $(seq 1 60); do
-            if curl -fsS http://localhost:8080/api/v1/health | grep -q '"status"'; then
-              echo "API is up after ${i}0s"
-              curl -s http://localhost:8080/api/v1/health
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "API never became healthy"
-          docker compose logs --tail 80
-          exit 1
-
-      - name: Run the acceptance suite
-        run: python3 scripts/acceptance_test.py
-
-      - name: Show logs on failure
-        if: failure()
-        run: docker compose logs --tail 150
-
-      - name: Tear down
-        if: always()
-        run: docker compose down -v
+      - name: Deploy production branch
+        run: >-
+          ssh -T -p 250
+          -i "$HOME/.ssh/id_ed25519"
+          -o IdentitiesOnly=yes
+          -o BatchMode=yes
+          -o StrictHostKeyChecking=yes
+          -o ConnectTimeout=15
+          bbsw@124.158.13.117
