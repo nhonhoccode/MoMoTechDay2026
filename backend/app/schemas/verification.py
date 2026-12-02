@@ -69,6 +69,9 @@ class DecisionRequest(BaseModel):
 
 class QuestionRequest(BaseModel):
     purpose: str = Field(min_length=3, max_length=2000)
+    # Optional: the sender's declared relationship, so suggestions can target
+    # knowledge only those two people share. Inferred from `purpose` if absent.
+    relation: Literal["gia_dinh", "ban_be", "khach_hang", "nguoi_la"] | None = None
 
 
 class Evidence(BaseModel):

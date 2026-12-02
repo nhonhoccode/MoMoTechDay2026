@@ -394,6 +394,29 @@ body {
   .text-balance { text-wrap: balance; }
 }
 
+/* ---------- Single-screen pages ----------
+   A page opts in with <FullScreenPage/>, which sets body[data-screen="full"].
+   The shell then fills exactly one viewport: header pinned, footer hidden,
+   content centred. `overflow:auto` on main is a deliberate safety valve — on a
+   short window the content stays reachable instead of being clipped. */
+body[data-screen='full'] {
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+body[data-screen='full'] > header { flex: none; }
+body[data-screen='full'] > main {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding-top: 0.875rem;
+  padding-bottom: 0.875rem;
+}
+body[data-screen='full'] > footer { display: none; }
+
 /* ---------- Theme toggle ---------- */
 .theme-icon { transition: opacity 0.35s ease, transform 0.35s ease; }
 html.light .theme-icon-sun { opacity: 1; transform: rotate(0) scale(1); }

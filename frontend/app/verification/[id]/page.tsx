@@ -1,5 +1,8 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
+import FullScreenPage from "@/components/FullScreenPage";
+import QuestionEditor from "@/components/QuestionEditor";
+import VoiceInput from "@/components/VoiceInput";
 import Link from "next/link";
 import { apiGet, apiPost, invitationQr } from "@/lib/api";
 import {
@@ -126,8 +129,9 @@ export default function Session({ params }: { params: { id: string } }) {
   const qs = sender ? data?.counter_questions : data?.questions;
   if (!data)
     return (
-      <div className="panel-pad">
-        <h1 className="display text-3xl">Phiên xác minh</h1>
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center">
+        <FullScreenPage />
+        <h1 className="display text-2xl">Phiên xác minh</h1>
         <p className="mt-4" role={error ? "alert" : "status"}>
           {error || "Đang tải phiên…"}
         </p>
@@ -137,16 +141,13 @@ export default function Session({ params }: { params: { id: string } }) {
       </div>
     );
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-2 text-sm [&_h2]:text-base [&_h2]:font-medium [&_h3]:text-sm [&_h3]:font-medium [&_li]:leading-relaxed [&_p]:leading-relaxed">
+      <FullScreenPage />
       <header>
-        <p className="eyebrow">
-          {sender ? "Anh/chị là người gửi" : "Anh/chị là người nhận"}
-        </p>
-        <h1 className="display mt-2 text-3xl">
-          {money(data.amount_vnd)} · {data.recipient_label}
-        </h1>
-        <p className="mt-3 whitespace-pre-wrap break-words">{data.purpose}</p>
-        <div className="mt-4 flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <p className="eyebrow">
+            {sender ? "Anh/chị là người gửi" : "Anh/chị là người nhận"}
+          </p>
           <span className="chip-caution">{STATUS[data.status]}</span>
           <span className="chip-neutral">
             {data.identity_status === "linked_account"
@@ -154,106 +155,125 @@ export default function Session({ params }: { params: { id: string } }) {
               : "Chưa xác minh danh tính"}
           </span>
         </div>
-        <p className="mt-3">{data.identity_note}</p>
+        <h1 className="display mt-1.5 text-2xl">
+          {money(data.amount_vnd)} · {data.recipient_label}
+        </h1>
+        <p className="mt-1.5 line-clamp-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-500">
+          {data.purpose}
+        </p>
         {data.expires_at && (
-          <p className="mt-3 font-medium text-white">
+          <p className="mt-2 text-xs font-medium text-white">
             {ended ? "Thời hạn phiên" : "Còn lại"}:{" "}
             {seconds === 0
               ? "Đã hết hạn"
-              : `${Math.floor((seconds || 0) / 60)} phút ${(seconds || 0) % 60} giây`}{" "}
-            · Hết hạn {date(data.expires_at)}
+              : `${Math.floor((seconds || 0) / 60)} phút ${(seconds || 0) % 60} giây`}
+            <span className="font-normal text-slate-500"> · hết hạn {date(data.expires_at)}</span>
           </p>
         )}
+        <p className="mt-1 text-2xs text-slate-500">{data.identity_note}</p>
       </header>
       {error && (
-        <p className="panel-pad text-critical-400" role="alert">
+        <p className="panel p-4 text-sm text-critical-400" role="alert">
           {error}
         </p>
       )}
       {sender && data.status === "DRAFT" && (
-        <section className="panel-pad space-y-4">
-          <h2>Kiểm tra trước khi phát hành</h2>
-          <ol className="list-decimal space-y-2 pl-6">
-            {data.questions.map((q, i) => (
-              <li key={i}>{q}</li>
-            ))}
-          </ol>
-          <p>
-            {data.two_way
-              ? "Phiên hai chiều: cả hai bên phải trả lời trước khi phân tích."
-              : "Người nhận gửi một bộ phản hồi."}
-          </p>
-          <p>
-            Sau phát hành, số tiền, người nhận, mục đích và câu hỏi được khóa.
-          </p>
-          <Link
-            className="btn-ghost mr-3"
-            href={`/verification/new?draft=${data.id}`}
-          >
-            Sửa bản nháp
-          </Link>
-          <button
-            className="btn-primary"
-            disabled={busy}
-            onClick={() => {
-              if (
-                window.confirm(
-                  "Phát hành và khóa thông tin giao dịch cùng các câu hỏi này?",
-                )
-              )
-                action("publish");
-            }}
-          >
-            Phát hành link mời
-          </button>
-        </section>
+        <QuestionEditor
+          session={data}
+          onPublished={(v) => {
+            apply(v);
+            if (v.invitation_url) {
+              setLink(v.invitation_url);
+              setCopied(false);
+              invitationQr(params.id, v.invitation_url.split("#")[1])
+                .then((img) => {
+                  if (qrRef.current) URL.revokeObjectURL(qrRef.current);
+                  qrRef.current = img;
+                  setQr(img);
+                })
+                .catch(() =>
+                  setError(
+                    "Link đã phát hành. Chưa tạo được QR; anh/chị có thể sao chép link.",
+                  ),
+                );
+            }
+          }}
+          onError={setError}
+        />
       )}
       {sender &&
         data.status === "OPEN" &&
         !data.responses.recipient &&
         !ended && (
-          <section className="panel-pad space-y-4">
-            <h2>Chia sẻ với người nhận</h2>
-            {link ? (
+          <section className="panel space-y-3 p-4 sm:p-5">
+            <h2>
+              {data.identity_status === "linked_account"
+                ? "Đã gửi cho người nhận"
+                : "Chia sẻ với người nhận"}
+            </h2>
+            {data.identity_status === "linked_account" ? (
+              /* The recipient has an account, so the request was delivered to
+                 them. There is no link to copy and nothing left to press. */
               <>
-                <label className="block">
-                  Link mời dùng một lần
-                  <input
-                    readOnly
-                    className="input mt-2"
-                    value={link}
-                    onFocus={(e) => e.target.select()}
-                  />
-                </label>
-                <button className="btn-primary" onClick={copy}>
-                  {copied ? "Đã sao chép" : "Sao chép link"}
-                </button>
-                {typeof navigator !== "undefined" && "share" in navigator && (
-                  <button
-                    className="btn-ghost ml-3"
-                    onClick={() =>
-                      navigator
-                        .share({
-                          title: "Lời mời xác minh An Tâm AI",
-                          url: link,
-                        })
-                        .catch(() => {})
-                    }
-                  >
-                    Chia sẻ
-                  </button>
-                )}
-                {qr && (
-                  <img
-                    src={qr}
-                    alt="QR chứa link mời xác minh"
-                    className="h-56 w-56 rounded-xl bg-white p-3"
-                  />
-                )}
-                <p className="text-sm">
-                  Gửi riêng qua ứng dụng nhắn tin. Ai có link khách có thể dùng
-                  quyền tham gia; hãy xác nhận qua kênh đã biết.
+                <p className="text-sm leading-relaxed text-slate-300">
+                  Yêu cầu xác minh đã được gửi tới{" "}
+                  <span className="text-white">{data.recipient_label}</span>. Khi họ trả lời,
+                  trang này tự cập nhật.
                 </p>
+                <p className="text-2xs leading-snug text-slate-500">
+                  Anh/chị không cần gửi gì thêm. Nếu họ không phản hồi trước khi hết hạn, phiên sẽ
+                  tự đóng.
+                </p>
+              </>
+            ) : link ? (
+              <>
+                {/* QR beside the link instead of stacked, so the share step
+                    still lands inside one screen. */}
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                  {qr && (
+                    <img
+                      src={qr}
+                      alt="QR chứa link mời xác minh"
+                      className="h-32 w-32 shrink-0 self-center rounded-xl bg-white p-2 sm:self-start"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <label className="label !mb-1.5" htmlFor="invite-link">
+                      Link mời dùng một lần
+                    </label>
+                    <input
+                      id="invite-link"
+                      readOnly
+                      className="input !py-2 font-mono text-xs"
+                      value={link}
+                      onFocus={(e) => e.target.select()}
+                    />
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      <button className="btn-primary !px-4 !py-2 !text-xs" onClick={copy}>
+                        {copied ? "Đã sao chép" : "Sao chép link"}
+                      </button>
+                      {typeof navigator !== "undefined" && "share" in navigator && (
+                        <button
+                          className="btn-ghost !px-4 !py-2 !text-xs"
+                          onClick={() =>
+                            navigator
+                              .share({
+                                title: "Lời mời xác minh An Tâm AI",
+                                url: link,
+                              })
+                              .catch(() => {})
+                          }
+                        >
+                          Chia sẻ
+                        </button>
+                      )}
+                    </div>
+                    <p className="mt-2.5 text-2xs leading-snug text-slate-500">
+                      Gửi riêng qua ứng dụng nhắn tin. Ai có link cũng dùng được quyền tham gia — hãy xác
+                      nhận lại qua kênh đã biết.
+                    </p>
+                  </div>
+                </div>
               </>
             ) : (
               <p>
@@ -261,18 +281,20 @@ export default function Session({ params }: { params: { id: string } }) {
                 gia, link cũ sẽ bị thu hồi.
               </p>
             )}
-            <button
-              className="btn-ghost"
-              disabled={busy}
-              onClick={() => action("publish")}
-            >
-              Cấp link mới
-            </button>
+            {data.identity_status !== "linked_account" && (
+              <button
+                className="btn-ghost"
+                disabled={busy}
+                onClick={() => action("publish")}
+              >
+                Cấp link mới
+              </button>
+            )}
           </section>
         )}
       {data.status === "OPEN" && !mine && !!qs?.length && !ended && (
         <form
-          className="panel-pad space-y-5"
+          className="panel space-y-4 p-4 sm:p-5"
           onSubmit={(e) => {
             e.preventDefault();
             action("responses", {
@@ -282,23 +304,54 @@ export default function Session({ params }: { params: { id: string } }) {
           }}
         >
           <h2>{sender ? "Trả lời người nhận" : "Trả lời các câu hỏi"}</h2>
+          {!sender && (
+            <p className="text-xs leading-relaxed text-slate-500">
+              Trả lời bằng trí nhớ của anh/chị — gõ hoặc bấm micro để đọc.
+              Hệ thống cố ý <span className="text-slate-300">không gợi ý gì</span>: chỉ người thật
+              mới biết câu trả lời.
+            </p>
+          )}
           {qs.map((q, i) => (
-            <label key={i} className="block">
-              {q}
-              <textarea
-                className="input mt-2"
-                required
-                maxLength={2000}
-                value={answers[i] || ""}
-                onChange={(e) =>
-                  setAnswers((prev) =>
-                    qs.map((_, j) =>
-                      j === i ? e.target.value : prev[j] || "",
-                    ),
-                  )
-                }
-              />
-            </label>
+            <div key={i}>
+              <label className="block text-sm text-slate-200" htmlFor={`answer-${i}`}>
+                {q}
+              </label>
+              <div className="mt-2 flex items-start gap-2">
+                <textarea
+                  id={`answer-${i}`}
+                  className="input flex-1"
+                  required
+                  maxLength={2000}
+                  rows={3}
+                  /* No browser help of any kind: a suggested completion would be
+                     a hint, and a hint is exactly what a scammer needs. */
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  data-form-type="other"
+                  value={answers[i] || ""}
+                  onChange={(e) =>
+                    setAnswers((prev) =>
+                      qs.map((_, j) => (j === i ? e.target.value : prev[j] || "")),
+                    )
+                  }
+                />
+                <div className="mt-0.5">
+                  <VoiceInput
+                    label="Đọc câu trả lời bằng giọng nói"
+                    onError={setError}
+                    onText={(t) =>
+                      setAnswers((prev) =>
+                        qs.map((_, j) =>
+                          j === i ? ((prev[j] || "") + " " + t).trim() : prev[j] || "",
+                        ),
+                      )
+                    }
+                  />
+                </div>
+              </div>
+            </div>
           ))}
           {!sender && data.two_way && (
             <div className="space-y-4">
@@ -350,8 +403,17 @@ export default function Session({ params }: { params: { id: string } }) {
         </form>
       )}
       {!!Object.keys(data.responses).length && (
-        <section className="panel-pad space-y-5">
-          <h2>Phản hồi đã gửi</h2>
+        <details className="disclosure panel px-4 sm:px-5">
+          <summary>
+            <span>
+              Phản hồi đã gửi
+              <span className="ml-2 text-2xs font-normal text-slate-500">
+                {Object.values(data.responses).flat().length} câu trả lời
+              </span>
+            </span>
+            <span className="caret text-slate-500">›</span>
+          </summary>
+          <div className="space-y-4 pb-5">
           {Object.entries(data.responses).map(([role, values]) => (
             <div key={role}>
               <h3>{role === "sender" ? "Người gửi" : "Người nhận"}</h3>
@@ -374,10 +436,11 @@ export default function Session({ params }: { params: { id: string } }) {
           {data.two_way && data.status === "OPEN" && (
             <p role="status">Đang chờ người gửi trả lời câu hỏi hai chiều.</p>
           )}
-        </section>
+          </div>
+        </details>
       )}
       {sender && data.status === "SUBMITTED" && !ended && (
-        <section className="panel-pad space-y-4">
+        <section className="panel space-y-3 p-4 sm:p-5">
           <h2>Phân tích phản hồi</h2>
           <p>
             Hệ thống đối chiếu ngữ cảnh và dấu hiệu đáng ngờ. Kết quả hỗ trợ xem
@@ -413,19 +476,12 @@ export default function Session({ params }: { params: { id: string } }) {
         </section>
       )}
       {data.analysis.summary_vi && (
-        <section className="panel-pad space-y-5">
+        <section className="panel space-y-3 p-4 sm:p-5">
           <span className="chip-caution">
             {RISK[data.analysis.risk_level || "insufficient"]}
           </span>
           <h2>{data.analysis.summary_vi}</h2>
-          {(
-            [
-              "contradictions",
-              "unverified_claims",
-              "action_guidance",
-              "limitations",
-            ] as const
-          ).map(
+          {(["contradictions", "action_guidance"] as const).map(
             (key) =>
               !!data.analysis[key]?.length && (
                 <div key={key}>
@@ -439,7 +495,33 @@ export default function Session({ params }: { params: { id: string } }) {
                       }[key]
                     }
                   </h3>
-                  <ul className="mt-2 list-disc space-y-2 pl-6">
+                  <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs text-slate-400">
+                    {data.analysis[key]!.map((item, i) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ),
+          )}
+          <details className="disclosure -mx-1">
+            <summary>
+              <span>Căn cứ, tuyên bố chưa xác minh và giới hạn</span>
+              <span className="caret text-slate-500">›</span>
+            </summary>
+            <div className="space-y-4 pb-4">
+          {(["unverified_claims", "limitations"] as const).map(
+            (key) =>
+              !!data.analysis[key]?.length && (
+                <div key={key}>
+                  <h3>
+                    {
+                      {
+                        unverified_claims: "Tuyên bố chưa xác minh",
+                        limitations: "Giới hạn phân tích",
+                      }[key]
+                    }
+                  </h3>
+                  <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs text-slate-400">
                     {data.analysis[key]!.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}
@@ -477,15 +559,28 @@ export default function Session({ params }: { params: { id: string } }) {
               ))}
             </details>
           )}
-          <p className="text-sm">
+          <p className="text-2xs text-slate-500">
             Nguồn phân tích: {data.analysis.provider} · {data.analysis.model}
           </p>
+            </div>
+          </details>
         </section>
       )}
-      {sender && !ended && (
-        <section className="panel-pad space-y-4">
+      {sender && data.status === "DRAFT" && !ended && (
+        <button
+          className="self-start text-2xs text-slate-500 transition-colors hover:text-critical-400"
+          disabled={busy}
+          onClick={() => {
+            if (window.confirm("Hủy bản nháp này?")) action("cancel");
+          }}
+        >
+          Hủy bản nháp
+        </button>
+      )}
+      {sender && !ended && data.status !== "DRAFT" && (
+        <section className="panel space-y-3 p-4 sm:p-5">
           <h2>Quyết định của anh/chị</h2>
-          <p>{data.notice}</p>
+          <p className="text-xs text-slate-500">{data.notice}</p>
           <div className="flex flex-wrap gap-3">
             {data.status === "REVIEW_READY" && (
               <button
@@ -529,14 +624,14 @@ export default function Session({ params }: { params: { id: string } }) {
         </section>
       )}
       {ended && (
-        <section className="panel-pad space-y-3">
+        <section className="panel space-y-2.5 p-4 sm:p-5">
           <h2>Phiên đã kết thúc</h2>
           <p>
             {STATUS[data.status]}
             {data.decided_at ? ` lúc ${date(data.decided_at)}` : ""}. Để đổi số
             tiền, người nhận, mục đích hoặc câu hỏi, hãy tạo phiên mới.
           </p>
-          <p>{data.notice}</p>
+          <p className="text-xs text-slate-500">{data.notice}</p>
           {sender && (
             <Link className="btn-primary" href="/verification/new">
               Tạo phiên mới
@@ -545,7 +640,7 @@ export default function Session({ params }: { params: { id: string } }) {
         </section>
       )}
       {!!related.length && (
-        <section className="panel-pad">
+        <section className="panel p-4 sm:p-5">
           <h2>Tình huống liên quan trong lịch sử riêng</h2>
           {related.map((r) => (
             <p className="mt-3" key={r.id}>
@@ -557,9 +652,9 @@ export default function Session({ params }: { params: { id: string } }) {
           ))}
         </section>
       )}
-      <details className="panel-pad">
-        <summary className="cursor-pointer text-white">Nhật ký phiên</summary>
-        <ol className="mt-4 space-y-3">
+      <details className="panel p-4 sm:p-5">
+        <summary className="cursor-pointer text-sm text-white">Nhật ký phiên</summary>
+        <ol className="mt-3 space-y-2 text-xs text-slate-400">
           {data.timeline.map((e, i) => (
             <li key={i}>
               {ACTION[e.action] || e.action}

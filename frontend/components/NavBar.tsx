@@ -4,15 +4,16 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { clearSession, currentUser } from '@/lib/api';
+import PendingRequests from './PendingRequests';
 import ThemeToggle from './ThemeToggle';
 import { BananaMark } from './Banana';
 
 const LINKS = [
+  { href: '/transfer', label: 'Chuyển tiền' },
   { href: '/verification/new', label: 'Xác minh' },
   { href: '/scanner', label: 'Kiểm tra' },
   { href: '/history', label: 'Lịch sử' },
   { href: '/academy', label: 'Học an toàn' },
-
 ];
 
 export default function NavBar() {
@@ -54,6 +55,7 @@ export default function NavBar() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2.5">
+          <PendingRequests />
           <ThemeToggle />
           {user ? (
             <button

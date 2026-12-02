@@ -28,7 +28,7 @@ def credential(x_session_guest: str | None = Header(default=None)):
 def questions(p: QuestionRequest, request: Request, user=Depends(get_current_user)):
     enforce(request, settings.rate_limit_ai, "questions:" + str(user.id))
     try:
-        return suggest_questions(p.purpose)
+        return suggest_questions(p.purpose, p.relation)
     except AnalysisUnavailable as exc:
         raise HTTPException(503, str(exc))
 
