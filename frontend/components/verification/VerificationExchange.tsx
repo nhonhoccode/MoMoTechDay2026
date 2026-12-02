@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Verification, RoomMutation } from "@/lib/verification";
 import styles from "./room.module.css";
 import VoiceInput from "@/components/VoiceInput";
+import Link from "next/link";
 
 export default function VerificationExchange({
   data,
@@ -40,7 +41,12 @@ export default function VerificationExchange({
   return (
     <>
       <div
-        className={styles.thread}
+        /* With no composer below, the thread would leave a tall empty gap.
+           Centring turns it into a status screen instead of an empty room. */
+        className={
+          styles.thread +
+          (!ended && !sender && exchange.can_respond ? "" : " " + styles.threadIdle)
+        }
         role="log"
         aria-label="Yêu cầu và phản hồi"
         aria-live="polite"
@@ -74,11 +80,30 @@ export default function VerificationExchange({
         {!ended &&
           (exchange.submitted
             ? !sender && (
-                <p className={styles.system}>
-                  Đã gửi một lần. Chờ người gửi quyết định.
-                </p>
+                <div className={styles.system}>
+                  <p>Đã gửi một lần. Chờ người gửi quyết định.</p>
+                  {/* Their part is done — give them a way out instead of
+                      leaving them staring at a screen they cannot act on. */}
+                  <Link href="/" className="btn-ghost mt-3 !px-4 !py-2 !text-xs">
+                    Về trang chủ
+                  </Link>
+                </div>
               )
-            : sender && <p className={styles.system}>Đang chờ câu trả lời.</p>)}
+            : sender && (
+                /* Nothing for the sender to do until a reply lands, so say so
+                   plainly and let them leave. They get a badge in the nav when
+                   the answer arrives. */
+                <div className={styles.system}>
+                  <p>Đang chờ câu trả lời.</p>
+                  <p className="mt-1 text-2xs text-slate-500">
+                    Anh/chị không cần ngồi đợi ở đây. Khi có phản hồi, thanh trên cùng sẽ báo
+                    “Có phản hồi”.
+                  </p>
+                  <Link href="/" className="btn-ghost mt-3 !px-4 !py-2 !text-xs">
+                    Về trang chủ
+                  </Link>
+                </div>
+              ))}
       </div>
       {!ended && !sender && exchange.can_respond && (
         <form
