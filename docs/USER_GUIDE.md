@@ -1,3 +1,15 @@
+# Phòng xác minh realtime — luồng hiện tại
+
+Đăng nhập → Xác minh → tạo phòng với số tiền, người nhận, mục đích và hạn → lưu nháp → “Mở phòng và lấy link mời”. Gửi riêng link/QR cho người nhận. Người nhận mở bằng cửa sổ ẩn danh hoặc trình duyệt khác, bấm “Vào phòng chat”.
+
+Hai bên dùng ô Tin nhắn để trao đổi trực tiếp. Enter gửi, Shift+Enter xuống dòng. Có chỉ báo đang nhập, hiện diện và kết nối lại. Tải lại trang vẫn thấy tin nhắn đã lưu. Khi mất kết nối, chờ báo “Đã kết nối” rồi tiếp tục; tin đang gửi được đối chiếu mã để tránh lặp.
+
+Người gửi bấm “Phân tích cuộc trò chuyện” khi đã có tin từ người nhận. Xem căn cứ, xác minh qua kênh đã biết rồi chấp thuận hoặc từ chối. Có tin mới thì phân tích trước đó hết hiệu lực. Kết thúc/hết hạn sẽ khóa ô nhập của cả hai bên.
+
+Bản demo local: http://localhost:8080/login — `demo@trustlens.demo` / `TrustLens#2026`. WebSocket dùng WS ở HTTP local, tự dùng WSS trên HTTPS. Domain public đang chờ cấu hình của chủ dự án.
+
+---
+
 # TrustLens AI — Hướng dẫn sử dụng
 
 > Dành cho người dùng cuối. Không cần tài khoản, không cần cài đặt gì — chỉ cần trình duyệt.

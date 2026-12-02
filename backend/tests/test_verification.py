@@ -10,7 +10,12 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 from app.db.session import get_db
 from app.models.user import User
-from app.models.verification import VerificationSession, Invitation, VerificationEvent
+from app.models.verification import (
+    VerificationSession,
+    Invitation,
+    VerificationEvent,
+    ChatMessage,
+)
 from app.core.security import create_access_token
 from app.api.v1.routers import verification, memory
 from app.services import verification as svc
@@ -23,7 +28,7 @@ def env():
     engine = create_engine(
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
-    for cls in (User, VerificationSession, Invitation, VerificationEvent):
+    for cls in (User, VerificationSession, Invitation, VerificationEvent, ChatMessage):
         cls.__table__.create(engine)
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     db = factory()

@@ -171,3 +171,19 @@ flowchart LR
 ```
 
 Ba bảng mới: `verification_sessions`, `verification_invitations`, `verification_events`. Câu hỏi/phản hồi lưu JSON giới hạn số lượng trong bản ghi phiên để khóa nguyên tử cùng trạng thái. Polling thay cho Realtime; không thêm Supabase. AI chạy ngoài khóa, kết quả phải qua kiểm tra lại version/hạn/trạng thái trước khi ghi. Phiên riêng không được đưa vào campaign công khai. Chi tiết: [bàn giao triển khai](AN_TAM_IMPLEMENTATION.md).
+
+## Luồng realtime hiện hành
+
+```mermaid
+flowchart LR
+    S[Trình duyệt người gửi] <-->|WebSocket / WSS| N[Nginx / TLS proxy]
+    R[Trình duyệt người nhận] <-->|WebSocket / WSS| N
+    N <--> W[FastAPI room connections]
+    W <--> P[(PostgreSQL: sessions + messages)]
+    W <-->|Commit invalidations, typing, presence| B[(Redis Pub/Sub)]
+    H[HTTP: publish / analyze / decision / cancel] --> P
+    P --> C[After commit hook]
+    C --> B
+```
+
+Phòng chat thay bộ phản hồi một lần ở giao diện và polling 4 giây. Protocol, phục hồi kết nối và kiểm thử: [REALTIME_CHAT.md](REALTIME_CHAT.md).

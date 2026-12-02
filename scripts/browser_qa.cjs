@@ -2,33 +2,64 @@ const { chromium } = require(
   process.env.PLAYWRIGHT_MODULE || "playwright-core",
 );
 const fs = require("fs");
+const path = require("path");
 (async () => {
+  const base = process.env.QA_WEB_URL || "http://localhost:8080";
+  const out = path.join(__dirname, "..", "artifacts", "realtime");
+  fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_EXECUTABLE || "/usr/bin/google-chrome",
     headless: true,
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
   });
   const sender = await browser.newContext({
-    viewport: { width: 1280, height: 900 },
+    viewport: { width: 1360, height: 980 },
+    ignoreHTTPSErrors: true,
   });
   const recipient = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
+    ignoreHTTPSErrors: true,
+  });
+  await recipient.addInitScript(() => {
+    const Native = window.WebSocket;
+    window.__qaSockets = [];
+    window.WebSocket = new Proxy(Native, {
+      construct(Target, args) {
+        const socket = new Target(...args);
+        window.__qaSockets.push(socket);
+        const send = socket.send.bind(socket);
+        socket.send = function (data) {
+          send(data);
+          if (window.__qaDropNext && JSON.parse(data).type === "message") {
+            window.__qaDropNext = false;
+            setTimeout(() => socket.close(), 1);
+          }
+        };
+        return socket;
+      },
+    });
   });
   const page = await sender.newPage();
   const mobile = await recipient.newPage();
   const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  mobile.on("pageerror", (e) => errors.push(e.message));
-  const out = require("path").join(__dirname, "..", "artifacts");
-  fs.mkdirSync(out, { recursive: true });
-  const base = process.env.QA_WEB_URL || "http://localhost:8080";
-  async function shot(p, name) {
-    await p.screenshot({ path: `${out}/${name}.png`, fullPage: true });
+  const sockets = [];
+  let roomGets = 0;
+  for (const p of [page, mobile]) {
+    p.on("pageerror", (e) => errors.push(e.message));
+    p.on("websocket", (ws) => sockets.push(ws.url()));
+    p.on("request", (r) => {
+      if (
+        r.method() === "GET" &&
+        /\/api\/v1\/sessions\/[0-9a-f-]+$/.test(new URL(r.url()).pathname)
+      )
+        roomGets++;
+    });
   }
-  await page.goto(base);
-  await shot(page, "01-home");
+  async function shot(p, name) {
+    await p.screenshot({ path: path.join(out, name + ".png"), fullPage: true });
+  }
   await page.goto(base + "/login");
   await page.locator("input").nth(0).fill("demo@trustlens.demo");
   await page.locator("input[type=password]").fill("TrustLens#2026");
@@ -37,140 +68,156 @@ const fs = require("fs");
   await page.goto(base + "/verification/new");
   await page
     .getByLabel("Tên người nhận", { exact: true })
-    .fill("Minh — dữ liệu demo");
+    .fill("Minh — chat demo");
   await page.getByLabel("Số tiền VND", { exact: true }).fill("500000");
   await page
     .getByLabel("Mục đích chuyển tiền", { exact: true })
     .fill("Mua sách theo thỏa thuận");
-  await page
-    .getByRole("button", { name: "Gợi ý câu hỏi", exact: true })
-    .click();
-  await page.getByText("Gợi ý theo mẫu nội bộ").waitFor();
-  await shot(page, "02-create");
   await page
     .getByRole("button", { name: "Lưu bản nháp và xem lại", exact: true })
     .click();
   await page.waitForURL(/\/verification\/[0-9a-f-]+$/);
   const sid = page.url().split("/").pop();
   page.on("dialog", (d) => d.accept());
+  await page.getByText("Đã kết nối", { exact: true }).waitFor();
   await page
-    .getByRole("button", { name: "Phát hành link mời", exact: true })
+    .getByRole("button", { name: "Mở phòng và lấy link mời", exact: true })
     .click();
-  const link = page.locator("input[readonly]");
-  await link.waitFor();
-  const invitation = await link.inputValue();
-  await page.getByAltText("QR chứa link mời xác minh").waitFor();
-  await shot(page, "03-share");
-  await mobile.goto(invitation);
+  const invitation = await page.locator("input[readonly]").inputValue();
+  const inviteUrl = new URL(invitation);
+  const origin = new URL(base);
+  inviteUrl.protocol = origin.protocol;
+  inviteUrl.host = origin.host;
+  await page.getByAltText("QR mời vào phòng chat").waitFor();
+  await shot(page, "01-room-open");
+  await mobile.goto(inviteUrl.href);
   await mobile
-    .getByRole("button", { name: "Tham gia phiên", exact: true })
+    .getByRole("button", { name: "Vào phòng chat", exact: true })
     .click();
   await mobile.waitForURL(/\/verification\/[0-9a-f-]+$/);
-  const inputs = mobile.locator("textarea");
-  await inputs.first().waitFor();
-  const n = await inputs.count();
-  for (let i = 0; i < n; i++)
-    await inputs
-      .nth(i)
-      .fill(
-        i === 0
-          ? "Tôi cần 2 triệu, chuyển tiền ngay để nhận sách."
-          : "Mua sách theo thỏa thuận, nhưng xin thay đổi số tiền.",
-      );
-  const overflowBefore = await mobile.evaluate(
-    () => document.documentElement.scrollWidth > window.innerWidth + 1,
-  );
-  if (overflowBefore) throw Error("mobile horizontal overflow");
-  await shot(mobile, "04-recipient");
+  await mobile.getByText("Đã kết nối", { exact: true }).waitFor();
+  const first = "Tôi cần 2 triệu, chuyển tiền ngay để nhận sách.";
   await mobile
-    .getByRole("button", { name: "Gửi phản hồi", exact: true })
-    .click();
-  await mobile
-    .getByRole("heading", { name: "Phản hồi đã gửi", exact: true })
+    .getByRole("textbox", { name: "Tin nhắn", exact: true })
+    .fill(first);
+  await page
+    .getByText("Người kia đang nhập tin nhắn…", { exact: true })
     .waitFor();
+  await mobile.getByRole("button", { name: "Gửi", exact: true }).click();
+  await page.getByRole("log").getByText(first, { exact: true }).waitFor();
+  const reply = "Phiên của mình là 500.000 đồng. Vì sao bạn cần số tiền khác?";
   await page
-    .getByRole("button", { name: "Phân tích phản hồi", exact: true })
-    .waitFor({ timeout: 15000 });
+    .getByRole("textbox", { name: "Tin nhắn", exact: true })
+    .fill(reply);
+  await page.getByRole("button", { name: "Gửi", exact: true }).click();
+  await mobile.getByRole("log").getByText(reply, { exact: true }).waitFor();
+  await shot(page, "02-two-way-chat");
+  await shot(mobile, "03-mobile-chat");
+  await mobile.evaluate(() => (window.__qaDropNext = true));
+  const retried = "Tin nhắn kiểm tra kết nối lại, chỉ gửi một lần.";
+  await mobile
+    .getByRole("textbox", { name: "Tin nhắn", exact: true })
+    .fill(retried);
+  await mobile.getByRole("button", { name: "Gửi", exact: true }).click();
+  await mobile
+    .getByText("Đã kết nối", { exact: true })
+    .waitFor({ timeout: 20000 });
+  await page.getByRole("log").getByText(retried, { exact: true }).waitFor();
+  await mobile.reload();
+  await mobile.getByText("Đã kết nối", { exact: true }).waitFor();
+  await mobile.getByRole("log").getByText(first, { exact: true }).waitFor();
+  if (
+    (await mobile
+      .getByRole("log")
+      .getByText(retried, { exact: true })
+      .count()) !== 1
+  )
+    throw Error("duplicate on reconnect");
   await page
-    .getByRole("button", { name: "Phân tích phản hồi", exact: true })
+    .getByRole("button", { name: "Phân tích cuộc trò chuyện", exact: true })
     .click();
   await page
     .getByRole("heading", { name: "Mâu thuẫn cần làm rõ", exact: true })
     .waitFor();
-  await shot(page, "05-analysis");
+  await shot(page, "04-analysis");
+  const changed = "Mình muốn làm rõ thêm trước khi quyết định.";
+  await mobile
+    .getByRole("textbox", { name: "Tin nhắn", exact: true })
+    .fill(changed);
+  await mobile.getByRole("button", { name: "Gửi", exact: true }).click();
+  await page.getByRole("log").getByText(changed, { exact: true }).waitFor();
+  await page
+    .getByRole("button", { name: "Chấp thuận phiên", exact: true })
+    .waitFor({ state: "detached" });
+  await page
+    .getByRole("button", { name: "Phân tích cuộc trò chuyện", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Chấp thuận phiên", exact: true })
+    .waitFor();
   await page.getByRole("button", { name: "Từ chối", exact: true }).click();
   await page
     .getByRole("heading", { name: "Phiên đã kết thúc", exact: true })
     .waitFor();
-  await shot(page, "06-rejected");
-  await page.goto(base + "/history");
-  await page
-    .getByText("Minh — dữ liệu demo", { exact: false })
-    .first()
-    .waitFor();
-  await shot(page, "07-history");
-  await page.goto(base + "/scanner");
-  await page
-    .getByRole("button", { name: "Giả mạo ngân hàng", exact: true })
-    .click();
-  await page.getByRole("button", { name: "Phân tích", exact: true }).click();
-  await page
-    .getByRole("heading", { name: "Dấu hiệu phát hiện", exact: true })
-    .waitFor();
-  await shot(page, "08-scanner");
-  await mobile.goto(base + "/academy");
   await mobile
-    .getByRole("heading", { name: "An Tâm Academy", exact: true })
+    .getByRole("heading", { name: "Phiên đã kết thúc", exact: true })
     .waitFor();
-  await mobile.locator("fieldset").first().waitFor();
-  const sets = mobile.locator("fieldset");
-  for (let i = 0; i < (await sets.count()); i++)
-    await sets.nth(i).locator("input[type=radio]").first().check();
-  await mobile
-    .getByRole("button", { name: "Xem kết quả", exact: true })
-    .click();
-  await mobile.getByText(/Đúng \d\/5 tình huống/).waitFor();
-  await shot(mobile, "09-academy");
-  const outsider = await browser.newContext();
+  if (
+    !(await mobile
+      .getByRole("textbox", { name: "Tin nhắn", exact: true })
+      .isDisabled())
+  )
+    throw Error("terminal composer still enabled");
+  await shot(page, "05-closed");
+  const overflow = await mobile.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1,
+  );
+  if (overflow) throw Error("mobile overflow");
+  const outsider = await browser.newContext({ ignoreHTTPSErrors: true });
   const other = await outsider.newPage();
-  await other.goto(`${base}/verification/${sid}`);
+  await other.goto(base + `/verification/${sid}`);
   await other
-    .getByText("Không tìm thấy phiên hoặc bạn không có quyền truy cập.", {
-      exact: true,
-    })
+    .getByText("Cần đăng nhập hoặc quyền tham gia phòng.", { exact: true })
     .waitFor();
   if (errors.length) throw Error(JSON.stringify(errors));
+  if (roomGets !== 0) throw Error("room is still polling");
+  const expected = base.startsWith("https:") ? "wss:" : "ws:";
+  if (
+    !sockets.length ||
+    sockets.some((url) => !url.startsWith(expected) || new URL(url).search)
+  )
+    throw Error("invalid WebSocket transport");
   fs.writeFileSync(
-    `${out}/browser-qa.json`,
+    path.join(out, "browser-qa.json"),
     JSON.stringify(
       {
         passed: true,
-        flow: "two independent browser contexts, guest mobile, offline analysis and rejection",
-        mobile_viewport: "390x844",
-        no_horizontal_overflow: !overflowBefore,
+        transport: expected,
+        websocket_connections: sockets.length,
+        room_rest_gets: roomGets,
+        mobile: "390x844",
         page_errors: errors,
         checks: [
-          "login",
-          "create",
-          "question suggestions",
-          "publish QR",
-          "guest join",
-          "answers",
-          "analysis contradiction",
-          "sender rejection",
-          "history",
-          "scanner",
-          "academy grading",
+          "zero-question room",
+          "guest invite",
+          "two-way live messages",
+          "typing",
+          "reconnect with deduplication",
+          "reload history",
+          "chat-based AI",
+          "new message invalidates analysis",
+          "sender closes both clients",
           "outsider denied",
+          "no horizontal overflow",
         ],
       },
       null,
       2,
     ),
   );
-  console.log("Browser QA passed");
+  console.log("Realtime browser QA passed: " + expected);
   await browser.close();
-})().catch((e) => {
-  console.error(e);
+})().catch((error) => {
+  console.error(error);
   process.exitCode = 1;
 });

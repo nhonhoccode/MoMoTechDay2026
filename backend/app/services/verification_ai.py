@@ -123,6 +123,14 @@ def analyze_session(session) -> dict:
     articles = retrieve(session.purpose)
     for article in articles:
         sources["knowledge:" + article["id"]] = article["excerpt"]
+    # Include a bounded tail of the conversation with stable evidence references.
+    budget = 10000
+    for message in reversed(getattr(session, "chat_messages", [])):
+        if budget <= 0:
+            break
+        content = message["content"][:budget]
+        sources[f"chat:{message['sequence']}:{message['sender_role']}"] = content
+        budget -= len(content)
     safe_sources = {key: redact(value) for key, value in sources.items()}
     external = settings.llm_provider != "template" and bool(settings.llm_api_key)
     if external:
@@ -151,7 +159,7 @@ def analyze_session(session) -> dict:
             contributions.extend(risk_engine.build_contributions(signals=signals))
             for signal in signals[:3]:
                 evidence.append({"quote": signal.matches[0], "source": key})
-            if key.startswith(("recipient:", "sender:")):
+            if key.startswith(("recipient:", "sender:", "chat:")):
                 # Explicitly different amounts are evidence; do not infer implicit amounts.
                 match = re.search(
                     r"(\d[\d.,]*)\s*(trieu|triệu|tr|nghin|nghìn|ngan|ngàn|k|vnd|đồng|dong)\b",

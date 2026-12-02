@@ -1,8 +1,9 @@
 # An Tâm AI — Xác minh trước, chuyển tiền sau
 
-Tạo phiên có thời hạn, gửi link/QR cho người nhận, nhận phản hồi và xem căn cứ trước khi quyết định. Bao gồm scanner thụ động cho tin nhắn/URL/ảnh/QR/tài liệu, lịch sử riêng, kho kiến thức và Academy.
+Tạo phòng chat có thời hạn, gửi link/QR cho người nhận, trao đổi realtime qua WebSocket/WSS và xem phân tích cuộc trò chuyện trước khi quyết định. Bao gồm scanner thụ động cho tin nhắn/URL/ảnh/QR/tài liệu, lịch sử riêng, kho kiến thức và Academy.
 
 - [Hướng dẫn triển khai, API mới và đối chiếu PRD](docs/AN_TAM_IMPLEMENTATION.md)
+- [Phòng chat realtime: protocol, vận hành và kiểm thử](docs/REALTIME_CHAT.md)
 - [PRD](docs/An_Tam_AI_PRD.md)
 - [Kết quả đánh giá offline 30 tình huống giả lập](docs/verification_evaluation.json)
 

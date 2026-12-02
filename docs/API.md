@@ -163,3 +163,13 @@ URL chỉ hiện hostname, danh tính người báo cáo không bao giờ đư�
 Danh sách endpoint mới và quy tắc quyền/hạn/token: [AN_TAM_IMPLEMENTATION.md](AN_TAM_IMPLEMENTATION.md). Các endpoint nằm cùng base `/api/v1`; schema chi tiết có tại Swagger `/docs`.
 
 Lịch sử scan và `GET /scan/{scan_id}` hiện yêu cầu chủ tài khoản hoặc cookie phiên trình duyệt tương ứng. Scan không đăng nhập không còn dùng IP/User-Agent làm quyền đọc dữ liệu. Quét URL mặc định thụ động; `URL_FETCH_ENABLED=false` ngăn fetch trực tiếp dù client gửi `deep=true`.
+
+
+## Phòng chat realtime
+
+- `WS(S) /api/v1/sessions/{id}/ws`: phòng chat xác thực bằng frame đầu tiên, không đặt JWT/guest credential trong URL.
+- `GET /api/v1/sessions/{id}/messages?before_sequence=...&limit=50`: tải tin nhắn cũ theo cursor, tối đa 100/lần, có kiểm tra quyền.
+- Snapshot phiên có thêm `messages`, `chat_sequence`, `has_more_messages`, `recipient_joined`.
+- API tạo phiên nhận `questions=[]` nếu không cần tin nhắn mở đầu. UI chat hai chiều mặc định; giao diện không dùng bước gửi bộ phản hồi cố định.
+
+Protocol đầy đủ, quy tắc reconnect và vô hiệu hóa kết quả AI: [REALTIME_CHAT.md](REALTIME_CHAT.md).

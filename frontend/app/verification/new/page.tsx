@@ -13,8 +13,7 @@ export default function CreateSession() {
   const [amount, setAmount] = useState("");
   const [purpose, setPurpose] = useState("");
   const [duration, setDuration] = useState("10");
-  const [questions, setQuestions] = useState([""]);
-  const [twoWay, setTwoWay] = useState(false);
+  const [questions, setQuestions] = useState<string[]>([]);
   const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -33,7 +32,6 @@ export default function CreateSession() {
           setPurpose(r.purpose);
           setDuration(String(r.duration_minutes));
           setQuestions(r.questions);
-          setTwoWay(r.two_way);
           setRemember(r.remember_related);
         })
         .catch((e) => setError(e.message));
@@ -67,8 +65,8 @@ export default function CreateSession() {
           amount_vnd: Number(amount),
           purpose,
           duration_minutes: Number(duration),
-          questions,
-          two_way: twoWay,
+          questions: questions.filter((q) => q.trim()),
+          two_way: false,
           remember_related: remember,
         },
       );
@@ -100,10 +98,10 @@ export default function CreateSession() {
     <div className="mx-auto max-w-2xl space-y-6">
       <header>
         <p className="eyebrow">Xác minh trước, chuyển tiền sau</p>
-        <h1 className="display mt-3 text-3xl">Tạo phiên xác minh</h1>
+        <h1 className="display mt-3 text-3xl">Tạo phòng xác minh</h1>
         <p className="mt-3">
-          Đặt câu hỏi theo tình huống. Người nhận trả lời, anh/chị xem xét và
-          quyết định.
+          Mời người nhận vào phòng chat để trao đổi trực tiếp trước khi chuyển
+          tiền. Anh/chị xem căn cứ rồi quyết định.
         </p>
       </header>
       <form onSubmit={create} className="panel-pad space-y-5">
@@ -172,14 +170,14 @@ export default function CreateSession() {
           />
         </label>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2>Câu hỏi ban đầu</h2>
+          <h2>Tin nhắn mở đầu (tùy chọn)</h2>
           <button
             type="button"
             className="btn-ghost"
             disabled={busy || purpose.trim().length < 3}
             onClick={suggest}
           >
-            Gợi ý câu hỏi
+            Gợi ý mở đầu
           </button>
         </div>
         <p className="text-sm">
@@ -193,7 +191,6 @@ export default function CreateSession() {
               Câu {i + 1}
               <textarea
                 className="input mt-2"
-                required
                 maxLength={500}
                 value={q}
                 onChange={(e) =>
@@ -207,7 +204,6 @@ export default function CreateSession() {
               type="button"
               aria-label={`Xóa câu ${i + 1}`}
               className="btn-ghost mt-8"
-              disabled={questions.length === 1}
               onClick={() => setQuestions(questions.filter((_, j) => j !== i))}
             >
               Xóa
@@ -220,18 +216,9 @@ export default function CreateSession() {
             type="button"
             onClick={() => setQuestions([...questions, ""])}
           >
-            Thêm câu hỏi
+            Thêm tin nhắn mở đầu
           </button>
         )}
-        <label className="flex gap-3">
-          <input
-            type="checkbox"
-            checked={twoWay}
-            onChange={(e) => setTwoWay(e.target.checked)}
-          />
-          Xác minh hai chiều: người nhận cũng đặt câu hỏi, anh/chị trả lời trước
-          khi phân tích.
-        </label>
         <label className="flex gap-3">
           <input
             type="checkbox"
@@ -243,7 +230,7 @@ export default function CreateSession() {
         </label>
         <p className="text-sm">
           Dữ liệu đang là bản nháp. Sau khi phát hành, thay đổi giao dịch hoặc
-          câu hỏi cần tạo phiên mới.
+          tin nhắn mở đầu cần tạo phiên mới.
         </p>
         {error && (
           <p role="alert" className="text-critical-400">

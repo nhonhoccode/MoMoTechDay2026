@@ -85,19 +85,19 @@ steps = [
     ),
     (
         "2. Đăng nhập và tạo phiên",
-        "Tài khoản demo: demo@trustlens.demo, mật khẩu TrustLens#2026. Chọn người nhận, số tiền, mục đích, thời hạn và câu hỏi. Có thể sửa gợi ý ban đầu.",
+        "Tài khoản demo: demo@trustlens.demo, mật khẩu TrustLens#2026. Chọn người nhận, số tiền, mục đích và hạn. Tin nhắn mở đầu là tùy chọn.",
     ),
     (
         "3. Phát hành và chia sẻ",
-        "Kiểm tra bản nháp rồi phát hành. Sao chép link hoặc chia sẻ QR riêng cho người nhận. Giao dịch và câu hỏi được khóa.",
+        "Kiểm tra nháp rồi mở phòng. Chia sẻ riêng link/QR cho người nhận. Thông tin giao dịch được khóa.",
     ),
     (
-        "4. Người nhận trả lời",
-        "Mở link ở thiết bị/trình duyệt khác. Tham gia tài khoản được mời hoặc khách; trả lời đủ và gửi một lần. Phiên hai chiều cần cả người gửi trả lời.",
+        "4. Cùng vào phòng chat",
+        "Người nhận mở link bằng trình duyệt khác và vào phòng chat. Hai bên trao đổi trực tiếp; tin đã lưu vẫn còn sau reload. Không gửi OTP hay mật khẩu.",
     ),
     (
         "5. Xem căn cứ và quyết định",
-        "Người gửi bấm Phân tích. Xem mâu thuẫn, trích dẫn, điều chưa xác minh và hướng dẫn. Xác nhận qua kênh độc lập trước khi chấp thuận hoặc từ chối.",
+        "Người gửi phân tích cuộc trò chuyện, xem căn cứ và xác minh độc lập rồi quyết định. Tin mới yêu cầu phân tích lại trước khi chấp thuận.",
     ),
     (
         "6. Kiểm tra và quản lý lịch sử",
@@ -128,7 +128,11 @@ c.drawString(
 )
 c.save()
 slides = [
-    ("An Tâm AI", "Xác minh trước, chuyển tiền sau.", "01-home"),
+    (
+        "An Tâm AI",
+        "Phòng chat xác minh realtime. Xác minh trước, chuyển tiền sau.",
+        "realtime/02-two-way-chat",
+    ),
     (
         "Vì sao cần xác minh theo ngữ cảnh?",
         "Người dùng có thể chuyển tiền do bị thao túng. Một câu trả lời đúng chưa đủ xác nhận danh tính. Công cụ đưa câu hỏi, bằng chứng và quyết định về cùng một phiên.",
@@ -136,23 +140,23 @@ slides = [
     ),
     (
         "Tạo phiên và khóa giao dịch",
-        "Người gửi nhập số tiền, mục đích, câu hỏi và hạn. Gợi ý chỉ là câu hỏi ban đầu để người gửi duyệt; không có hỏi thích ứng sau phản hồi.",
-        "02-create",
+        "Người gửi tạo phòng có số tiền, mục đích và hạn. Có thể thêm tin nhắn mở đầu hoặc bắt đầu bằng lời chào trong phòng.",
+        "realtime/01-room-open",
     ),
     (
         "Link dùng một lần, hai thiết bị",
         "Link/QR có thời hạn. Người nhận dùng tài khoản được liên kết hoặc tham gia như khách chưa xác minh danh tính.",
-        "03-share",
+        "realtime/01-room-open",
     ),
     (
-        "Phản hồi và phân tích có căn cứ",
-        "Bộ phản hồi được khóa. Phân tích đối chiếu mục đích và số tiền, trích dẫn đoạn có thật và chỉ rõ giới hạn.",
-        "05-analysis",
+        "Trò chuyện và phân tích có căn cứ",
+        "Hai bên trao đổi trực tiếp qua WebSocket/WSS. AI phân tích transcript hiện tại, trích dẫn nội dung thật. Tin mới làm kết quả cũ hết hiệu lực.",
+        "realtime/04-analysis",
     ),
     (
         "Con người quyết định",
         "Người gửi xem căn cứ và xác minh độc lập rồi chấp thuận, từ chối hoặc hủy. An Tâm AI không thực hiện thanh toán.",
-        "06-rejected",
+        "realtime/05-closed",
     ),
     (
         "Kiểm tra, học và ghi nhớ",
@@ -191,15 +195,24 @@ for title, body, shot in slides:
 c.save()
 # An annotated walkthrough from real QA screens, 112 seconds, no external voice service.
 scenes = [
-    ("01-home", "Xác minh trước, chuyển tiền sau", 12),
-    ("02-create", "Người gửi tạo phiên và duyệt câu hỏi ban đầu", 16),
-    ("03-share", "Chia sẻ link dùng một lần hoặc QR có thời hạn", 12),
-    ("04-recipient", "Người nhận trả lời trên trình duyệt mobile độc lập", 16),
-    ("05-analysis", "Đối chiếu: phiên 500.000đ, phản hồi yêu cầu 2 triệu", 20),
-    ("06-rejected", "Người gửi xem căn cứ và quyết định từ chối", 12),
-    ("08-scanner", "Scanner kiểm tra nội dung, không tự mở URL", 12),
-    ("09-academy", "Học qua tình huống và quiz giả lập", 12),
+    ("realtime/01-room-open", "Tạo phòng có giao dịch, thời hạn và link mời", 12),
+    ("realtime/01-room-open", "Người nhận vào phòng qua link hoặc QR riêng", 16),
+    (
+        "realtime/02-two-way-chat",
+        "Hai bên trò chuyện trực tiếp qua WebSocket / WSS",
+        16,
+    ),
+    ("realtime/03-mobile-chat", "Mobile: đang nhập, hiện diện và lịch sử tin nhắn", 16),
+    (
+        "realtime/04-analysis",
+        "AI đối chiếu transcript: 500.000đ và yêu cầu 2 triệu",
+        20,
+    ),
+    ("realtime/05-closed", "Người gửi từ chối, cả hai bên ngừng gửi tin", 12),
+    ("08-scanner", "Scanner thụ động hỗ trợ kiểm tra lừa đảo", 10),
+    ("09-academy", "Bài học và quiz từ tình huống giả lập", 10),
 ]
+
 font = ImageFont.truetype(FONT, 25)
 small = ImageFont.truetype(FONT, 18)
 writer = imageio_ffmpeg.write_frames(
@@ -233,30 +246,7 @@ for name, title, duration in scenes:
         )
         writer.send(frame.tobytes())
 writer.close()
-# Package tracked + untracked source, excluding local runtimes and handoff binaries.
-files = (
-    subprocess.check_output(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
-        cwd=ROOT,
-    )
-    .decode()
-    .split("\0")
-)
-with zipfile.ZipFile(
-    OUT / "An_Tam_AI_Source.zip", "w", compression=zipfile.ZIP_DEFLATED
-) as archive:
-    for name in files:
-        if (
-            not name
-            or name.startswith(
-                ("artifacts/", "node_modules/", "frontend/node_modules/", ".git/")
-            )
-            or Path(name).name == ".env"
-        ):
-            continue
-        path = ROOT / name
-        if path.is_file():
-            archive.write(path, name)
+source_archive()
 print(
-    "Handoff created: one A4 guide, eight slides, 112-second annotated walkthrough, source ZIP."
+    "Handoff updated for real-time rooms: guide, 8 slides, 112-second walkthrough, source ZIP."
 )

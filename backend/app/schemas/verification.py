@@ -1,3 +1,4 @@
+import uuid
 from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 from app.services.normalize import fold
@@ -25,7 +26,7 @@ class SessionCreate(BaseModel):
     amount_vnd: int = Field(gt=0, le=100_000_000_000, strict=True)
     purpose: str = Field(min_length=3, max_length=2000)
     duration_minutes: int = Field(default=10, ge=1, le=1440)
-    questions: list[str] = Field(min_length=1, max_length=5)
+    questions: list[str] = Field(default_factory=list, max_length=5)
     two_way: bool = False
     remember_related: bool = False
 
@@ -93,3 +94,15 @@ class Questions(BaseModel):
     @classmethod
     def validate_questions(cls, values):
         return [check_question(v) for v in values]
+
+
+class ChatMessageCreate(BaseModel):
+    client_message_id: uuid.UUID
+    content: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("content")
+    @classmethod
+    def nonblank(cls, value):
+        if not value.strip():
+            raise ValueError("Tin nhắn không được để trống.")
+        return value.strip()
