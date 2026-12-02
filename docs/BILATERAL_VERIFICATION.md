@@ -1,5 +1,7 @@
 # Phiên hỏi–đáp trước khi chuyển khoản
 
+**Phiên bản trước. Luồng hiện hành là [message xác thực một lượt](VERIFICATION_MESSAGE.md), đã bỏ chat tự do và mọi lượt gửi bổ sung.**
+
 **Giao diện mới nhất:** [một màn chat, một ô nhập](CONVERSATION_UI.md). Bên dưới mô tả dữ liệu/quyền của phiên; các mô tả tab và nút Gửi phản hồi thuộc UI trước, đã thay bằng chat và nút Gửi.
 
 Luồng hiện hành theo chỉnh sửa của chủ dự án ngày 02/12/2026: **người nhận trả lời và gửi phản hồi; người gửi đọc, thấy ổn thì tự chọn chuyển khoản**.

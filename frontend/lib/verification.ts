@@ -33,6 +33,12 @@ export type Verification = {
   chat_sequence: number;
   has_more_messages: boolean;
   recipient_joined: boolean;
+  verification_exchange: {
+    questions: string[];
+    answers: (string | null)[];
+    submitted: boolean;
+    can_respond: boolean;
+  };
   verification_questions: VerificationQuestion[];
   verification_progress: VerificationProgress;
   participant_confirmations: Record<string, { confirmed: boolean; at: string }>;

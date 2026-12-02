@@ -164,22 +164,23 @@ Danh sách endpoint mới và quy tắc quyền/hạn/token: [AN_TAM_IMPLEMENTAT
 Lịch sử scan và `GET /scan/{scan_id}` hiện yêu cầu chủ tài khoản hoặc cookie phiên trình duyệt tương ứng. Scan không đăng nhập không còn dùng IP/User-Agent làm quyền đọc dữ liệu. Quét URL mặc định thụ động; `URL_FETCH_ENABLED=false` ngăn fetch trực tiếp dù client gửi `deep=true`.
 
 
-## Phòng chat realtime
+## Realtime cập nhật phiên
 
 - `WS(S) /api/v1/sessions/{id}/ws`: phòng chat xác thực bằng frame đầu tiên, không đặt JWT/guest credential trong URL.
 - `GET /api/v1/sessions/{id}/messages?before_sequence=...&limit=50`: tải tin nhắn cũ theo cursor, tối đa 100/lần, có kiểm tra quyền.
 - Snapshot phiên có thêm `messages`, `chat_sequence`, `has_more_messages`, `recipient_joined`.
-- API tạo phiên nhận `questions=[]` nếu không cần tin nhắn mở đầu. UI chat hai chiều mặc định; giao diện không dùng bước gửi bộ phản hồi cố định.
+- Draft có thể chưa có câu hỏi; phát hành bắt buộc có câu hỏi. UI hiện hành gửi nguyên bộ phản hồi một lần, không có chat tự do.
 
 Protocol đầy đủ, quy tắc reconnect và vô hiệu hóa kết quả AI: [REALTIME_CHAT.md](REALTIME_CHAT.md).
 
 
-## Xác minh hỏi–đáp hai bên
+## Yêu cầu xác thực một lượt
 
-- `POST /sessions/{id}/questions`: `{client_question_id, question}`; mỗi vai trò tối đa 5 câu.
-- `POST /sessions/{id}/questions/{qid}/answer`: `{client_message_id, answer, expected_answer_revision}`; chỉ bên được hỏi trả lời.
-- `POST /sessions/{id}/questions/{qid}/review`: `{client_message_id, status: accepted|needs_clarification, expected_answer_revision, note?}`; chỉ người hỏi đánh giá. Giữ cho client cũ; không có trong luồng UI hiện hành.
-- `POST /sessions/{id}/confirm-transaction`: `{client_message_id, confirmed}`; chỉ đổi xác nhận của actor hiện tại. Giữ cho client cũ, không bắt buộc và không dùng trong UI.
-- `POST /sessions/{id}/decision`: `{decision: APPROVED|REJECTED, expected_version, human_confirmed, note?}`. Chỉ người gửi quyết định; chọn chuyển cần hành động xác nhận của người gửi và version hiện tại. Không yêu cầu review, câu hỏi ngược, xác nhận hai bên hoặc AI. `acknowledge_incomplete` cũ còn được nhận để tương thích nhưng không phải điều kiện.
+- `POST /sessions/questions`: `{purpose}` → gợi ý ban đầu, không tạo/gửi yêu cầu.
+- Tạo draft và `/publish` gửi bộ câu hỏi cố định; phải có ít nhất một câu. UI chọn/chỉnh một câu trước khi gửi.
+- `POST /sessions/{id}/responses`: `{answers:[...]}`. Chỉ người nhận, trả lời đủ một lần. Retry giống nhau idempotent; nội dung khác lần hai `409`. Không nhận câu hỏi ngược.
+- Các mutation `/sessions/{id}/questions`, `/questions/{qid}/answer`, `/review`, `/confirm-transaction` bị chặn để không vượt quy tắc một lượt. Không gửi chat qua WebSocket (`message` → `409`).
+- `POST /sessions/{id}/decision`: `{decision: APPROVED|REJECTED, expected_version, human_confirmed}`. Chỉ người gửi; không cần AI hoặc xác nhận của bên kia.
+- Snapshot có `verification_exchange: {questions, answers, submitted, can_respond}`. WS/WSS push sau commit; không polling REST.
 
-`verification_progress` đếm phản hồi; `ready` chỉ mô tả các câu hỏi của người gửi đã được trả lời, không đánh giá đúng/sai hoặc chặn quyết định. Các mutation HTTP được broadcast snapshot qua WebSocket sau commit; UI hai bên cập nhật ngay, không polling. Chi tiết schema và quy tắc: [BILATERAL_VERIFICATION.md](BILATERAL_VERIFICATION.md).
+[Luồng và quy tắc đồng thời](VERIFICATION_MESSAGE.md). API lịch sử vẫn đọc được dữ liệu cũ theo quyền.

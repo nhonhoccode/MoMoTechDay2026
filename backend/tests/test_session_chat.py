@@ -5,13 +5,10 @@ import os
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
-from concurrent.futures import ThreadPoolExecutor
-from threading import Event
 import pytest
-from sqlalchemy import select, func
-from app.models.verification import ChatMessage, VerificationSession
+from app.models.verification import VerificationSession
 from app.db.session import SessionLocal
-from app.services import chat, verification as svc, room_broker as broker
+from app.services import chat, room_broker as broker
 from app.schemas.verification import ChatMessageCreate
 from tests import test_verification_postgres as postgres
 
@@ -61,66 +58,95 @@ def frame(text, mid=None):
     }
 
 
-def test_two_way_chat_typing_and_reload_history(env):
+def test_single_response_push_typing_and_reconnect_history(env):
     a, b, c, h = env
     sid, g = joined(env)
     with (
-        a.websocket_connect(f"/api/v1/sessions/{sid}/ws") as sender,
-        b.websocket_connect(f"/api/v1/sessions/{sid}/ws") as recipient,
+        a.websocket_connect(f"/api/v1/sessions/{sid}/ws") as sw,
+        b.websocket_connect(f"/api/v1/sessions/{sid}/ws") as rw,
     ):
-        auth(sender, h[0])
-        auth(recipient, guest=g)
-        recipient.send_json({"type": "typing"})
-        assert receive(sender, "typing")["role"] == "recipient"
-        recipient.send_json(frame("Tôi cần 2 triệu để mua sách."))
-        saved = receive(recipient, "message_ack")["message"]
+        auth(sw, h[0])
+        auth(rw, guest=g)
+        rw.send_json({"type": "typing"})
+        assert receive(sw, "typing")["role"] == "recipient"
+        r = b.post(
+            f"/api/v1/sessions/{sid}/responses",
+            headers={"X-Session-Guest": g},
+            json={"answers": ["Mua sách."]},
+        )
+        assert r.status_code == 200, r.text
         state = receive(
-            sender,
-            "snapshot",
-            lambda f: any(m["id"] == saved["id"] for m in f["session"]["messages"]),
+            sw, "snapshot", lambda f: f["session"]["verification_exchange"]["submitted"]
         )["session"]
-        assert state["status"] == "SUBMITTED"
-        sender.send_json(frame("Phiên này chỉ có 500.000 đồng, vì sao thay đổi?"))
-        sent = receive(sender, "message_ack")["message"]
-        receive(
-            recipient,
-            "snapshot",
-            lambda f: any(m["id"] == sent["id"] for m in f["session"]["messages"]),
-        )
-    with b.websocket_connect(f"/api/v1/sessions/{sid}/ws") as ws:
-        state = auth(ws, guest=g)
-        assert [m["sequence"] for m in state["messages"]] == list(
-            range(1, len(state["messages"]) + 1)
-        )
-        assert any("vì sao thay đổi" in m["content"] for m in state["messages"])
+        assert state["verification_exchange"]["answers"] == ["Mua sách."]
+    with b.websocket_connect(f"/api/v1/sessions/{sid}/ws") as rw:
+        state = auth(rw, guest=g)
+        assert state["verification_exchange"]["submitted"]
+        assert not state["verification_exchange"]["can_respond"]
+        assert [m["sequence"] for m in state["messages"]] == [1, 2]
 
 
-def test_retry_idempotence_and_conflicting_payload(env):
+def test_socket_rejects_free_messages_from_both_sides(env):
     a, b, c, h = env
     sid, g = joined(env)
-    message = frame("Một tin nhắn duy nhất")
-    with b.websocket_connect(f"/api/v1/sessions/{sid}/ws") as ws:
-        auth(ws, guest=g)
-        ws.send_json(message)
-        first = receive(ws, "message_ack")["message"]
-        ws.send_json(message)
-        second = receive(ws, "message_ack")["message"]
-        assert first == second
-        ws.send_json({**message, "content": "Changed"})
-        assert receive(ws, "error")["code"] == 409
-    with SessionLocal() as db:
-        assert (
-            db.scalar(
-                select(func.count())
-                .select_from(ChatMessage)
-                .where(
-                    ChatMessage.session_id == uuid.UUID(sid),
-                    ChatMessage.client_message_id
-                    == uuid.UUID(message["client_message_id"]),
-                )
-            )
-            == 1
-        )
+    with (
+        a.websocket_connect(f"/api/v1/sessions/{sid}/ws") as sw,
+        b.websocket_connect(f"/api/v1/sessions/{sid}/ws") as rw,
+    ):
+        auth(sw, h[0])
+        auth(rw, guest=g)
+        for ws in (sw, rw):
+            ws.send_json(frame("Không được gửi chat"))
+            assert receive(ws, "error")["code"] == 409
+    state = a.get(f"/api/v1/sessions/{sid}", headers=h[0]).json()
+    assert (
+        len(state["messages"]) == 1 and not state["verification_exchange"]["submitted"]
+    )
+
+
+def test_ai_cannot_enable_a_second_reply(env):
+    a, b, c, h = env
+    sid, g = joined(env)
+    gh = {"X-Session-Guest": g}
+    assert (
+        b.post(
+            f"/api/v1/sessions/{sid}/responses",
+            headers=gh,
+            json={"answers": ["Mua sách."]},
+        ).status_code
+        == 200
+    )
+    result = a.post(f"/api/v1/sessions/{sid}/analyze", headers=h[0])
+    assert result.status_code == 200, result.text
+    assert (
+        b.post(
+            f"/api/v1/sessions/{sid}/responses",
+            headers=gh,
+            json={"answers": ["Sửa lại."]},
+        ).status_code
+        == 409
+    )
+    state = a.get(f"/api/v1/sessions/{sid}", headers=h[0]).json()
+    assert state["analysis"] == result.json()["analysis"]
+    assert state["verification_exchange"]["answers"] == ["Mua sách."]
+
+
+def test_message_history_pagination_remains_private(env):
+    a, b, c, h = env
+    sid, g = joined(env)
+    b.post(
+        f"/api/v1/sessions/{sid}/responses",
+        headers={"X-Session-Guest": g},
+        json={"answers": ["Mua sách."]},
+    )
+    result = a.get(f"/api/v1/sessions/{sid}/messages?limit=1", headers=h[0]).json()
+    assert len(result["items"]) == 1 and result["has_more"]
+    before = result["items"][0]["sequence"]
+    result = a.get(
+        f"/api/v1/sessions/{sid}/messages?before_sequence={before}", headers=h[0]
+    ).json()
+    assert all(m["sequence"] < before for m in result["items"])
+    assert c.get(f"/api/v1/sessions/{sid}/messages", headers=h[2]).status_code == 404
 
 
 def test_outsider_and_wrong_origin_cannot_join(env):
@@ -142,61 +168,6 @@ def test_outsider_and_wrong_origin_cannot_join(env):
             headers={"origin": "https://untrusted.example"},
         ):
             pass
-
-
-def test_new_chat_invalidates_analysis_and_approval_requires_human_review(env):
-    a, b, c, h = env
-    sid, g = joined(env)
-    with b.websocket_connect(f"/api/v1/sessions/{sid}/ws") as ws:
-        auth(ws, guest=g)
-        ws.send_json(frame("Mua sách như thỏa thuận."))
-        receive(ws, "message_ack")
-        r = a.post(f"/api/v1/sessions/{sid}/analyze", headers=h[0])
-        assert r.status_code == 200, r.text
-        assert r.json()["status"] == "REVIEW_READY"
-        ws.send_json(frame("Nhưng tôi cần 2 triệu."))
-        receive(ws, "message_ack")
-        r = a.post(
-            f"/api/v1/sessions/{sid}/decision",
-            headers=h[0],
-            json={"decision": "APPROVED"},
-        )
-        assert r.status_code == 409
-        r = a.post(f"/api/v1/sessions/{sid}/analyze", headers=h[0])
-        assert r.status_code == 200, r.text
-        assert any(
-            e["source"].startswith("chat:") for e in r.json()["analysis"]["evidence"]
-        )
-        assert r.json()["analysis"]["contradictions"]
-
-
-def test_message_during_ai_discards_late_analysis(env, monkeypatch):
-    a, b, c, h = env
-    sid, g = joined(env)
-    started = Event()
-    release = Event()
-    with b.websocket_connect(f"/api/v1/sessions/{sid}/ws") as ws:
-        auth(ws, guest=g)
-        ws.send_json(frame("Mua sách."))
-        receive(ws, "message_ack")
-
-        def slow(s):
-            started.set()
-            assert release.wait(10)
-            return {"summary_vi": "old", "risk_level": "low"}
-
-        monkeypatch.setattr(svc, "analyze_session", slow)
-        with ThreadPoolExecutor(2) as pool:
-            future = pool.submit(
-                lambda: a.post(f"/api/v1/sessions/{sid}/analyze", headers=h[0])
-            )
-            assert started.wait(10)
-            ws.send_json(frame("Có thêm thông tin mới."))
-            receive(ws, "message_ack")
-            release.set()
-            assert future.result().status_code == 409
-    state = a.get(f"/api/v1/sessions/{sid}", headers=h[0]).json()
-    assert not state["analysis"] and not state["analysis_running"]
 
 
 def test_cancel_closes_guest_room_and_blocks_messages(env):
@@ -230,33 +201,6 @@ def test_expiry_closes_live_guest_socket(env):
             db.commit()
         ws.send_json({"type": "ping"})
         assert receive(ws, "closed")["status"] == "EXPIRED"
-
-
-def test_concurrent_chat_sequence_and_history_pagination(env):
-    a, b, c, h = env
-    sid, g = joined(env)
-
-    def save(text):
-        with SessionLocal() as db:
-            return chat.send(
-                db,
-                uuid.UUID(sid),
-                ChatMessageCreate(client_message_id=uuid.uuid4(), content=text),
-                None,
-                g,
-            )
-
-    with ThreadPoolExecutor(2) as pool:
-        rows = list(pool.map(save, ["One", "Two"]))
-    assert abs(rows[0]["sequence"] - rows[1]["sequence"]) == 1
-    result = a.get(f"/api/v1/sessions/{sid}/messages?limit=1", headers=h[0]).json()
-    assert len(result["items"]) == 1 and result["has_more"]
-    before = result["items"][0]["sequence"]
-    result = a.get(
-        f"/api/v1/sessions/{sid}/messages?before_sequence={before}", headers=h[0]
-    ).json()
-    assert all(row["sequence"] < before for row in result["items"])
-    assert c.get(f"/api/v1/sessions/{sid}/messages", headers=h[2]).status_code == 404
 
 
 def test_redis_external_worker_notification():

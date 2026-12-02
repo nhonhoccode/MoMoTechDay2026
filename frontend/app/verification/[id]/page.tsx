@@ -11,7 +11,7 @@ import {
   date,
 } from "@/lib/verification";
 import { useSessionRoom } from "@/lib/useSessionRoom";
-import SessionChat from "@/components/verification/SessionChat";
+import VerificationExchange from "@/components/verification/VerificationExchange";
 import TransferDecision from "@/components/verification/TransferDecision";
 import styles from "@/components/verification/room.module.css";
 
@@ -144,15 +144,7 @@ export default function Session({ params }: { params: { id: string } }) {
       </div>
     );
   const sender = data.role === "sender";
-  const hasReply =
-    data.verification_questions.some(
-      (q) => q.asker_role === "sender" && q.answer,
-    ) ||
-    room.messages.some(
-      (m) =>
-        m.sender_role === "recipient" &&
-        (m.kind === "text" || m.kind === "answer"),
-    );
+  const hasReply = data.verification_exchange.submitted;
   const title = sender ? data.recipient_label : "Người gửi";
   const status = ended
     ? "Phiên đã kết thúc"
@@ -166,12 +158,16 @@ export default function Session({ params }: { params: { id: string } }) {
             ? "Chưa trực tuyến"
             : "Đang chờ tham gia";
   return (
-    <div ref={frame} className={styles.room} data-room-ui="conversation">
+    <div
+      ref={frame}
+      className={styles.room}
+      data-room-ui="verification-message"
+    >
       <header className={styles.header}>
         <Link
           className={styles.back}
           href={sender ? "/history" : "/"}
-          aria-label="Rời màn hình chat"
+          aria-label="Rời phiên xác thực"
         >
           ×
         </Link>
@@ -209,7 +205,7 @@ export default function Session({ params }: { params: { id: string } }) {
         !ended &&
         data.status !== "DRAFT" && (
           <div className={styles.invite}>
-            <p>Mời người nhận vào trả lời</p>
+            <p>Mời người nhận trả lời một lần</p>
             <button onClick={invite} disabled={busy}>
               Gửi link mời
             </button>
@@ -228,20 +224,22 @@ export default function Session({ params }: { params: { id: string } }) {
           {room.error}
         </p>
       )}
-      <SessionChat
-        room={room}
+      <VerificationExchange
+        data={data}
         mutate={mutate}
         disabled={!writable}
         ended={ended}
-      >
+        onTyping={room.typing}
+      />
+      <div className={sender && hasReply && !ended ? styles.dock : ""}>
         <TransferDecision
           data={data}
           mutate={mutate}
           disabled={!writable}
-          showActions={sender && hasReply}
+          showActions={sender && hasReply && !ended}
           request={choiceRequest}
         />
-      </SessionChat>
+      </div>
       {ended && (
         <section className={styles.ended} aria-label="Kết quả phiên">
           <h2>
@@ -440,7 +438,7 @@ export default function Session({ params }: { params: { id: string } }) {
               >
                 {busy || data.analysis_running
                   ? "Đang xem…"
-                  : "Xem giúp nội dung trò chuyện"}
+                  : "Xem giúp câu trả lời"}
               </button>
             )}
             {data.analysis_error && (

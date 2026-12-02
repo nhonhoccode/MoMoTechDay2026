@@ -93,7 +93,13 @@ def suggest_questions(purpose: str) -> dict:
         "Khoản tiền này dùng cho việc gì và cần vào thời điểm nào?",
         "Chúng ta có thể xác nhận yêu cầu này qua kênh liên lạc đã biết nào?",
     ]
-    if re.search(r"mua|hang|dat coc|don hang", fold(purpose)):
+    if re.search(r"vien phi|chua benh|benh vien|kham benh", fold(purpose)):
+        questions = [
+            "Khoản tiền này dùng đóng viện phí ở bệnh viện nào?",
+            "Khoản viện phí này gồm những chi phí gì và cần vào thời điểm nào?",
+            "Tôi có thể gọi lại qua số quen thuộc nào để xác nhận yêu cầu này?",
+        ]
+    elif re.search(r"mua|hang|dat coc|don hang", fold(purpose)):
         questions.insert(
             0,
             "Bạn có thể mô tả hàng hóa, tổng giá và điều kiện hoàn tiền đã thỏa thuận không?",

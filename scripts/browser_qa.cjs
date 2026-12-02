@@ -7,7 +7,7 @@ let browser;
 (async () => {
   const base = process.env.QA_WEB_URL || "http://localhost:8080";
   const recipientBase = process.env.QA_RECIPIENT_URL || base;
-  const out = path.join(__dirname, "..", "artifacts", "conversation-ui");
+  const out = path.join(__dirname, "..", "artifacts", "single-exchange");
   fs.mkdirSync(out, { recursive: true });
   browser = await chromium.launch({
     executablePath: process.env.CHROME_EXECUTABLE || "/usr/bin/google-chrome",
@@ -25,19 +25,17 @@ let browser;
     ignoreHTTPSErrors: true,
   });
   await recipient.addInitScript(() => {
-    window.__qaDropNext = false;
+    window.__qaSockets = [];
+    window.__qaError = null;
     const Native = window.WebSocket;
     window.WebSocket = new Proxy(Native, {
       construct(Target, args) {
-        const socket = new Target(...args),
-          send = socket.send.bind(socket);
-        socket.send = function (data) {
-          send(data);
-          if (window.__qaDropNext && JSON.parse(data).type === "message") {
-            window.__qaDropNext = false;
-            setTimeout(() => socket.close(), 1);
-          }
-        };
+        const socket = new Target(...args);
+        window.__qaSockets.push(socket);
+        socket.addEventListener("message", (e) => {
+          const frame = JSON.parse(e.data);
+          if (frame.type === "error") window.__qaError = frame;
+        });
         return socket;
       },
     });
@@ -47,7 +45,10 @@ let browser;
   const errors = [],
     sockets = [];
   let gets = 0,
-    analyses = 0;
+    analyses = 0,
+    creations = 0,
+    suggestions = 0,
+    uiResponses = 0;
   for (const p of [page, mobile]) {
     p.on("pageerror", (e) => errors.push(e.message));
     p.on("websocket", (ws) => {
@@ -61,93 +62,91 @@ let browser;
         /^\/api\/v1\/sessions\/[0-9a-f-]+$/.test(name)
       )
         gets++;
+      if (r.method() === "POST" && name === "/api/v1/sessions") creations++;
+      if (name === "/api/v1/sessions/questions") suggestions++;
       if (/\/sessions\/[^/]+\/analyze$/.test(name)) analyses++;
+      if (/\/sessions\/[^/]+\/responses$/.test(name)) uiResponses++;
     });
   }
-  const log = (p) => p.getByRole("log", { name: "Cuộc trò chuyện" });
-  const input = (p) =>
-    p.getByRole("textbox", { name: "Tin nhắn", exact: true });
-  async function send(p, text) {
-    await input(p).fill(text);
-    await p.getByRole("button", { name: "Gửi", exact: true }).click();
-  }
-  async function screenshot(p, name) {
+  const log = (p) => p.getByRole("log", { name: "Yêu cầu và phản hồi" });
+  const answer = (p) =>
+    p.getByRole("textbox", { name: "Câu trả lời của bạn", exact: true });
+  async function shot(p, name) {
     await p.screenshot({ path: path.join(out, name + ".png"), fullPage: true });
   }
-  async function ready(p) {
-    await p.locator('[data-room-ui="conversation"]').waitFor();
-    await input(p).waitFor();
-    await p.waitForFunction(
-      () => !document.getElementById("room-message")?.disabled,
-    );
-  }
-  async function fit(p) {
+  async function fit(p, editable) {
     await p.waitForFunction(
       () => {
-        const room = document.querySelector('[data-room-ui="conversation"]');
+        const el = document.querySelector(
+          '[data-room-ui="verification-message"]',
+        );
         return (
-          room &&
-          room.getBoundingClientRect().height <=
-            (window.visualViewport?.height || innerHeight) + 1
+          el &&
+          el.getBoundingClientRect().height <=
+            (visualViewport?.height || innerHeight) + 1
         );
       },
       null,
       { timeout: 5000 },
     );
-    const metrics = await p.evaluate(() => ({
+    const m = await p.evaluate(() => ({
       w: innerWidth,
       h: innerHeight,
       sw: document.documentElement.scrollWidth,
       sh: document.documentElement.scrollHeight,
     }));
-    if (metrics.sw > metrics.w + 1 || metrics.sh > metrics.h + 1)
-      throw Error("room does not fit viewport: " + JSON.stringify(metrics));
-    const box = await input(p).boundingBox();
-    if (!box || box.y + box.height > metrics.h + 1)
-      throw Error("composer outside viewport");
-    if ((await p.getByRole("textbox").count()) !== 1)
-      throw Error("more than one composer");
+    if (m.sw > m.w + 1 || m.sh > m.h + 1)
+      throw Error("viewport overflow " + JSON.stringify(m));
+    if ((await p.getByRole("textbox").count()) !== (editable ? 1 : 0))
+      throw Error("unexpected message composer");
+    if (editable) {
+      const box = await answer(p).boundingBox();
+      if (!box || box.y + box.height > m.h + 1)
+        throw Error("answer field outside viewport");
+    }
     if (
       (await p.getByRole("tab").count()) ||
       (await p.getByRole("navigation").count())
     )
-      throw Error("unnecessary tabs/navigation in room");
+      throw Error("unnecessary UI in exchange");
   }
-  const email = "qa-chat-" + Date.now() + "@example.com",
+  const email = "qa-once-" + Date.now() + "@example.com",
     password = "Example#2026";
-  const registration = await page.request.post(base + "/api/v1/auth/register", {
-    data: { email, password, display_name: "QA demo" },
+  const reg = await page.request.post(base + "/api/v1/auth/register", {
+    data: { email, password, display_name: "QA xác thực" },
   });
-  if (registration.status() !== 201)
-    throw Error("QA account failed: " + (await registration.text()));
+  if (reg.status() !== 201)
+    throw Error("registration failed: " + (await reg.text()));
   await page.goto(base + "/login");
   await page.locator("input").nth(0).fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
   await page.waitForURL("**/history");
-  const question = "Mẹ cần đóng viện phí ở bệnh viện nào?";
-  async function create(name, second = false) {
+  const question = "Khoản tiền này dùng đóng viện phí ở bệnh viện nào?";
+  async function create(name) {
     await page.goto(base + "/verification/new");
     await page.getByLabel("Tên người nhận", { exact: true }).fill(name);
     await page.getByLabel("Số tiền (VND)", { exact: true }).fill("1000000");
     await page
       .getByLabel("Mục đích", { exact: true })
-      .fill("Chữa bệnh — dữ liệu demo");
+      .fill("Tiền chữa bệnh (demo)");
+    const before = creations;
     await page
-      .getByLabel("Câu hỏi cho người nhận", { exact: true })
-      .fill(question);
-    if (second) {
-      await page.getByText("Thời hạn & tùy chọn", { exact: true }).click();
-      await page
-        .getByRole("button", { name: "Thêm câu hỏi", exact: true })
-        .click();
-      await page
-        .getByLabel("Câu hỏi thêm 1", { exact: true })
-        .fill("Mẹ có thể nhận cuộc gọi của con lúc nào?");
-    }
-    await page.getByRole("button", { name: "Tạo phiên", exact: true }).click();
+      .getByRole("button", { name: "Gợi ý câu hỏi", exact: true })
+      .click();
+    await page
+      .getByRole("heading", { name: "Chọn câu hỏi xác thực", exact: true })
+      .waitFor();
+    if (creations !== before || (await page.getByRole("radio").count()) < 2)
+      throw Error("request sent before selecting suggested question");
+    await page.getByRole("radio", { name: question, exact: true }).check();
+    if (name === "Mẹ Minh") await shot(page, "01-suggested-questions");
+    await page
+      .getByRole("button", { name: "Gửi yêu cầu xác thực", exact: true })
+      .click();
     await page.waitForURL(/\/verification\/[0-9a-f-]+$/);
-    await ready(page);
+    await page.locator('[data-room-ui="verification-message"]').waitFor();
+    await log(page).getByText(question, { exact: true }).waitFor();
     return page.url().split("/").pop();
   }
   async function invite() {
@@ -167,103 +166,63 @@ let browser;
     url.host = origin.host;
     await mobile.goto(url.href);
     await mobile
-      .getByRole("button", { name: "Vào trò chuyện", exact: true })
+      .getByRole("button", { name: "Mở yêu cầu xác thực", exact: true })
       .click();
     await mobile.waitForURL(/\/verification\/[0-9a-f-]+$/);
-    await ready(mobile);
+    await answer(mobile).waitFor();
+    await mobile.waitForFunction(
+      () => !document.querySelector('[id="verification-answer-0"]')?.disabled,
+    );
   }
-  async function choose(choice, fromMenu = false) {
-    if (fromMenu) {
+  async function choose(yes, early = false) {
+    if (early) {
       await page
         .getByRole("button", { name: "Tùy chọn phiên", exact: true })
         .click();
       await page
         .getByRole("button", {
-          name: choice ? "Chọn chuyển khoản" : "Không chuyển khoản",
+          name: yes ? "Chọn chuyển khoản" : "Không chuyển khoản",
           exact: true,
         })
         .click();
     } else
       await page
         .getByRole("button", {
-          name: choice ? "Chuyển khoản" : "Không chuyển",
+          name: yes ? "Chuyển khoản" : "Không chuyển",
           exact: true,
         })
         .click();
     const dialog = page.getByRole("dialog", {
-      name: choice ? "Tiếp tục chuyển khoản?" : "Không chuyển khoản?",
+      name: yes ? "Tiếp tục chuyển khoản?" : "Không chuyển khoản?",
       exact: true,
     });
     await dialog.waitFor();
     return dialog;
   }
-  async function confirm(dialog, yes) {
-    await dialog.getByRole("button", { name: "Xác nhận", exact: true }).click();
-    await page
-      .getByRole("heading", {
-        name: yes
-          ? "Người gửi đã chọn chuyển khoản"
-          : "Người gửi đã chọn không chuyển khoản",
-        exact: true,
-      })
-      .waitFor();
-  }
   const sid = await create("Mẹ Minh");
-  await fit(page);
-  await screenshot(page, "01-invitation");
+  await fit(page, false);
+  await shot(page, "02-request-sent");
   await invite();
-  await log(mobile).getByText(question, { exact: true }).waitFor();
-  await fit(mobile);
-  await screenshot(mobile, "02-mobile-question");
-  const answer = "Mẹ ở Bệnh viện A, đóng tạm ứng viện phí chiều nay.";
-  await input(mobile).fill(answer);
-  // Opening secondary information must preserve an unsent reply.
+  await fit(mobile, true);
+  await shot(mobile, "03-recipient-answer");
+  const text = "Mẹ ở Bệnh viện A, đóng tạm ứng viện phí chiều nay.";
+  await answer(mobile).fill(text);
   await mobile
     .getByRole("button", { name: "Thông tin khoản tiền", exact: true })
     .click();
   await mobile
     .getByRole("button", { name: "Đóng tùy chọn", exact: true })
     .click();
-  if ((await input(mobile).inputValue()) !== answer)
-    throw Error("draft lost in menu");
-  await mobile.getByRole("button", { name: "Gửi", exact: true }).click();
-  await log(page).getByText(answer, { exact: true }).waitFor();
-  await page
-    .getByRole("button", { name: "Chuyển khoản", exact: true })
-    .waitFor();
-  if (
-    await mobile
-      .getByRole("button", { name: "Chuyển khoản", exact: true })
-      .count()
-  )
-    throw Error("recipient can choose");
-  await screenshot(page, "03-sender-reply");
-  await screenshot(mobile, "04-mobile-reply");
+  if ((await answer(mobile).inputValue()) !== text)
+    throw Error("draft lost in details");
   await mobile.setViewportSize({ width: 390, height: 530 });
-  await fit(mobile);
+  await fit(mobile, true);
   await mobile.setViewportSize({ width: 390, height: 844 });
-  await send(page, "Con gọi lại số quen thuộc của mẹ nhé.");
-  await log(mobile)
-    .getByText("Con gọi lại số quen thuộc của mẹ nhé.", { exact: true })
-    .waitFor();
-  await mobile.evaluate(() => (window.__qaDropNext = true));
-  const reconnectText = "Ừ, mẹ chờ con gọi lại.";
-  await send(mobile, reconnectText);
-  await log(page).getByText(reconnectText, { exact: true }).waitFor();
-  await mobile.reload();
-  await ready(mobile);
-  await log(mobile).getByText(reconnectText, { exact: true }).waitFor();
-  if (
-    (await log(mobile).getByText(reconnectText, { exact: true }).count()) !== 1
-  )
-    throw Error("duplicated retry");
-  let dialog = await choose(true);
-  await screenshot(page, "05-sender-decision");
-  await log(mobile)
-    .getByRole("button", { name: "Trả lời", exact: true })
+  let dialog = await choose(true, true);
+  await mobile
+    .getByRole("button", { name: "Gửi câu trả lời", exact: true })
     .click();
-  const updated = "Mẹ ở Bệnh viện A, phòng 102, đóng tạm ứng chiều nay.";
-  await send(mobile, updated);
+  await log(page).getByText(text, { exact: true }).waitFor();
   await dialog
     .getByText("Có phản hồi mới. Quay lại đọc rồi chọn tiếp.", { exact: true })
     .waitFor();
@@ -272,97 +231,135 @@ let browser;
       .getByRole("button", { name: "Xác nhận", exact: true })
       .isDisabled())
   )
-    throw Error("stale decision allowed");
+    throw Error("old decision version allowed");
   await dialog.getByRole("button", { name: "Quay lại", exact: true }).click();
-  await log(page).getByText(updated, { exact: true }).waitFor();
-  dialog = await choose(true);
-  await confirm(dialog, true);
   await mobile
-    .getByRole("heading", {
-      name: "Người gửi đã chọn chuyển khoản",
-      exact: true,
-    })
+    .getByText("Đã gửi một lần. Chờ người gửi quyết định.", { exact: true })
     .waitFor();
-  await screenshot(page, "06-decision-recorded");
-  if (await input(mobile).count()) throw Error("closed room still writable");
+  await fit(page, false);
+  await fit(mobile, false);
+  await shot(page, "04-sender-response");
+  await shot(mobile, "05-response-locked");
   await mobile.reload();
+  await log(mobile).getByText(text, { exact: true }).waitFor();
+  await fit(mobile, false);
+  const guest = await mobile.evaluate(
+    (sid) => sessionStorage.getItem("antam_guest_" + sid),
+    sid,
+  );
+  const endpoint = recipientBase + "/api/v1/sessions/" + sid + "/responses";
+  const replay = await mobile.request.post(endpoint, {
+    headers: { "X-Session-Guest": guest },
+    data: { answers: [text] },
+  });
+  if (replay.status() !== 200) throw Error("safe retry failed");
+  const version = (await replay.json()).version;
+  const changed = await mobile.request.post(endpoint, {
+    headers: { "X-Session-Guest": guest },
+    data: { answers: ["Sửa câu trả lời"] },
+  });
+  if (changed.status() !== 409) throw Error("second response allowed");
+  const again = await mobile.request.post(endpoint, {
+    headers: { "X-Session-Guest": guest },
+    data: { answers: [text] },
+  });
+  if ((await again.json()).version !== version)
+    throw Error("retry created another write");
+  await mobile.evaluate(() =>
+    window.__qaSockets[window.__qaSockets.length - 1].send(
+      JSON.stringify({
+        type: "message",
+        client_message_id: crypto.randomUUID(),
+        content: "Chat không được phép",
+      }),
+    ),
+  );
+  await mobile.waitForFunction(() => window.__qaError?.code === 409);
+  if (
+    await log(page).getByText("Chat không được phép", { exact: true }).count()
+  )
+    throw Error("free chat leaked into exchange");
+  dialog = await choose(true);
+  await shot(page, "06-sender-decision");
+  await dialog.getByRole("button", { name: "Xác nhận", exact: true }).click();
+  await page
+    .getByRole("heading", {
+      name: "Người gửi đã chọn chuyển khoản",
+      exact: true,
+    })
+    .waitFor();
   await mobile
     .getByRole("heading", {
       name: "Người gửi đã chọn chuyển khoản",
       exact: true,
     })
     .waitFor();
-  await log(mobile).getByText(updated, { exact: true }).waitFor();
-  // Multiple opening questions still use the exact same single composer.
-  await create("Demo hai câu hỏi", true);
+  await shot(page, "07-decision-recorded");
+  await create("Demo không chuyển");
   await invite();
-  await send(mobile, "Mẹ ở Bệnh viện A.");
-  await log(page).getByText("Mẹ ở Bệnh viện A.", { exact: true }).waitFor();
-  await send(mobile, "Con gọi lại số quen thuộc bây giờ nhé.");
+  await answer(mobile).fill("Tôi chưa có thỏa thuận về khoản tiền này.");
+  await mobile
+    .getByRole("button", { name: "Gửi câu trả lời", exact: true })
+    .click();
   await log(page)
-    .getByText("Con gọi lại số quen thuộc bây giờ nhé.", { exact: true })
+    .getByText("Tôi chưa có thỏa thuận về khoản tiền này.", { exact: true })
     .waitFor();
   dialog = await choose(false);
-  await confirm(dialog, false);
+  await dialog.getByRole("button", { name: "Xác nhận", exact: true }).click();
   await mobile
     .getByRole("heading", {
       name: "Người gửi đã chọn không chuyển khoản",
       exact: true,
     })
     .waitFor();
-  // Sender remains free to stop or choose without the recipient's approval.
-  await create("Demo người gửi tự quyết");
-  dialog = await choose(false, true);
-  await confirm(dialog, false);
-  const outsider = await browser.newContext({ ignoreHTTPSErrors: true });
+  const outsider = await browser.newContext();
   const other = await outsider.newPage();
   await other.goto(base + "/verification/" + sid);
   await other
     .getByText("Cần đăng nhập hoặc quyền tham gia phòng.", { exact: true })
     .waitFor();
-  if (errors.length) throw Error(JSON.stringify(errors));
-  if (gets || analyses) throw Error("polling or AI unexpectedly required");
-  if (!sockets.length || sockets.some((u) => new URL(u).search))
-    throw Error("invalid WebSocket auth URL");
+  if (errors.length || gets || analyses)
+    throw Error(JSON.stringify({ errors, gets, analyses }));
   const transports = [...new Set(sockets.map((u) => new URL(u).protocol))];
-  if (recipientBase.startsWith("https:") && !transports.includes("wss:"))
-    throw Error("WSS not exercised");
+  if (
+    sockets.some((u) => new URL(u).search) ||
+    (recipientBase.startsWith("https:") && !transports.includes("wss:"))
+  )
+    throw Error("invalid transport");
   const report = {
     passed: true,
+    transports,
     sender_url: base,
     recipient_url: recipientBase,
-    transports,
-    websocket_connections: sockets.length,
     room_rest_gets: gets,
     ai_calls: analyses,
+    suggestions,
+    ui_response_submissions: uiResponses,
     page_errors: errors,
-    viewport: "390x844 and 390x530",
     checks: [
-      "one compact creation form",
-      "one screen chat without global navigation or tabs",
-      "one composer for question replies and chat",
-      "invitation and details outside conversation",
-      "draft preserved when opening details",
-      "live reply shows sender choices",
-      "recipient cannot choose",
-      "two-way chat",
-      "reconnect without duplicate",
-      "new reply invalidates open decision",
-      "sender chooses transfer without AI",
-      "read-only final state survives reload",
-      "multiple questions use same composer",
-      "sender chooses not to transfer",
-      "sender can stop before reply",
+      "suggestions appear before sending request",
+      "one selected initial question",
+      "sender has no composer after sending",
+      "recipient answers once",
+      "draft survives details",
+      "live WSS response",
+      "new response invalidates old decision",
+      "answer fields disappear after submission",
+      "reload cannot enable another reply",
+      "identical retries do not create another write",
+      "edited second response blocked by server",
+      "free WebSocket messages rejected",
+      "sender alone chooses without AI",
+      "both transfer choices work",
       "outsider denied",
-      "no horizontal or outer vertical scroll",
-      "composer visible in shortened viewport",
+      "mobile fits 390x844 and 390x530",
     ],
   };
   fs.writeFileSync(
     path.join(out, "browser-qa.json"),
     JSON.stringify(report, null, 2),
   );
-  console.log("Conversation UI QA passed: " + transports.join(", "));
+  console.log("Single exchange QA passed: " + transports.join(", "));
   await browser.close();
 })().catch(async (e) => {
   console.error(e);

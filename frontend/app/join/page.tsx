@@ -51,7 +51,7 @@ export default function Join() {
       <div className="space-y-2">
         <h1 className="text-2xl font-semibold text-white">Trả lời người gửi</h1>
         <p className="text-slate-500">
-          Vào cuộc trò chuyện để trả lời trước khi chuyển khoản.
+          Bạn chỉ gửi câu trả lời một lần cho yêu cầu này.
         </p>
       </div>
       {(!token || error) && (
@@ -64,7 +64,7 @@ export default function Join() {
         disabled={!token || busy}
         onClick={join}
       >
-        {busy ? "Đang vào…" : "Vào trò chuyện"}
+        {busy ? "Đang vào…" : "Mở yêu cầu xác thực"}
       </button>
       <p className="text-sm text-slate-500">
         {user

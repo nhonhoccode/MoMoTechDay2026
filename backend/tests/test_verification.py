@@ -276,22 +276,25 @@ def test_ai_failure_preserves_submitted(env, monkeypatch):
     )
 
 
-def test_two_way_needs_both_responses(env):
+def test_old_two_way_flag_does_not_require_or_allow_an_extra_exchange(env):
     c, db, u, h = env
     sid, t = make(env, two_way=True)
     g = join(env, t)
-    assert (
-        submit(env, sid, g, counter_questions=["Mục đích cụ thể là gì?"])["status"]
-        == "OPEN"
-    )
-    assert c.post(f"/api/v1/sessions/{sid}/analyze", headers=h[0]).status_code == 409
     r = c.post(
         f"/api/v1/sessions/{sid}/responses",
-        json={"answers": ["Mua sách để đọc."]},
-        headers=h[0],
+        headers=g,
+        json={"answers": ["Mua sách"], "counter_questions": ["Hỏi lại?"]},
     )
-    assert r.status_code == 200, r.text
-    assert r.json()["status"] == "SUBMITTED"
+    assert r.status_code == 422
+    assert submit(env, sid, g)["status"] == "SUBMITTED"
+    assert (
+        c.post(
+            f"/api/v1/sessions/{sid}/responses",
+            headers=h[0],
+            json={"answers": ["Bổ sung"]},
+        ).status_code
+        == 403
+    )
 
 
 def test_question_secrets_and_injection_have_no_authority(env):
