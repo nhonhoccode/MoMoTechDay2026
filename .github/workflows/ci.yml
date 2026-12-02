@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Configure pinned SSH access
+      - name: Load SSH key from GitHub Actions secret
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
         run: |
@@ -33,7 +33,7 @@ jobs:
           printf '%s\n' '[124.158.13.117]:250 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHhq30sAMmARtTWo3NTdhU97KutCcj23WWzO54I1lj3f' > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
 
-      - name: Deploy production branch
+      - name: Pull and deploy on aechungta
         run: >-
           ssh -T -p 250
           -i "$HOME/.ssh/id_ed25519"
