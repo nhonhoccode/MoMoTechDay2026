@@ -1,6 +1,6 @@
 # Deploy từ nhánh `prod/v1`
 
-Push lên `prod/v1` sẽ chạy duy nhất job deploy. GitHub Actions đọc thông tin kết nối từ Repository Secrets và SSH vào server để gọi `make deploy-production`. Target trong Makefile tại `~/MoMoTechDay` fast-forward nhánh `prod/v1`, sau đó build và chạy Compose project `antam` ngay trên server; các volume dữ liệu được giữ lại qua những lần cập nhật.
+Push lên `prod/v1` sẽ chạy duy nhất job deploy với `appleboy/ssh-action@v1.0.3`. Action đọc thông tin kết nối từ Repository Secrets và chạy script trên server: vào `~/MoMoTechDay`, gọi `make deploy-production`, rồi in commit đã deploy. Target Makefile fast-forward nhánh `prod/v1`, sau đó build và chạy Compose project `antam` ngay trên server; các volume dữ liệu được giữ lại qua những lần cập nhật. Script dừng khi có lỗi và có thời gian chạy tối đa 30 phút.
 
 ## GitHub Actions secret
 
@@ -8,11 +8,10 @@ Trong repository, mở **Settings → Secrets and variables → Actions → New 
 
 | Secret | Giá trị |
 | --- | --- |
-| `DEPLOY_HOST` | IP hoặc hostname công khai của server |
-| `DEPLOY_USER` | Tên user SSH |
-| `DEPLOY_PORT` | Cổng SSH công khai |
-| `DEPLOY_SSH_KEY` | Toàn bộ private key tại `~/.ssh/id_ed25519_momotechday_prod_actions` trên server |
-| `DEPLOY_HOST_KEY` | Toàn bộ dòng public host key từ `/etc/ssh/ssh_host_ed25519_key.pub` trên server |
+| `SERVER_HOST` | IP hoặc hostname công khai của server |
+| `SERVER_USER` | Tên user SSH |
+| `SERVER_PORT` | Cổng SSH công khai; bỏ trống thì dùng 22 |
+| `SSH_PRIVATE_KEY` | Toàn bộ private key tại `~/.ssh/id_ed25519_momotechday_prod_actions` trên server |
 
 Key này được tạo ngay trên server. Trong terminal SSH vào server, lấy giá trị bằng:
 
@@ -20,15 +19,9 @@ Key này được tạo ngay trên server. Trong terminal SSH vào server, lấy
 cat ~/.ssh/id_ed25519_momotechday_prod_actions
 ```
 
-Dán toàn bộ nội dung vào Secret `DEPLOY_SSH_KEY` một lần. Khi chạy, GitHub Actions lấy key từ Secret; quá trình deploy không cần máy cá nhân của người phát triển. Lưu Secret xong, bấm **Re-run jobs** của lần chạy mới nhất hoặc push commit tiếp theo lên `prod/v1`.
+Dán toàn bộ nội dung vào Secret `SSH_PRIVATE_KEY` một lần. Nếu đã cấu hình nhóm secret cũ `DEPLOY_*`, thêm các secret theo tên mới trong bảng trên. Khi chạy, GitHub Actions lấy key từ Secret; quá trình deploy không cần máy cá nhân của người phát triển. Lưu Secret xong, bấm **Re-run jobs** của lần chạy mới nhất hoặc push commit tiếp theo lên `prod/v1`.
 
-Lấy public host key cho Secret `DEPLOY_HOST_KEY` ngay trên server:
-
-```bash
-cat /etc/ssh/ssh_host_ed25519_key.pub
-```
-
-Không đưa private key vào Git. Public key tương ứng đã được thêm vào VPS với quyền chỉ gọi đúng `make deploy-production`. Workflow kiểm tra SSH host key bằng `DEPLOY_HOST_KEY` và bật `StrictHostKeyChecking=yes`.
+Không đưa private key vào Git. Public key tương ứng đã được thêm vào VPS với tùy chọn `restrict`, cho phép chạy script SSH của action và tắt chuyển tiếp cổng/agent, PTY. Fingerprint của SSH host key được pin trực tiếp trong workflow, không chứa IP hoặc user. Khi đổi server hoặc host key, cần cập nhật fingerprint này.
 
 ## VPS
 

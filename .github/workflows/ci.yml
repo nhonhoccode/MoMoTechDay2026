@@ -13,45 +13,22 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy to VPS
+    name: Deploy Application via SSH Key
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
     steps:
-      - name: Configure SSH from GitHub Actions secrets
-        env:
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
-        run: |
-          for secret in DEPLOY_HOST DEPLOY_USER DEPLOY_PORT DEPLOY_SSH_KEY DEPLOY_HOST_KEY; do
-            if [ -z "${!secret}" ]; then
-              echo "::error title=Missing GitHub secret::Add the repository Actions secret $secret before deploying."
-              exit 1
-            fi
-          done
-
-          install -d -m 700 "$HOME/.ssh"
-          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/id_ed25519"
-          chmod 600 "$HOME/.ssh/id_ed25519"
-          ssh-keygen -y -f "$HOME/.ssh/id_ed25519" >/dev/null
-          ssh_host="$DEPLOY_HOST"
-          if [ "$DEPLOY_PORT" != '22' ]; then
-            ssh_host="[$DEPLOY_HOST]:$DEPLOY_PORT"
-          fi
-          printf '%s %s\n' "$ssh_host" "$DEPLOY_HOST_KEY" > "$HOME/.ssh/known_hosts"
-          chmod 600 "$HOME/.ssh/known_hosts"
-          ssh-keygen -lf "$HOME/.ssh/known_hosts" >/dev/null
-
-      - name: Pull and deploy on server
-        run: >-
-          ssh -T -p "$DEPLOY_PORT"
-          -i "$HOME/.ssh/id_ed25519"
-          -o IdentitiesOnly=yes
-          -o BatchMode=yes
-          -o StrictHostKeyChecking=yes
-          -o ConnectTimeout=15
-          "$DEPLOY_USER@$DEPLOY_HOST"
-          'make deploy-production'
+      - name: Execute Remote Deploy Commands
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          fingerprint: SHA256:F1QSR1w2QffTSgdOh0TCN9FU9dC/sZeeT5b2/0dIPgI
+          script_stop: true
+          command_timeout: 30m
+          script: |
+            set -e
+            cd "$HOME/MoMoTechDay"
+            make deploy-production
+            git log --format='Đã deploy: %h %s' -1
