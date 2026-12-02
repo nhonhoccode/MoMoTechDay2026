@@ -1,14 +1,12 @@
 # Hỏi–đáp trước khi chuyển khoản
 
-1. Người gửi đăng nhập, nhập thông tin khoản tiền và câu hỏi, bấm **Tạo phiên & lấy link mời**. Gửi link riêng cho người nhận.
-2. Người nhận mở link, bấm **Vào phiên xác minh**, trả lời rồi bấm **Gửi phản hồi**.
-3. Người gửi thấy câu trả lời ngay trong phiên. Nếu thấy ổn thì chọn **Tôi sẽ chuyển khoản**; nếu không thì chọn **Tôi không chuyển khoản**. Xem lại số tiền/người nhận và bấm ghi nhận lựa chọn.
+1. Người gửi nhập tên, số tiền, mục đích và câu hỏi, bấm **Tạo phiên**. Trong phòng chat, bấm **Gửi link mời** và chia sẻ riêng cho người nhận.
+2. Người nhận mở link, bấm **Vào trò chuyện**, nhập câu trả lời ở ô dưới cùng rồi bấm **Gửi**. Có thể nhắn qua lại ngay trong cùng luồng chat.
+3. Người gửi đọc phản hồi và chọn **Chuyển khoản** hoặc **Không chuyển**, rồi xác nhận lựa chọn.
 
-Có thể **Hỏi thêm**, **Bổ sung phản hồi** hoặc dùng **Trao đổi thêm** nếu cần. Không phải đánh dấu khớp, xác nhận hai phía hay chạy AI. Người nhận không bắt buộc hỏi lại. Cập nhật mới khi đang xác nhận quyết định sẽ yêu cầu người gửi đóng hộp và đọc lại.
+Thông tin khoản tiền nằm ở dòng trên cùng. Menu **···** có link mời/QR, chi tiết và AI khi cần. Người gửi tự quyết định; tiền được chuyển riêng tại ngân hàng/ví.
 
-**Thử local:** http://localhost:8080/login — `demo@trustlens.demo` / `TrustLens#2026`. Dùng cửa sổ thường cho người gửi và mở link mời trong cửa sổ ẩn danh để thử vai người nhận. Phiên đã đóng chỉ đọc; dùng **Tạo phiên mới** để thử luồng mới.
-
-Ứng dụng ghi nhận quyết định; người gửi chuyển tiền riêng tại ngân hàng/ví. Không gửi OTP hoặc mật khẩu. AI là tùy chọn. Domain public vẫn chờ cấu hình.
+**Local:** http://localhost:8080/login — `demo@trustlens.demo` / `TrustLens#2026`. Người nhận có thể mở link bằng cửa sổ ẩn danh. Tải lại phiên đang dùng để xem giao diện mới; phiên đã đóng chỉ đọc.
 
 ---
 

@@ -214,3 +214,12 @@ Hướng dẫn A4, 8 slide và walkthrough 112 giây được cập nhật theo 
 Browser QA qua **WSS/TLS local** vượt 15 mục với hai context, gồm mobile 390×844: danh sách hỏi–đáp chung, giữ bản đang soạn khi đổi tab chat, gửi phản hồi live, không có nút/bước đối chiếu cũ, hỏi lại tùy chọn, bổ sung khi hộp quyết định đang mở (nút ghi nhận bản cũ bị khóa), reconnect không lặp, reload, chọn chuyển và chọn không chuyển sau khi đọc một phản hồi, người nhận chỉ xem kết quả, người ngoài bị chặn và không tràn ngang. **0 gọi AI, 0 GET polling, 0 page error**. Tài khoản QA riêng không thêm phiên thử nghiệm vào lịch sử tài khoản demo dùng chung. Ảnh/báo cáo mới: `artifacts/simple-verification/`.
 
 Không cần migration mới; schema 0005 giữ dữ liệu cũ. Hướng dẫn A4, 8 slide và walkthrough có chú thích 112 giây được cập nhật theo luồng rút gọn. HTTPS public tiếp tục chờ cấu hình của chủ dự án. [Luồng hiện hành](BILATERAL_VERIFICATION.md).
+
+
+## Một màn chat, một ô nhập — 02/12/2026
+
+Frontend production build và TypeScript qua. Source backend giữ nguyên từ bộ 77 test trước. Đã rebuild/recreate frontend local, thay cache và dependencies ẩn danh cũ; runtime thực tế ở cổng 8080 là Next.js 14.2.35.
+
+Browser QA **18 mục PASS**, thử trực tiếp người gửi tại localhost:8080 qua WS và người nhận mobile qua proxy TLS local/WSS. Bao gồm một composer cho cả trả lời và chat, không nav/tab/sidebar trong phòng, mời/chi tiết chỉ mở khi cần, draft khi mở menu, phản hồi live, quyền người gửi, chat hai chiều, reconnect không lặp, khóa quyết định cũ khi có phản hồi mới, cả hai lựa chọn không cần AI, reload chỉ đọc, nhiều câu hỏi cùng ô nhập, dừng trước phản hồi, người ngoài, vừa viewport 390×844 và ô nhập vẫn nhìn thấy khi thu nhỏ xuống 390×530. 0 gọi AI, 0 GET polling, 0 page error. Ảnh/báo cáo mới ở `artifacts/conversation-ui/`.
+
+Đây là kiểm thử trình duyệt headless và viewport mô phỏng; chưa nghiệm thu bàn phím trên điện thoại vật lý hay HTTPS public. [Thiết kế hiện hành](CONVERSATION_UI.md).

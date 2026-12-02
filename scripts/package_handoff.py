@@ -89,15 +89,15 @@ steps = [
     ),
     (
         "3. Mời người nhận",
-        "Bấm Tạo phiên & lấy link mời. Chia sẻ riêng link/QR; người nhận dùng cửa sổ ẩn danh hoặc trình duyệt khác để vào phiên. Thông tin giao dịch được khóa.",
+        "Bấm Tạo phiên. Trong khung chat, bấm Gửi link mời và chia sẻ riêng cho người nhận. Người nhận mở link bằng cửa sổ ẩn danh hoặc trình duyệt khác và bấm Vào trò chuyện.",
     ),
     (
         "4. Trả lời và gửi phản hồi",
-        "Người nhận nhập câu trả lời rồi bấm Gửi phản hồi. Người gửi nhìn thấy ngay trong cùng phiên. Nếu cần, có thể hỏi thêm, hỏi lại hoặc bổ sung; không bắt buộc xác nhận từng câu.",
+        "Câu hỏi và câu trả lời nằm cùng một luồng chat. Người nhận gõ câu trả lời ở ô dưới cùng rồi bấm Gửi; bên gửi thấy ngay. Các tin nhắn tiếp theo vẫn dùng cùng ô nhập.",
     ),
     (
         "5. Người gửi tự quyết định",
-        "Người gửi đọc phản hồi, thấy ổn thì chọn Tôi sẽ chuyển khoản; nếu không thì chọn Tôi không chuyển khoản. Xem số tiền và người nhận rồi bấm ghi nhận. Không cần hai bên xác nhận hoặc chạy AI.",
+        "Người gửi đọc phản hồi và chọn Chuyển khoản hoặc Không chuyển ở dưới ô nhắn, rồi bấm Xác nhận. Chi tiết khoản tiền, QR và AI nằm trong menu khi cần.",
     ),
     (
         "6. Kết quả và lịch sử",
@@ -131,7 +131,7 @@ slides = [
     (
         "An Tâm AI",
         "Người nhận gửi câu trả lời realtime; người gửi đọc và tự chọn chuyển hay không.",
-        "simple-verification/03-response-received",
+        "conversation-ui/03-sender-reply",
     ),
     (
         "Vì sao cần xác minh theo ngữ cảnh?",
@@ -141,22 +141,22 @@ slides = [
     (
         "Tạo phiên và khóa giao dịch",
         "Người gửi nhập người nhận, số tiền, mục đích và hạn. Một lần bấm tạo phiên và lấy link mời; có thể sửa câu hỏi mở đầu.",
-        "simple-verification/01-invitation",
+        "conversation-ui/01-invitation",
     ),
     (
         "Link dùng một lần, hai thiết bị",
         "Link/QR có thời hạn. Người nhận dùng tài khoản được liên kết hoặc tham gia như khách chưa xác minh danh tính.",
-        "simple-verification/01-invitation",
+        "conversation-ui/01-invitation",
     ),
     (
         "Trả lời rồi gửi lại",
-        "Người nhận trả lời rồi bấm Gửi phản hồi; bên gửi thấy ngay qua WSS. Không cần đánh dấu khớp, hỏi ngược hoặc xác nhận từng bên. Có thể hỏi thêm và bổ sung khi cần.",
-        "simple-verification/02-answer",
+        "Một màn chat và một ô nhập Gửi. Người nhận trả lời, bên gửi thấy ngay qua WS/WSS. Không có sidebar hoặc tab hỏi–đáp riêng; chi tiết chỉ mở khi cần.",
+        "conversation-ui/02-mobile-question",
     ),
     (
         "Con người quyết định",
         "Người gửi đọc câu trả lời rồi chọn chuyển hoặc không chuyển. AI là tùy chọn; không có checklist xác minh bắt buộc. Ứng dụng ghi nhận lựa chọn, không thực hiện thanh toán.",
-        "simple-verification/05-sender-decision",
+        "conversation-ui/05-sender-decision",
     ),
     (
         "Kiểm tra, học và ghi nhớ",
@@ -165,7 +165,7 @@ slides = [
     ),
     (
         "Kiểm chứng và giới hạn",
-        "77 test backend PASS; hai trình duyệt qua WSS/TLS local, mobile, reconnect và quyết định không gọi AI. Câu trả lời trong phiên không tự chứng minh danh tính. HTTPS public và LLM ngoài chưa nghiệm thu.",
+        "18 mục browser QA cho chat mới PASS; bộ 77 test backend nền tảng. Thử trực tiếp cổng 8080 và WSS/TLS local, mobile, reconnect và quyết định không gọi AI. Câu trả lời trong phiên không tự chứng minh danh tính. HTTPS public và LLM ngoài chưa nghiệm thu.",
         None,
     ),
 ]
@@ -195,21 +195,21 @@ for title, body, shot in slides:
 c.save()
 # An annotated walkthrough from real QA screens, 112 seconds, no external voice service.
 scenes = [
-    ("simple-verification/01-invitation", "Tạo phiên và lấy link mời bằng một lần bấm", 12),
-    ("simple-verification/01-invitation", "Người nhận vào phiên qua link hoặc QR riêng", 16),
+    ("conversation-ui/01-invitation", "Tạo phiên và lấy link mời bằng một lần bấm", 12),
+    ("conversation-ui/01-invitation", "Người nhận vào phiên qua link hoặc QR riêng", 16),
     (
-        "simple-verification/02-answer",
+        "conversation-ui/02-mobile-question",
         "Người nhận trả lời rồi gửi phản hồi realtime",
         16,
     ),
-    ("simple-verification/04-mobile-replied", "Mobile: trả lời ngay trong cùng danh sách câu hỏi", 16),
+    ("conversation-ui/04-mobile-reply", "Mobile: một ô nhập trả lời, luôn ở trong vùng nhìn thấy", 16),
     (
-        "simple-verification/03-response-received",
+        "conversation-ui/03-sender-reply",
         "Người gửi đọc phản hồi và tự cân nhắc chuyển hay không",
         20,
     ),
-    ("simple-verification/05-sender-decision", "Chỉ người gửi quyết định chuyển hoặc không chuyển", 12),
-    ("simple-verification/06-decision-recorded", "Hai bên xem kết quả; ứng dụng không thực hiện chuyển tiền", 10),
+    ("conversation-ui/05-sender-decision", "Chỉ người gửi quyết định chuyển hoặc không chuyển", 12),
+    ("conversation-ui/06-decision-recorded", "Hai bên xem kết quả; ứng dụng không thực hiện chuyển tiền", 10),
     ("08-scanner", "AI và Scanner hỗ trợ; quyết định cuối vẫn của người gửi", 10),
 ]
 

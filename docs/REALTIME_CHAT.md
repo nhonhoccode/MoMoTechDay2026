@@ -1,5 +1,7 @@
 # Phòng xác minh realtime
 
+Giao diện mới nhất dùng một màn chat với một ô nhập, không chia tab hỏi–đáp/chat: [CONVERSATION_UI.md](CONVERSATION_UI.md). Transport/quyền bên dưới giữ nguyên.
+
 Luồng hiện hành là người nhận trả lời và gửi phản hồi, người gửi đọc rồi tự quyết định; không có bước đánh dấu khớp hay xác nhận hai bên; xem [BILATERAL_VERIFICATION.md](BILATERAL_VERIFICATION.md). Người gửi tự quyết định chuyển hay không, không bắt buộc dùng AI.
 
 Triển khai realtime theo điều chỉnh của chủ dự án ngày 02/12/2026. Mỗi phiên là phòng chat hai chiều có thông tin giao dịch và thời hạn, kèm công cụ AI và quyền quyết định của người gửi.

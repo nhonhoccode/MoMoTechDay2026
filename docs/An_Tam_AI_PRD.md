@@ -7,17 +7,16 @@
 
 **Thông điệp:** Xác minh trước, chuyển tiền sau.
 
-## Luồng hiện hành — trả lời, gửi phản hồi, người gửi quyết định
+## Luồng hiện hành — một cuộc trò chuyện
 
-Điều chỉnh mới nhất theo chủ dự án ngày 02/12/2026:
+Ưu tiên theo phản hồi UI/UX mới nhất của chủ dự án ngày 02/12/2026:
 
-1. Người gửi nhập thông tin khoản tiền và câu hỏi, tạo phiên/lấy link mời trong một lần gửi.
-2. Người nhận vào phiên, nhập câu trả lời và bấm **Gửi phản hồi**. Câu trả lời hiện ngay tại phía người gửi qua WebSocket/WSS.
-3. Người gửi đọc phản hồi, thấy ổn thì chọn **Tôi sẽ chuyển khoản**; có thể chọn **Tôi không chuyển khoản**. Một hộp xác nhận ghi nhận lựa chọn với version hiện tại.
-4. Không bắt buộc hỏi ngược, đánh dấu khớp, xác nhận riêng từng bên, checklist thiếu mục hoặc phân tích AI. Hỏi thêm/hỏi lại/bổ sung và chat tự do là tùy chọn.
-5. Quyết định cuối luôn thuộc người gửi, kể cả còn câu chưa trả lời. Ứng dụng chỉ lưu lựa chọn; người gửi thực hiện chuyển tiền riêng tại ngân hàng/ví. Phiên kết thúc chuyển sang chỉ đọc.
+1. Người gửi nhập thông tin khoản tiền và câu hỏi, bấm Tạo phiên và gửi link mời.
+2. Người nhận vào cuộc trò chuyện, gõ câu trả lời ở một ô nhập rồi bấm Gửi. Hai bên nhắn trực tiếp trong cùng luồng, không chia tab hoặc thẻ hỏi–đáp riêng.
+3. Người gửi đọc phản hồi, chọn Chuyển khoản hoặc Không chuyển và xác nhận. Quyết định cuối luôn thuộc người gửi. Không bắt buộc AI/đánh dấu khớp/xác nhận riêng hai phía.
+4. Màn chính chỉ có người đang trò chuyện, một dòng khoản tiền, tin nhắn, ô nhập và lựa chọn của người gửi. QR, link mời, chi tiết và AI mở qua menu khi cần. Không có sidebar hoặc phần tiến độ.
 
-Đặc tả triển khai ưu tiên hiện tại: [BILATERAL_VERIFICATION.md](BILATERAL_VERIFICATION.md). Nội dung bản PRD gốc bên dưới là bối cảnh ban đầu; các yêu cầu bắt buộc qua AI hoặc quy trình xác nhận nhiều bước được thay bằng luồng trên.
+Đặc tả giao diện hiện tại: [CONVERSATION_UI.md](CONVERSATION_UI.md). Ứng dụng ghi nhận lựa chọn; người gửi thực hiện chuyển tiền riêng tại ngân hàng/ví. Phiên đóng chuyển sang chỉ đọc. Bản PRD gốc bên dưới là bối cảnh; các bước UI nhiều tầng hoặc bắt buộc qua AI đã được thay bằng luồng trên.
 
 ---
 
