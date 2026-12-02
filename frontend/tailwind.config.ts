@@ -1,21 +1,29 @@
 import type { Config } from 'tailwindcss';
 
 /**
- * Warm, minimal palette: cream paper + banana yellow accent + near-black ink.
+ * MoMo palette: white paper + MoMo Pink accent + plum-black ink.
  * Colours resolve to CSS variables ("R G B" channels) so the light/dark switch
  * re-themes everything without touching utility classes in the pages.
  *
- * Token names are kept from the previous system on purpose:
- *   ink-*   → surfaces (950 = page, 900 = card)
- *   slate-* → text ramp (100 strongest → 700 faintest)
- *   white   → highest-contrast text; literal white lives in `--on-accent`
- *   azure-* → the banana accent (300/400 readable gold, 500/600 bright fills)
- *   aqua-*  → secondary warm green
+ *   ink-*    → surfaces (950 = page, 900 = card, 850 = Pink -2 tint)
+ *   slate-*  → text ramp (100 strongest → 900 faintest)
+ *   white    → highest-contrast text; literal white lives in `--on-accent`
+ *   momo-*   → the MoMo Pink accent (text = #A50064, deep = #F95396 fills)
+ *   banana-* / azure-* / aqua-* → legacy aliases of the same tokens, kept so the
+ *              existing pages keep compiling while they migrate to `momo-*`.
+ *
+ * Risk ramp — ALWAYS paired with a text label in the UI, never colour alone:
+ *   safe/teal → turquoise · caution/warn → yellow · alert → orange
+ *   critical/danger → red  (deliberately far from brand pink: a danger signal
+ *   must never read as "this is just the brand colour")
  */
 const v = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
 
 const config: Config = {
-  content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
+  // `lib/` MUST be scanned: lib/format.ts builds the risk-level class names
+  // (text-alert-400, bg-caution-500/15, …). Without it Tailwind never sees them
+  // and every risk label renders with no colour at all.
+  content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}', './lib/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
@@ -40,18 +48,43 @@ const config: Config = {
           800: v('s-800'),
           900: v('s-900'),
         },
+        // --- brand ---
+        momo: {
+          soft: v('momo-soft'),
+          DEFAULT: v('momo'),
+          deep: v('momo-deep'),
+          text: v('momo-text'),
+          300: v('momo-text'),
+          400: v('momo-text'),
+          500: v('momo'),
+          600: v('momo-deep'),
+        },
+
+        // --- risk ramp ---
+        safe: { 400: v('green-text'), 500: v('green'), 600: v('green') },
+        caution: { 400: v('warn-text'), 500: v('warn'), 600: v('warn') },
+        alert: { 400: v('alert-text'), 500: v('alert'), 600: v('alert') },
+        critical: { 400: v('critical-text'), 500: v('critical'), 600: v('critical') },
+
+        // Aliases used by lib/format.ts — previously UNDEFINED, so risk levels
+        // rendered with no colour at all. Mapped onto the ramp above.
+        teal: { 400: v('green-text'), 500: v('green'), 600: v('green') },
+        warn: { 400: v('warn-text'), 500: v('warn'), 600: v('warn') },
+        danger: { 400: v('critical-text'), 500: v('critical'), 600: v('critical') },
+
+        // --- legacy aliases (pages still reference these) ---
         azure: {
-          300: v('banana-text'),
-          400: v('banana-text'),
-          500: v('banana'),
-          600: v('banana-deep'),
-          700: v('banana-deep'),
+          300: v('momo-text'),
+          400: v('momo-text'),
+          500: v('momo'),
+          600: v('momo-deep'),
+          700: v('momo-deep'),
         },
         banana: {
-          soft: v('banana-soft'),
-          DEFAULT: v('banana'),
-          deep: v('banana-deep'),
-          text: v('banana-text'),
+          soft: v('momo-soft'),
+          DEFAULT: v('momo'),
+          deep: v('momo-deep'),
+          text: v('momo-text'),
         },
         aqua: {
           300: v('green-text'),
@@ -59,14 +92,12 @@ const config: Config = {
           500: v('green'),
           600: v('green'),
         },
-        safe: { 400: v('green-text'), 500: v('green'), 600: v('green') },
-        caution: { 400: v('banana-text'), 500: v('banana-deep'), 600: v('banana-deep') },
-        alert: { 400: v('alert-text'), 500: v('alert'), 600: v('alert') },
-        critical: { 400: v('critical-text'), 500: v('critical'), 600: v('critical') },
       },
       fontFamily: {
         sans: ['"Be Vietnam Pro"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        display: ['"Playfair Display"', 'Georgia', 'serif'],
+        // MoMo's voice is a friendly geometric sans, not an editorial serif.
+        // Be Vietnam Pro at 800 carries the headlines and is Vietnamese-native.
+        display: ['"Be Vietnam Pro"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       fontSize: {

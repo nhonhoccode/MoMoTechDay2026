@@ -82,7 +82,7 @@ export default function AdminPage() {
         flash(r.message, 5000);
       } else {
         const r: any = await apiPost('/admin/model/retrain', {});
-        flash(`Huấn luyện lại xong — macro F1 ${r.macro_f1}`, 6000);
+        flash(`Huấn luyện lại xong - macro F1 ${r.macro_f1}`, 6000);
       }
     } catch (e: any) {
       setError(e.message);
@@ -186,7 +186,7 @@ export default function AdminPage() {
                 <span className="text-sm text-slate-200">{s.name}</span>
                 <span className={s.status === 'available' ? 'chip-safe' : 'chip-neutral'}>{s.status}</span>
               </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-500">{s.status_detail || '—'}</p>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-500">{s.status_detail || '-'}</p>
             </li>
           ))}
         </ul>

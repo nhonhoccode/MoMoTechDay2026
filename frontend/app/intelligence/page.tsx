@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import Banana from '@/components/Banana';
+import Icon from '@/components/Icon';
 import Reveal from '@/components/Reveal';
 import { apiGet } from '@/lib/api';
 import { SOURCE_STATUS_VI, VERDICT_VI, categoryVi, formatDate } from '@/lib/format';
@@ -47,9 +47,8 @@ export default function IntelligencePage() {
     <div className="space-y-8">
       <header className="animate-fade-up max-w-xl">
         <h1 className="display text-3xl sm:text-4xl">Dữ liệu</h1>
-        <p className="mt-3 text-sm leading-relaxed text-slate-500">
-          Kho dữ liệu mối đe dọa TrustLens đang lưu, trạng thái thật của từng nguồn, và chỉ số mô hình
-          đo trên tập test tách riêng.
+        <p className="mt-3 text-sm text-slate-500">
+          Dữ liệu mối đe dọa đang lưu, trạng thái từng nguồn và chỉ số mô hình.
         </p>
       </header>
 
@@ -202,7 +201,7 @@ export default function IntelligencePage() {
               <details className="disclosure border-t border-[rgb(var(--line)/0.1)]">
                 <summary>
                   <span>Chỉ số theo nhãn</span>
-                  <span className="caret text-slate-600">›</span>
+                  <Icon name="chevronRight" size={16} className="caret shrink-0 text-slate-600" />
                 </summary>
                 <ul className="pb-6">
                   {Object.entries(data.per_label).map(([label, m]: any) => (
@@ -216,8 +215,8 @@ export default function IntelligencePage() {
                 </ul>
               </details>
 
-              <div className="flex gap-4 rounded-2xl bg-banana-soft p-5">
-                <Banana size={22} className="mt-0.5 shrink-0" />
+              <div className="flex gap-3.5 rounded-2xl bg-momo-soft p-5">
+                <Icon name="alert" size={18} className="mt-0.5 shrink-0 text-momo-text" />
                 <p className="text-xs leading-relaxed text-slate-400">{data.caveat}</p>
               </div>
             </div>

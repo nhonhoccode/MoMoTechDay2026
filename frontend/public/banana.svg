@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Quả chuối">
-  <path d="M9 13C7.5 27 14 36 25 38.5c7 1.8 13.5.1 16-4.4" fill="none" stroke="#FFD140" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13.5 17c-.7 9 4 14.5 11.5 16.4" fill="none" stroke="#FFEEA6" stroke-width="2.8" stroke-linecap="round"/>
-  <path d="M9 13c-.7-2.4-1.1-4-1.6-5.6" fill="none" stroke="#785C08" stroke-width="3.2" stroke-linecap="round"/>
-  <path d="M41 34.5c.5-.8.9-1.6 1.2-2.4" fill="none" stroke="#785C08" stroke-width="4.2" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Biểu tượng TrustLens">
+  <path d="M9 13C7.5 27 14 36 25 38.5c7 1.8 13.5.1 16-4.4" fill="none" stroke="#A50064" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13.5 17c-.7 9 4 14.5 11.5 16.4" fill="none" stroke="#FEC8DC" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M9 13c-.7-2.4-1.1-4-1.6-5.6" fill="none" stroke="#5E0039" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M41 34.5c.5-.8.9-1.6 1.2-2.4" fill="none" stroke="#5E0039" stroke-width="4.2" stroke-linecap="round"/>
 </svg>

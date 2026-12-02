@@ -122,9 +122,9 @@ def stats(days: int = 14, db: Session = Depends(get_db)):
         "by_risk_level": by_level,
         "recent_activity": [
             {
-                "scan_id": str(r.id),
+                "scan_id": str(r.id) if r.is_demo else None,
                 "scan_type": r.scan_type,
-                "preview": r.input_preview,
+                "preview": r.input_preview if r.is_demo else "Nội dung riêng tư",
                 "risk_score": r.risk_score,
                 "risk_level": r.risk_level,
                 "category": r.category,

@@ -22,7 +22,9 @@ export default function LoginPage() {
       const body: any = mode === 'login' ? { email, password } : { email, password, display_name: displayName };
       const res: any = await apiPost(path, body);
       saveSession(res.access_token, res.user);
-      router.push(res.user.role === 'user' ? '/dashboard' : '/admin');
+      const next = sessionStorage.getItem('antam_after_login');
+      sessionStorage.removeItem('antam_after_login');
+      router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : '/history');
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -34,7 +36,7 @@ export default function LoginPage() {
     <div className="mx-auto max-w-sm pt-10 sm:pt-16">
       <h1 className="display text-3xl">{mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}</h1>
       <p className="mt-2 text-sm text-slate-500">
-        Kiểm tra và báo cáo không cần tài khoản. Đăng nhập chỉ để xem lịch sử và vào trang quản trị.
+        Cần cho phiên xác minh và lịch sử riêng. Kiểm tra nội dung thì không cần.
       </p>
 
       <div className="mt-8 space-y-4">

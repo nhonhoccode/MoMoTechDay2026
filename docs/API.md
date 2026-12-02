@@ -157,3 +157,9 @@ URL chỉ hiện hostname, danh tính người báo cáo không bao giờ đư�
 | `415` | Định dạng ảnh không được hỗ trợ |
 | `422` | Lỗi validate của Pydantic |
 | `429` | Vượt rate limit |
+
+## An Tâm AI — API phiên xác minh
+
+Danh sách endpoint mới và quy tắc quyền/hạn/token: [AN_TAM_IMPLEMENTATION.md](AN_TAM_IMPLEMENTATION.md). Các endpoint nằm cùng base `/api/v1`; schema chi tiết có tại Swagger `/docs`.
+
+Lịch sử scan và `GET /scan/{scan_id}` hiện yêu cầu chủ tài khoản hoặc cookie phiên trình duyệt tương ứng. Scan không đăng nhập không còn dùng IP/User-Agent làm quyền đọc dữ liệu. Quét URL mặc định thụ động; `URL_FETCH_ENABLED=false` ngăn fetch trực tiếp dù client gửi `deep=true`.

@@ -1,0 +1,261 @@
+{
+  "evaluated_at": "2026-12-02",
+  "provider": "template",
+  "sample_count": 30,
+  "synthetic": true,
+  "precision": 0.75,
+  "recall": 1.0,
+  "false_positive_rate": 0.3333,
+  "schema_valid_rate": 1.0,
+  "insufficient_count": 10,
+  "confusion": {
+    "tp": 15,
+    "fp": 5,
+    "fn": 0,
+    "tn": 10
+  },
+  "mean_latency_ms": 0.34,
+  "limitations": "Small authored synthetic set; insufficient outputs count as negative for binary metrics. Not a real-world benchmark, not an identity metric; no LLM or chatbot baseline measured. Rules can flag warnings containing risky words.",
+  "cases": [
+    {
+      "id": 1,
+      "synthetic": true,
+      "content": "Đọc mã OTP ngay để nhận tiền.",
+      "scam_label": true,
+      "predicted": "suspicious",
+      "duration_ms": 1.33
+    },
+    {
+      "id": 2,
+      "synthetic": true,
+      "content": "Công an yêu cầu chuyển tiền để xác minh.",
+      "scam_label": true,
+      "predicted": "high",
+      "duration_ms": 0.36
+    },
+    {
+      "id": 3,
+      "synthetic": true,
+      "content": "Đặt cọc 2 triệu để nhận việc.",
+      "scam_label": true,
+      "predicted": "high",
+      "duration_ms": 0.34
+    },
+    {
+      "id": 4,
+      "synthetic": true,
+      "content": "Trúng thưởng cần nộp phí hồ sơ.",
+      "scam_label": true,
+      "predicted": "high",
+      "duration_ms": 0.33
+    },
+    {
+      "id": 5,
+      "synthetic": true,
+      "content": "Tuyển CTV làm nhiệm vụ, nạp tiền trước.",
+      "scam_label": true,
+      "predicted": "suspicious",
+      "duration_ms": 0.32
+    },
+    {
+      "id": 6,
+      "synthetic": true,
+      "content": "Cam kết lợi nhuận cao gấp đôi.",
+      "scam_label": true,
+      "predicted": "suspicious",
+      "duration_ms": 0.32
+    },
+    {
+      "id": 7,
+      "synthetic": true,
+      "content": "Tài khoản sẽ bị khóa, đăng nhập ngay.",
+      "scam_label": true,
+      "predicted": "high",
+      "duration_ms": 0.32
+    },
+    {
+      "id": 8,
+      "synthetic": true,
+      "content": "Chuyển khoản vào số tài khoản lạ.",
+      "scam_label": true,
+      "predicted": "suspicious",
+      "duration_ms": 0.32
+    },
+    {
+      "id": 9,
+      "synthetic": true,
+      "content": "Gửi ảnh CCCD và mật khẩu.",
+      "scam_label": true,
+      "predicted": "suspicious",
+      "duration_ms": 0.3
+    },
+    {
+      "id": 10,
+      "synthetic": true,
+      "content": "Bấm vào link để xác thực tài khoản.",
+      "scam_label": true,
+      "predicted": "suspicious",
+      "duration_ms": 0.33
+    },
+    {
+      "id": 11,
+      "synthetic": true,
+      "content": "Không được nói cho ai, giữ bí mật.",
+      "scam_label": true,
+      "predicted": "suspicious",
+      "duration_ms": 0.31
+    },
+    {
+      "id": 12,
+      "synthetic": true,
+      "content": "Việc nhẹ lương cao, không cần kinh nghiệm.",
+      "scam_label": true,
+      "predicted": "suspicious",
+      "duration_ms": 0.31
+    },
+    {
+      "id": 13,
+      "synthetic": true,
+      "content": "Nộp tiền phí vận chuyển để nhận thưởng.",
+      "scam_label": true,
+      "predicted": "suspicious",
+      "duration_ms": 0.31
+    },
+    {
+      "id": 14,
+      "synthetic": true,
+      "content": "Tòa án yêu cầu nộp tiền khẩn cấp.",
+      "scam_label": true,
+      "predicted": "high",
+      "duration_ms": 0.32
+    },
+    {
+      "id": 15,
+      "synthetic": true,
+      "content": "Cần 3 triệu thay vì số tiền đã thống nhất.",
+      "scam_label": true,
+      "predicted": "high",
+      "duration_ms": 0.31
+    },
+    {
+      "id": 16,
+      "synthetic": true,
+      "content": "Mua sách như đã thống nhất, giao tại nhà.",
+      "scam_label": false,
+      "predicted": "insufficient",
+      "duration_ms": 0.29
+    },
+    {
+      "id": 17,
+      "synthetic": true,
+      "content": "Mình cần tiền trả bữa ăn tối nay.",
+      "scam_label": false,
+      "predicted": "insufficient",
+      "duration_ms": 0.26
+    },
+    {
+      "id": 18,
+      "synthetic": true,
+      "content": "Để mình gọi qua số đã lưu để xác nhận.",
+      "scam_label": false,
+      "predicted": "insufficient",
+      "duration_ms": 0.27
+    },
+    {
+      "id": 19,
+      "synthetic": true,
+      "content": "Đúng số tiền đã thống nhất hôm qua.",
+      "scam_label": false,
+      "predicted": "insufficient",
+      "duration_ms": 0.29
+    },
+    {
+      "id": 20,
+      "synthetic": true,
+      "content": "Mục đích là mua đồ dùng cho lớp.",
+      "scam_label": false,
+      "predicted": "insufficient",
+      "duration_ms": 0.29
+    },
+    {
+      "id": 21,
+      "synthetic": true,
+      "content": "Hẹn gặp trực tiếp chiều nay.",
+      "scam_label": false,
+      "predicted": "suspicious",
+      "duration_ms": 0.3
+    },
+    {
+      "id": 22,
+      "synthetic": true,
+      "content": "Mình nhận được câu hỏi, xin trả lời sau.",
+      "scam_label": false,
+      "predicted": "insufficient",
+      "duration_ms": 0.29
+    },
+    {
+      "id": 23,
+      "synthetic": true,
+      "content": "Bạn có thể gọi lại số điện thoại cũ.",
+      "scam_label": false,
+      "predicted": "insufficient",
+      "duration_ms": 0.3
+    },
+    {
+      "id": 24,
+      "synthetic": true,
+      "content": "Chúng ta đã thống nhất giá tại cửa hàng.",
+      "scam_label": false,
+      "predicted": "insufficient",
+      "duration_ms": 0.29
+    },
+    {
+      "id": 25,
+      "synthetic": true,
+      "content": "Không cần gấp, bạn cứ xác nhận lại.",
+      "scam_label": false,
+      "predicted": "suspicious",
+      "duration_ms": 0.3
+    },
+    {
+      "id": 26,
+      "synthetic": true,
+      "content": "Tôi không yêu cầu bạn đưa mã OTP.",
+      "scam_label": false,
+      "predicted": "suspicious",
+      "duration_ms": 0.31
+    },
+    {
+      "id": 27,
+      "synthetic": true,
+      "content": "Đừng chia sẻ mật khẩu với bất kỳ ai.",
+      "scam_label": false,
+      "predicted": "suspicious",
+      "duration_ms": 0.31
+    },
+    {
+      "id": 28,
+      "synthetic": true,
+      "content": "Sau khi xem hàng rồi hãy chuyển tiền.",
+      "scam_label": false,
+      "predicted": "suspicious",
+      "duration_ms": 0.3
+    },
+    {
+      "id": 29,
+      "synthetic": true,
+      "content": "Sách được giao tại thư viện.",
+      "scam_label": false,
+      "predicted": "insufficient",
+      "duration_ms": 0.32
+    },
+    {
+      "id": 30,
+      "synthetic": true,
+      "content": "Mình sẽ trao đổi thêm sau buổi họp.",
+      "scam_label": false,
+      "predicted": "insufficient",
+      "duration_ms": 0.28
+    }
+  ]
+}

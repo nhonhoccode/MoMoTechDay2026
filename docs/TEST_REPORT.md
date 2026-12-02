@@ -177,3 +177,15 @@ python3 scripts/acceptance_test.py                     # 14 kịch bản đầu-
 curl -s localhost:8080/api/v1/system/model | jq        # chỉ số mô hình
 curl -s localhost:8080/api/v1/system/sources | jq      # trạng thái nguồn dữ liệu
 ```
+
+## An Tâm AI — kiểm tra ngày 02/12/2026
+
+- **49/49 test PASS** trên bộ test hoàn chỉnh: 22 test nền tảng, 15 test phiên/API, 7 test PostgreSQL gồm xử lý đồng thời, 3 test upload/config production và 2 test guardrail scanner mới.
+- Migration `0001` → `0002` → `0003_verification` đã chạy trên PostgreSQL/pgvector riêng cổng 55432.
+- Build Next.js **14.2.35** và kiểm tra TypeScript thành công. Cấu hình Compose production được validate; chưa build/chạy cả production stack trên VPS.
+- Chrome headless: hai browser context độc lập, người nhận mobile 390×844, tạo phiên/gợi ý/phát hành QR/tham gia/phản hồi/mâu thuẫn/từ chối/lịch sử/scanner/quiz và chặn người ngoài đọc phiên đều qua; không có page error hay tràn ngang ở màn hình được kiểm tra.
+- Hai warning từ thư viện Starlette/AnyIO và scikit-learn/SciPy; không có test thất bại.
+- Đánh giá offline 30 tình huống giả lập: precision **0,75**, recall **1,0**, false-positive rate **0,3333**, JSON schema hợp lệ **100%**, **10** kết quả chưa đủ thông tin. Đây là đánh giá bộ quy tắc nhỏ, chưa phải benchmark thực tế hay đánh giá LLM ngoài. Chi tiết [verification_evaluation.json](verification_evaluation.json).
+- Chưa nghiệm thu HTTPS public, LLM thật, microphone/TTS trên thiết bị vật lý. Deploy đang chờ chủ dự án thiết lập VPS/DNS theo yêu cầu.
+
+Bộ bàn giao nằm trong `artifacts/` (không đưa vào Git): hướng dẫn 1 trang A4, slide 8 trang, MP4 walkthrough có chú thích 112 giây dựng từ ảnh QA thật và source ZIP không chứa `.env`, dependencies hoặc dữ liệu runtime. Video chưa có giọng thuyết minh.

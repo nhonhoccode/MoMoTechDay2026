@@ -3,107 +3,157 @@
 @tailwind utilities;
 
 /* ============================================================
-   TOKENS — cream paper, banana yellow, warm ink.
+   TOKENS — MoMo palette: white paper, MoMo Pink ink, plum shadow.
    Light is the default; `html.dark` swaps the same names.
+
+   Source of truth for every hex below:
+   https://momopartners.m-n.associates/en/colors/momo-color-palette/
+
+     MoMo Pink   #A50064   Pink +1 #F95396   Pink  #FF9DBE
+     Pink -1     #FEC8DC   Pink -2 #FFEFF4
+     Turquoise +2 #007F6F  Yellow #FBDE33   Orange +2 #A82E14   Red +2 #AC000E
+
+   Every colour that carries TEXT is contrast-checked against its own surface
+   (WCAG AA, >= 4.5:1). Checked values are noted inline — keep them if you retune.
+
+   NOTE: `--banana-*` are kept as aliases of `--momo-*` so the existing utility
+   classes (`bg-banana`, `btn-banana`, …) keep working during the migration.
+   New code should use `--momo-*` / the `momo-*` Tailwind colours.
    ============================================================ */
 
 :root,
 html.light {
   color-scheme: light;
 
-  --ink-950: 255 253 248;   /* page */
+  --ink-950: 255 255 255;   /* page — MoMo white */
   --ink-900: 255 255 255;   /* card */
-  --ink-850: 253 250 242;   /* alt surface */
-  --ink-800: 250 246 236;
-  --ink-750: 245 240 228;
-  --ink-700: 238 232 218;
-  --ink-600: 226 219 203;
+  --ink-850: 255 239 244;   /* alt surface — Pink -2 #FFEFF4 */
+  --ink-800: 254 232 240;
+  --ink-750: 254 224 234;
+  --ink-700: 254 200 220;   /* Pink -1 #FEC8DC */
+  --ink-600: 255 157 190;   /* Pink    #FF9DBE */
 
-  --c-contrast: 26 24 20;   /* headings */
-  --on-accent: 255 253 248; /* text on ink-filled buttons */
+  --c-contrast: 26 10 20;   /* headings — plum-black */
+  --on-accent: 255 255 255; /* text on a pink fill — 7.54:1 on #A50064 */
 
-  --s-100: 26 24 20;
-  --s-200: 38 35 30;
-  --s-300: 62 58 50;
-  --s-400: 92 86 76;
-  --s-500: 124 116 103;
-  --s-600: 140 132 117;
-  --s-700: 196 188 172;
-  --s-800: 224 217 203;
-  --s-900: 240 235 224;
+  --s-100: 26 10 20;
+  --s-200: 45 22 37;
+  --s-300: 74 45 62;
+  --s-400: 106 76 93;
+  --s-500: 138 108 125;
+  --s-600: 163 136 152;
+  --s-700: 206 186 197;
+  --s-800: 232 218 226;
+  --s-900: 246 238 242;
 
-  --banana: 255 209 64;
-  --banana-soft: 255 243 206;
-  --banana-deep: 214 158 0;
-  --banana-text: 135 98 2;  /* readable gold on cream */
+  --momo: 165 0 100;        /* #A50064 MoMo Pink — primary fill AND text (7.54:1) */
+  --momo-soft: 255 239 244; /* #FFEFF4 Pink -2 */
+  --momo-deep: 249 83 150;  /* #F95396 Pink +1 — bright fill only, NOT text (3.13:1) */
+  --momo-text: 165 0 100;   /* #A50064 — 7.54:1 on white, 6.79:1 on Pink -2 */
+  /* Hover goes DARKER on light so white button labels keep their contrast. */
+  --momo-hover: 135 0 79;   /* #87004F */
 
-  --green: 46 143 101;
-  --green-text: 20 109 73;
-  --alert: 214 110 48;
-  --alert-text: 170 79 24;
-  --critical: 214 54 76;
-  --critical-text: 178 28 52;
+  --banana: var(--momo);
+  --banana-soft: var(--momo-soft);
+  --banana-deep: var(--momo-deep);
+  --banana-text: var(--momo-text);
 
-  --line: 26 24 20;
-  --shadow-soft: 0 1px 2px rgb(26 24 20 / 0.04);
-  --shadow-lift: 0 1px 2px rgb(26 24 20 / 0.04), 0 10px 24px -16px rgb(26 24 20 / 0.18);
-  --shadow-float: 0 24px 56px -28px rgb(26 24 20 / 0.24);
+  /* Risk ramp — MoMo multi-colour palette. `*-text` steps are the readable ones. */
+  --green: 110 207 183;     /* #6ECFB7 Turquoise */
+  --green-text: 0 127 111;  /* #007F6F Turquoise +2 — 4.92:1 */
+  --warn: 251 222 51;       /* #FBDE33 Yellow */
+  --warn-text: 138 98 0;    /* darkened Yellow +2 — 5.49:1 (MoMo's own #D79B00 is 2.45:1) */
+  --alert: 255 144 100;     /* #FF9064 Orange */
+  --alert-text: 168 46 20;  /* #A82E14 Orange +2 — 6.85:1 */
+  --critical: 229 48 63;    /* #E5303F Red +1 */
+  --critical-text: 172 0 14;/* #AC000E Red +2 — 7.61:1, deliberately far from brand pink */
 
-  --selection: rgb(255 209 64 / 0.45);
-  --scrollbar: rgb(26 24 20 / 0.16);
+  --line: 26 10 20;
+  --shadow-soft: 0 1px 2px rgb(74 10 45 / 0.05);
+  --shadow-lift: 0 1px 2px rgb(74 10 45 / 0.05), 0 10px 24px -16px rgb(74 10 45 / 0.20);
+  --shadow-float: 0 24px 56px -28px rgb(74 10 45 / 0.26);
+
+  --glow-a: 0.09;                   /* page background glows — keep under 0.12 */
+  --glow-b: 0.05;
+  --highlight: 255 157 190 / 0.85;  /* Pink #FF9DBE behind plum-black text */
+  --selection: rgb(255 157 190 / 0.5);
+  --scrollbar: rgb(165 0 100 / 0.22);
 }
 
 html.dark {
   color-scheme: dark;
 
-  --ink-950: 22 20 17;
-  --ink-900: 30 27 23;
-  --ink-850: 36 32 27;
-  --ink-800: 44 39 33;
-  --ink-750: 54 48 40;
-  --ink-700: 66 59 49;
-  --ink-600: 84 75 63;
+  --ink-950: 23 6 16;       /* page — deep plum */
+  --ink-900: 32 11 23;      /* card */
+  --ink-850: 41 16 30;
+  --ink-800: 52 22 38;
+  --ink-750: 66 30 48;
+  --ink-700: 82 40 60;
+  --ink-600: 104 55 78;
 
-  --c-contrast: 250 247 240;
-  --on-accent: 26 24 20;
+  --c-contrast: 255 240 246;
+  --on-accent: 26 10 20;
 
-  --s-100: 250 247 240;
-  --s-200: 238 234 225;
-  --s-300: 212 206 194;
-  --s-400: 173 166 152;
-  --s-500: 140 132 119;
-  --s-600: 112 104 92;
-  --s-700: 88 81 70;
-  --s-800: 64 58 49;
-  --s-900: 44 39 33;
+  --s-100: 255 240 246;
+  --s-200: 243 226 234;
+  --s-300: 222 201 212;
+  --s-400: 206 186 197;     /* body — 10.71:1 on #170610 */
+  --s-500: 170 143 158;
+  --s-600: 140 113 129;
+  --s-700: 104 78 94;
+  --s-800: 72 46 62;
+  --s-900: 52 26 42;
 
-  --banana: 255 209 64;
-  --banana-soft: 72 60 28;
-  --banana-deep: 255 196 25;
-  --banana-text: 250 198 60;
+  --momo: 249 83 150;       /* #F95396 Pink +1 */
+  --momo-soft: 74 12 44;
+  --momo-deep: 255 157 190; /* #FF9DBE Pink */
+  --momo-text: 255 157 190; /* 10.11:1 on the dark page */
+  /* Hover goes LIGHTER on dark — the plum-black label gains contrast. */
+  --momo-hover: 255 157 190;
 
-  --green: 70 183 134;
-  --green-text: 94 203 155;
-  --alert: 230 134 74;
-  --alert-text: 240 157 103;
-  --critical: 232 85 108;
-  --critical-text: 246 120 140;
+  --banana: var(--momo);
+  --banana-soft: var(--momo-soft);
+  --banana-deep: var(--momo-deep);
+  --banana-text: var(--momo-text);
 
-  --line: 250 247 240;
-  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 28px -18px rgb(0 0 0 / 0.8);
+  /* Dark steps are SELECTED against the dark surface, not flipped from light. */
+  --green: 110 207 183;
+  --green-text: 162 230 206; /* #A2E6CE — 13.78:1 */
+  --warn: 246 195 21;
+  --warn-text: 255 235 118;  /* #FFEB76 — 16.26:1 */
+  --alert: 255 144 100;
+  --alert-text: 255 201 143; /* #FFC98F — 13.09:1 */
+  --critical: 242 112 123;
+  --critical-text: 249 175 181; /* #F9AFB5 — 11.05:1 */
+
+  --line: 255 240 246;
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 28px -18px rgb(0 0 0 / 0.8);
   --shadow-float: 0 24px 56px -28px rgb(0 0 0 / 0.85);
 
-  --selection: rgb(255 209 64 / 0.3);
-  --scrollbar: rgb(250 247 240 / 0.16);
+  /* Dark needs more: a glow this faint disappears entirely on a plum page. */
+  --glow-a: 0.16;
+  --glow-b: 0.10;
+  --highlight: 165 0 100 / 0.8;     /* deep pink behind near-white text */
+  --selection: rgb(249 83 150 / 0.35);
+  --scrollbar: rgb(255 240 246 / 0.18);
 }
 
 * { -webkit-tap-highlight-color: transparent; }
 html { scroll-behavior: smooth; }
 html, body { height: 100%; }
 
+/* Two very wide, very faint brand glows. They give the page depth without
+   becoming a pattern: at these opacities nothing reads as a shape, the flat
+   surface just stops looking like printer paper. `fixed` keeps them from
+   sliding past the content as you scroll. */
 body {
   @apply bg-ink-950 text-slate-400 antialiased;
+  background-image:
+    radial-gradient(58rem 34rem at 82% -8rem, rgb(var(--momo) / var(--glow-a)), transparent 62%),
+    radial-gradient(42rem 28rem at 4% 16rem, rgb(var(--momo-deep) / var(--glow-b)), transparent 60%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
@@ -142,20 +192,34 @@ body {
     --tw-ring-color: rgb(var(--banana));
     --tw-ring-offset-color: rgb(var(--ink-950));
   }
+  /* The primary action is the brand action, so it wears MoMo Pink. */
   .btn-primary {
+    @apply btn;
+    background-color: rgb(var(--momo));
+    color: rgb(var(--on-accent));
+  }
+  .btn-primary:hover:not(:disabled) { background-color: rgb(var(--momo-hover)); }
+  .btn-primary:active:not(:disabled) { transform: scale(0.985); }
+
+  /* Plum-black fill, for when a second solid button must not compete with it. */
+  .btn-ink {
     @apply btn;
     background-color: rgb(var(--c-contrast));
     color: rgb(var(--on-accent));
   }
-  .btn-primary:hover:not(:disabled) { opacity: 0.86; }
-  .btn-primary:active:not(:disabled) { transform: scale(0.985); }
+  .btn-ink:hover:not(:disabled) { opacity: 0.86; }
+  .btn-ink:active:not(:disabled) { transform: scale(0.985); }
 
-  .btn-banana {
+  /* Solid MoMo Pink CTA. `.btn-banana` is the legacy alias of `.btn-momo`. */
+  .btn-momo, .btn-banana {
     @apply btn;
-    background-color: rgb(var(--banana));
-    color: rgb(26 24 20);
+    background-color: rgb(var(--momo));
+    color: rgb(var(--on-accent));
   }
-  .btn-banana:hover:not(:disabled) { background-color: rgb(var(--banana-deep)); }
+  .btn-momo:hover:not(:disabled), .btn-banana:hover:not(:disabled) {
+    background-color: rgb(var(--momo-hover));
+    color: rgb(var(--on-accent));
+  }
 
   .btn-ghost {
     @apply btn border text-slate-300;
@@ -205,15 +269,27 @@ body {
     @apply chip text-slate-500;
     background-color: rgb(var(--line) / 0.06);
   }
-  .chip-azure, .chip-banana, .chip-caution, .chip-demo {
+  /* Brand-tinted chips (neutral meaning: a tag, a demo badge, a source name). */
+  .chip-momo, .chip-azure, .chip-banana, .chip-demo {
     @apply chip;
-    background-color: rgb(var(--banana) / 0.22);
-    color: rgb(var(--banana-text));
+    background-color: rgb(var(--momo) / 0.12);
+    color: rgb(var(--momo-text));
   }
+  /* Risk chips — these carry meaning, so they come off the risk ramp, not pink. */
   .chip-aqua, .chip-safe {
     @apply chip;
-    background-color: rgb(var(--green) / 0.16);
+    background-color: rgb(var(--green) / 0.18);
     color: rgb(var(--green-text));
+  }
+  .chip-caution {
+    @apply chip;
+    background-color: rgb(var(--warn) / 0.22);
+    color: rgb(var(--warn-text));
+  }
+  .chip-alert {
+    @apply chip;
+    background-color: rgb(var(--alert) / 0.18);
+    color: rgb(var(--alert-text));
   }
   .chip-critical {
     @apply chip;
@@ -222,22 +298,52 @@ body {
   }
 
   /* ---------- Type ---------- */
-  .eyebrow { @apply text-2xs font-semibold uppercase tracking-[.18em] text-slate-500; }
+  .eyebrow { @apply text-2xs font-semibold uppercase tracking-[.18em] text-momo-text; }
+  /* Geometric sans at 800 — the serif's `font-normal` would read limp here. */
   .section-title {
-    @apply font-display text-2xl font-normal tracking-tight text-white sm:text-3xl;
+    @apply font-display text-2xl font-extrabold tracking-[-0.02em] text-white sm:text-3xl;
   }
   .display {
-    @apply font-display font-normal tracking-tight text-white;
+    @apply font-display font-extrabold tracking-[-0.03em] text-white;
   }
   .tablehead {
     @apply text-left text-2xs font-semibold uppercase tracking-[.1em] text-slate-500;
   }
   .gradient-text { color: rgb(var(--banana-text)); }
 
-  /* banana highlighter behind a word */
+  /* MoMo Pink highlighter behind a word — the step is theme-specific so the
+     text on top keeps its contrast in both modes.
+     The band is CLOSED at 94%: an open-ended gradient fills the descender space
+     below the baseline, which reads as a detached bar under heavy display text. */
   .mark {
-    background: linear-gradient(transparent 62%, rgb(var(--banana) / 0.55) 62%);
+    background: linear-gradient(
+      transparent 48%,
+      rgb(var(--highlight)) 48%,
+      rgb(var(--highlight)) 94%,
+      transparent 94%
+    );
     padding: 0 0.12em;
+  }
+
+  /* ---------- Photography ----------
+     The stock photos are warm yellow, which fights MoMo Pink head-on, so they
+     are remapped onto the brand with a true duotone (see components/DuotoneDefs).
+     The filter rewrites hue while KEEPING the tonal range, so blacks stay black
+     and highlights stay bright.
+
+     Do NOT go back to stacked `mix-blend-mode: multiply` overlays: multiply can
+     only darken, so layering them crushes every tone toward the middle and the
+     result looks muddy. Drop `.photo` and the originals come back untouched. */
+  .photo { @apply relative overflow-hidden; }
+  /* `saturate()` is the intensity knob. At 1.0 a photo with lots of midtones
+     (the laptop shot) goes almost fluorescent; 0.82 keeps the hue but lets the
+     photos sit behind the text instead of shouting over it. */
+  .photo > img {
+    @apply block h-full w-full object-cover;
+    filter: url(#duotone-light) contrast(1.06) saturate(0.82);
+  }
+  html.dark .photo > img {
+    filter: url(#duotone-dark) contrast(1.05) saturate(0.88);
   }
 
   .hairline {
@@ -319,3 +425,13 @@ html.theme-animating * {
   }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* Readable controls across verification and existing scanner screens. */
+body { font-size: 1rem; }
+.input { font-size: 1rem; }
+.label { font-size: .875rem; letter-spacing: normal; text-transform: none; }
+.btn { min-height: 44px; font-size: 1rem; }
+.chip { font-size: .875rem; }
+button, a, input, textarea, select, summary { touch-action: manipulation; }
+:focus-visible { outline: 3px solid rgb(var(--momo-deep)); outline-offset: 3px; }
+input[type="checkbox"],input[type="radio"] { width: 20px; height: 20px; flex-shrink: 0; margin-top: 3px; }

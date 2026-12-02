@@ -125,7 +125,7 @@ def scan_message(
     *,
     user_id=None,
     fingerprint: str = "",
-    deep_url_check: bool = True,
+    deep_url_check: bool = False,
 ) -> dict:
     started = time.time()
     content = normalize_text(content)[:MAX_TEXT]
@@ -213,11 +213,8 @@ def scan_message(
     for p in phone_summaries:
         entities.append({"type": "phone", "value": p["masked_number"], "display": p["masked_number"]})
 
-    campaign = campaign_service.assign(
-        db, analysis=analysis, embedding=embedding, category=category,
-        entities=entities, risk_score=risk.score,
-    )
-    similar = campaign_service.similar_samples(db, embedding, exclude_id=analysis.id) if embedding else []
+    campaign = None  # Private scans are linked only through opt-in account memory.
+    similar = campaign_service.similar_samples(db, embedding, exclude_id=analysis.id, user_id=user_id) if embedding else []
 
     return _response(scan, analysis, risk, explanation, {
         "extracted_urls": url_reports,
@@ -229,7 +226,7 @@ def scan_message(
 
 # --- url -------------------------------------------------------------------
 
-def scan_url(db: Session, raw_url: str, *, user_id=None, fingerprint: str = "", deep: bool = True) -> dict:
+def scan_url(db: Session, raw_url: str, *, user_id=None, fingerprint: str = "", deep: bool = False) -> dict:
     started = time.time()
     info = normalize_url(raw_url)
     if not info:
@@ -419,6 +416,7 @@ def scan_image(
     history = db.query(ScanHistory).filter(ScanHistory.id == scan_id).first()
     if history:
         history.scan_type = "image"
+        db.query(AiAnalysis).filter(AiAnalysis.scan_id == scan_id).update({"scan_type": "image"})
         history.input_preview = f"[ảnh] {file_name[:60]} :: {ocr.text[:180]}"
         db.commit()
 

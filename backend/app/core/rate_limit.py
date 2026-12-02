@@ -40,16 +40,20 @@ def parse_rule(rule: str) -> tuple[int, int]:
 
 
 def client_fingerprint(request: Request) -> str:
-    ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (
-        request.client.host if request.client else "unknown"
-    )
-    ua = request.headers.get("user-agent", "")[:120]
+    token = request.cookies.get('antam_browser', '')
+    if not token:
+        token = getattr(request.state, 'browser_token', '')
+    if token:
+        return hashlib.sha256(token.encode()).hexdigest()
+    ip = request.client.host if request.client else 'unknown'
+    ua = request.headers.get('user-agent', '')[:120]
     return hashlib.sha256(f"{ip}|{ua}".encode()).hexdigest()
 
 
 def enforce(request: Request, rule: str, bucket: str) -> None:
     limit, window = parse_rule(rule)
-    key = f"rl:{bucket}:{client_fingerprint(request)}:{int(time.time() // window)}"
+    ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "unknown")
+    key = f"rl:{bucket}:{hashlib.sha256(ip.encode()).hexdigest()}:{int(time.time() // window)}"
     client = _client()
     if client:
         try:

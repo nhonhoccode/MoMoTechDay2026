@@ -72,7 +72,12 @@ def get_current_user_optional(
         payload = decode_token(creds.credentials)
     except jwt.PyJWTError:
         return None
-    user = db.query(User).filter(User.id == payload.get("sub"), User.deleted_at.is_(None)).first()
+    import uuid
+    try:
+        subject = uuid.UUID(payload.get("sub", ""))
+    except (ValueError, TypeError, AttributeError):
+        return None
+    user = db.query(User).filter(User.id == subject, User.deleted_at.is_(None), User.is_active.is_(True)).first()
     return user
 
 
