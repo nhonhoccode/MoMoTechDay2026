@@ -1,12 +1,15 @@
-# Phòng xác minh realtime — luồng hiện tại
+# Xác minh chuyển khoản cùng người nhận
 
-Đăng nhập → Xác minh → tạo phòng với số tiền, người nhận, mục đích và hạn → lưu nháp → “Mở phòng và lấy link mời”. Gửi riêng link/QR cho người nhận. Người nhận mở bằng cửa sổ ẩn danh hoặc trình duyệt khác, bấm “Vào phòng chat”.
+1. Đăng nhập, vào **Xác minh**. Nhập tên người nhận, số tiền, mục đích và thời hạn; bấm **Tạo phiên & lấy link mời**. Có sẵn một câu hỏi mở đầu có thể sửa/bỏ.
+2. Gửi riêng link cho người nhận. Người nhận mở link, bấm **Vào phiên xác minh**; không cần cài app, có thể tham gia như khách.
+3. Trong **Cần tôi trả lời**, trả lời từng câu. Trong **Tôi đã hỏi**, xem phản hồi và tự chọn **Khớp thông tin tôi biết** hoặc **Cần làm rõ**. Cả hai bên đều đặt được câu hỏi; mọi thay đổi hiện ngay trong phiên.
+4. Dùng **Thông tin đúng với tôi** sau khi tự đối chiếu người nhận, số tiền và mục đích. Không ai xác nhận thay bên kia được. Ô “Việc tiếp theo” hướng dẫn người đang thao tác.
+5. Người gửi chọn **Tôi sẽ chuyển khoản** hoặc **Tôi không chuyển khoản**, xem lại và xác nhận. AI là tùy chọn; các mục đã khớp không buộc người gửi phải chuyển. Nếu vẫn chọn chuyển khi còn mục chưa rõ, người gửi cần xác nhận đã biết các mục đó.
+6. Phiên ghi nhận lựa chọn và chuyển sang chỉ đọc. Tiền được chuyển riêng tại ứng dụng ngân hàng/ví do người gửi sử dụng.
 
-Hai bên dùng ô Tin nhắn để trao đổi trực tiếp. Enter gửi, Shift+Enter xuống dòng. Có chỉ báo đang nhập, hiện diện và kết nối lại. Tải lại trang vẫn thấy tin nhắn đã lưu. Khi mất kết nối, chờ báo “Đã kết nối” rồi tiếp tục; tin đang gửi được đối chiếu mã để tránh lặp.
+**Thử local:** http://localhost:8080/login — `demo@trustlens.demo` / `TrustLens#2026`. Dùng cửa sổ thường cho người gửi, cửa sổ ẩn danh cho người nhận. **Trao đổi thêm** là chat tự do; câu hỏi xác minh nên dùng thẻ để theo dõi câu trả lời. Sau reload, dữ liệu đã lưu vẫn còn.
 
-Người gửi bấm “Phân tích cuộc trò chuyện” khi đã có tin từ người nhận. Xem căn cứ, xác minh qua kênh đã biết rồi chấp thuận hoặc từ chối. Có tin mới thì phân tích trước đó hết hiệu lực. Kết thúc/hết hạn sẽ khóa ô nhập của cả hai bên.
-
-Bản demo local: http://localhost:8080/login — `demo@trustlens.demo` / `TrustLens#2026`. WebSocket dùng WS ở HTTP local, tự dùng WSS trên HTTPS. Domain public đang chờ cấu hình của chủ dự án.
+Dấu khớp là đánh giá của người hỏi, không phải xác minh danh tính độc lập. Không gửi OTP, mật khẩu hoặc bí mật. Link khách chỉ cấp quyền vào phiên. Domain public đang chờ chủ dự án cấu hình.
 
 ---
 

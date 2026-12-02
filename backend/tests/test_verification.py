@@ -15,6 +15,7 @@ from app.models.verification import (
     Invitation,
     VerificationEvent,
     ChatMessage,
+    VerificationQuestion,
 )
 from app.core.security import create_access_token
 from app.api.v1.routers import verification, memory
@@ -28,7 +29,14 @@ def env():
     engine = create_engine(
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
-    for cls in (User, VerificationSession, Invitation, VerificationEvent, ChatMessage):
+    for cls in (
+        User,
+        VerificationSession,
+        Invitation,
+        VerificationEvent,
+        VerificationQuestion,
+        ChatMessage,
+    ):
         cls.__table__.create(engine)
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     db = factory()
@@ -119,7 +127,12 @@ def test_guest_end_to_end_and_idempotent_decision(env):
         assert (
             c.post(
                 f"/api/v1/sessions/{sid}/decision",
-                json={"decision": "APPROVED"},
+                json={
+                    "decision": "APPROVED",
+                    "expected_version": r.json()["version"],
+                    "human_confirmed": True,
+                    "acknowledge_incomplete": True,
+                },
                 headers=h[0],
             ).status_code
             == 200

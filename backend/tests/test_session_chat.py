@@ -144,7 +144,7 @@ def test_outsider_and_wrong_origin_cannot_join(env):
             pass
 
 
-def test_new_chat_invalidates_analysis_and_cannot_approve_stale(env):
+def test_new_chat_invalidates_analysis_and_approval_requires_human_review(env):
     a, b, c, h = env
     sid, g = joined(env)
     with b.websocket_connect(f"/api/v1/sessions/{sid}/ws") as ws:

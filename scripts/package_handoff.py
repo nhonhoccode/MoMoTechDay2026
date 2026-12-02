@@ -85,23 +85,23 @@ steps = [
     ),
     (
         "2. Đăng nhập và tạo phiên",
-        "Tài khoản demo: demo@trustlens.demo, mật khẩu TrustLens#2026. Chọn người nhận, số tiền, mục đích và hạn. Tin nhắn mở đầu là tùy chọn.",
+        "Tài khoản demo: demo@trustlens.demo, mật khẩu TrustLens#2026. Chọn người nhận, số tiền, mục đích và hạn; có thể sửa câu hỏi mở đầu.",
     ),
     (
-        "3. Phát hành và chia sẻ",
-        "Kiểm tra nháp rồi mở phòng. Chia sẻ riêng link/QR cho người nhận. Thông tin giao dịch được khóa.",
+        "3. Mời người nhận",
+        "Bấm Tạo phiên & lấy link mời. Chia sẻ riêng link/QR; người nhận dùng cửa sổ ẩn danh hoặc trình duyệt khác để vào phiên. Thông tin giao dịch được khóa.",
     ),
     (
-        "4. Cùng vào phòng chat",
-        "Người nhận mở link bằng trình duyệt khác và vào phòng chat. Hai bên trao đổi trực tiếp; tin đã lưu vẫn còn sau reload. Không gửi OTP hay mật khẩu.",
+        "4. Hai bên hỏi và đối chiếu",
+        "Cần tôi trả lời: trả lời bên kia. Tôi đã hỏi: xem câu trả lời, chọn Khớp thông tin tôi biết hoặc Cần làm rõ. Cả hai bên đều đặt câu hỏi; cập nhật hiện ngay trong phiên.",
     ),
     (
-        "5. Xem căn cứ và quyết định",
-        "Người gửi phân tích cuộc trò chuyện, xem căn cứ và xác minh độc lập rồi quyết định. Tin mới yêu cầu phân tích lại trước khi chấp thuận.",
+        "5. Người gửi tự quyết định",
+        "Mỗi bên tự xác nhận số tiền và mục đích. Chỉ người gửi chọn chuyển hoặc không chuyển; xem lại trong hộp xác nhận. AI là tùy chọn. Chọn chuyển khi còn mục thiếu cần xác nhận đã biết các mục đó.",
     ),
     (
-        "6. Kiểm tra và quản lý lịch sử",
-        "Scanner hỗ trợ tin nhắn/URL/ảnh/QR/PDF có chữ/TXT. URL không tự được mở. Lịch sử chỉ thuộc tài khoản; hủy phiên mở trước khi xóa nội dung.",
+        "6. Kết quả và lịch sử",
+        "Hai bên thấy lựa chọn cuối và phiên chuyển sang chỉ đọc. Ứng dụng không chuyển tiền; người gửi thao tác riêng tại ngân hàng/ví. Có thể xem lịch sử hoặc hủy phiên mở trước khi xóa nội dung.",
     ),
 ]
 for title, body in steps:
@@ -130,8 +130,8 @@ c.save()
 slides = [
     (
         "An Tâm AI",
-        "Phòng chat xác minh realtime. Xác minh trước, chuyển tiền sau.",
-        "realtime/02-two-way-chat",
+        "Hai bên hỏi–đáp realtime; người gửi tự quyết định có chuyển khoản hay không.",
+        "verification-flow/03-verified",
     ),
     (
         "Vì sao cần xác minh theo ngữ cảnh?",
@@ -140,23 +140,23 @@ slides = [
     ),
     (
         "Tạo phiên và khóa giao dịch",
-        "Người gửi tạo phòng có số tiền, mục đích và hạn. Có thể thêm tin nhắn mở đầu hoặc bắt đầu bằng lời chào trong phòng.",
-        "realtime/01-room-open",
+        "Người gửi nhập người nhận, số tiền, mục đích và hạn. Một lần bấm tạo phiên và lấy link mời; có thể sửa câu hỏi mở đầu.",
+        "verification-flow/01-invitation",
     ),
     (
         "Link dùng một lần, hai thiết bị",
         "Link/QR có thời hạn. Người nhận dùng tài khoản được liên kết hoặc tham gia như khách chưa xác minh danh tính.",
-        "realtime/01-room-open",
+        "verification-flow/01-invitation",
     ),
     (
-        "Trò chuyện và phân tích có căn cứ",
-        "Hai bên trao đổi trực tiếp qua WebSocket/WSS. AI phân tích transcript hiện tại, trích dẫn nội dung thật. Tin mới làm kết quả cũ hết hiệu lực.",
-        "realtime/04-analysis",
+        "Hỏi, trả lời và làm rõ hai chiều",
+        "Cả hai bên đặt câu hỏi, trả lời và yêu cầu làm rõ qua phiên WSS. Chỉ người hỏi đánh giá câu trả lời. Mỗi bên tự đối chiếu thông tin chuyển khoản.",
+        "verification-flow/02-answer",
     ),
     (
         "Con người quyết định",
-        "Người gửi xem căn cứ và xác minh độc lập rồi chấp thuận, từ chối hoặc hủy. An Tâm AI không thực hiện thanh toán.",
-        "realtime/05-closed",
+        "Chỉ người gửi chọn chuyển hoặc không chuyển. AI là tùy chọn. Hộp xác nhận ghi nhận các mục còn thiếu nếu người gửi vẫn chọn chuyển. An Tâm AI không thực hiện thanh toán.",
+        "verification-flow/05-sender-decision",
     ),
     (
         "Kiểm tra, học và ghi nhớ",
@@ -164,8 +164,8 @@ slides = [
         "08-scanner",
     ),
     (
-        "Đo thật, công bố giới hạn",
-        "30 tình huống giả lập offline: precision 0,75; recall 1,0; FPR 0,3333. Bộ quy tắc còn cảnh báo nhầm lời khuyên có từ khóa. Chưa đo LLM ngoài, HTTPS public và thiết bị thật cần môi trường triển khai.",
+        "Kiểm chứng và giới hạn",
+        "76 test backend PASS; hai trình duyệt qua WSS/TLS local, mobile, reconnect và quyết định không gọi AI. Dấu khớp là đánh giá của người hỏi, không chứng minh danh tính. HTTPS public và LLM ngoài chưa nghiệm thu.",
         None,
     ),
 ]
@@ -195,22 +195,22 @@ for title, body, shot in slides:
 c.save()
 # An annotated walkthrough from real QA screens, 112 seconds, no external voice service.
 scenes = [
-    ("realtime/01-room-open", "Tạo phòng có giao dịch, thời hạn và link mời", 12),
-    ("realtime/01-room-open", "Người nhận vào phòng qua link hoặc QR riêng", 16),
+    ("verification-flow/01-invitation", "Tạo phiên và lấy link mời bằng một lần bấm", 12),
+    ("verification-flow/01-invitation", "Người nhận vào phiên qua link hoặc QR riêng", 16),
     (
-        "realtime/02-two-way-chat",
-        "Hai bên trò chuyện trực tiếp qua WebSocket / WSS",
+        "verification-flow/02-answer",
+        "Hai bên đặt câu hỏi, trả lời và yêu cầu làm rõ realtime",
         16,
     ),
-    ("realtime/03-mobile-chat", "Mobile: đang nhập, hiện diện và lịch sử tin nhắn", 16),
+    ("verification-flow/04-mobile-verified", "Mobile: theo dõi câu hỏi và đối chiếu giao dịch", 16),
     (
-        "realtime/04-analysis",
-        "AI đối chiếu transcript: 500.000đ và yêu cầu 2 triệu",
+        "verification-flow/03-verified",
+        "Người hỏi tự đánh giá; hai bên xác nhận thông tin riêng",
         20,
     ),
-    ("realtime/05-closed", "Người gửi từ chối, cả hai bên ngừng gửi tin", 12),
-    ("08-scanner", "Scanner thụ động hỗ trợ kiểm tra lừa đảo", 10),
-    ("09-academy", "Bài học và quiz từ tình huống giả lập", 10),
+    ("verification-flow/05-sender-decision", "Chỉ người gửi quyết định chuyển hoặc không chuyển", 12),
+    ("verification-flow/06-decision-recorded", "Hai bên xem kết quả; ứng dụng không thực hiện chuyển tiền", 10),
+    ("08-scanner", "AI và Scanner hỗ trợ; quyết định cuối vẫn của người gửi", 10),
 ]
 
 font = ImageFont.truetype(FONT, 25)
@@ -248,5 +248,5 @@ for name, title, duration in scenes:
 writer.close()
 source_archive()
 print(
-    "Handoff updated for real-time rooms: guide, 8 slides, 112-second walkthrough, source ZIP."
+    "Handoff updated for bilateral verification: guide, 8 slides, 112-second walkthrough, source ZIP."
 )

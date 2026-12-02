@@ -1,10 +1,12 @@
 # Phòng xác minh realtime
 
-Triển khai theo điều chỉnh của chủ dự án ngày 02/12/2026. Mỗi phiên là phòng chat hai chiều có thông tin giao dịch và thời hạn, kèm công cụ AI và quyền quyết định của người gửi.
+Luồng hiện hành có thẻ câu hỏi, trả lời, đánh giá và đối chiếu riêng của từng bên; xem [BILATERAL_VERIFICATION.md](BILATERAL_VERIFICATION.md). Người gửi tự quyết định chuyển hay không, không bắt buộc dùng AI.
+
+Triển khai realtime theo điều chỉnh của chủ dự án ngày 02/12/2026. Mỗi phiên là phòng chat hai chiều có thông tin giao dịch và thời hạn, kèm công cụ AI và quyền quyết định của người gửi.
 
 ## Luồng sử dụng
 
-Tạo phòng → duyệt bản nháp → mở phòng và chia sẻ link/QR → người nhận vào phòng → nhắn qua lại → phân tích cuộc trò chuyện → người gửi quyết định. Câu hỏi mở đầu là tùy chọn (0–5), được gửi như tin của người gửi khi phòng mở. Cả hai phía có thể nhắn tiếp trong thời hạn. Kết thúc/hủy/hết hạn khóa gửi tin.
+Tạo phòng → duyệt bản nháp → mở phòng và chia sẻ link/QR → người nhận vào phòng → nhắn qua lại → phân tích cuộc trò chuyện → người gửi quyết định. Câu hỏi mở đầu là tùy chọn (0–5), được gửi như thẻ câu hỏi của người gửi khi phòng mở. Cả hai phía có thể nhắn tiếp trong thời hạn. Kết thúc/hủy/hết hạn khóa gửi tin.
 
 Thông tin giao dịch đã phát hành không thay đổi. Tài khoản hoặc quyền vào phòng không chứng minh danh tính thực tế. Không tự thực hiện thanh toán.
 
@@ -32,7 +34,7 @@ Server giới hạn tốc độ, kích thước frame và tối đa 2000 tin/phi
 
 ## Server gửi
 
-- `snapshot`: dữ liệu phiên theo quyền và tối đa 100 tin gần nhất. Có `version`, `chat_sequence`, `server_now` và thời hạn.
+- `snapshot`: dữ liệu phiên theo quyền và tối đa 100 tin gần nhất. Có `version`, `chat_sequence`, `server_now`, thời hạn và các trường `verification_questions`, `verification_progress`, `participant_confirmations`, `transfer_decision`, `decision_context`.
 - `message_ack`: tin đã commit tại DB, gồm ID, sequence, role, nội dung và thời điểm.
 - `typing`, `presence`: đang nhập/hiện diện, gắn vai trò và connection ID server cấp; không phải dấu hiệu xác minh danh tính.
 - `error`: thông báo từ chối và `client_message_id` để hiển thị/gửi lại đúng tin.
@@ -49,7 +51,7 @@ Tin cũ tải qua `GET /api/v1/sessions/{id}/messages?before_sequence=...&limit=
 
 Notify chỉ phát sau transaction commit. Local queues phục vụ kết nối trong cùng worker; Redis Pub/Sub truyền invalidation/typing/presence giữa các worker. Redis channel không chứa nội dung tin hoặc credential. Nếu Redis lỗi, cùng worker vẫn có cập nhật local; kết nối cần reconnect sau khi Redis phục hồi để bảo đảm nhận cập nhật giữa các worker. Nội dung thật được đọc lại từ PostgreSQL theo quyền. Redis không phải nơi lưu lịch sử.
 
-AI nhận một phần cuối transcript có giới hạn độ dài, các nguồn `chat:<sequence>:<role>` và thông tin giao dịch đã khóa. Bộ offline vẫn chỉ dùng rule/đối chiếu số tiền; LLM ngoài có schema và kiểm tra trích dẫn. Tin mới tăng version, xóa kết quả cũ, đưa phiên về đang trò chuyện. AI đang chạy mà có tin mới/hủy/hết hạn thì kết quả đến muộn không được ghi. Chấp thuận chỉ có sau phân tích của transcript hiện tại.
+AI nhận một phần cuối transcript có giới hạn độ dài, các nguồn `chat:<sequence>:<role>` và thông tin giao dịch đã khóa. Bộ offline vẫn chỉ dùng rule/đối chiếu số tiền; LLM ngoài có schema và kiểm tra trích dẫn. Tin mới tăng version, xóa kết quả cũ, đưa phiên về đang trò chuyện. AI đang chạy mà có tin mới/hủy/hết hạn thì kết quả đến muộn không được ghi. Quyết định của người gửi không phụ thuộc vào phân tích AI. Thao tác quyết định dùng version hiện tại; khi chọn chuyển mà còn mục chưa hoàn tất phải xác nhận đã biết các mục đó.
 
 Xóa nội dung phiên cũng xóa các tin nhắn trong DB và thu hồi lời mời. Nhật ký tối thiểu được giữ, không chứa nội dung chat.
 

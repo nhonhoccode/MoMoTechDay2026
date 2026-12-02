@@ -105,7 +105,12 @@ def test_concurrent_decisions(env):
             .post(
                 f"/api/v1/sessions/{sid}/decision",
                 headers=h[0],
-                json={"decision": value},
+                json={
+                    "decision": value,
+                    "expected_version": r.json()["version"],
+                    "human_confirmed": True,
+                    "acknowledge_incomplete": True,
+                },
             )
             .status_code
         )

@@ -1,6 +1,5 @@
 """Room messages are ordered and deduplicated while holding the session lock."""
 
-import uuid
 from datetime import timedelta
 from fastapi import HTTPException
 from sqlalchemy import select, func
@@ -15,6 +14,9 @@ def serialize(row):
         "client_message_id": str(row.client_message_id),
         "sender_role": row.sender_role,
         "content": row.content,
+        "kind": row.kind,
+        "question_id": str(row.question_id) if row.question_id else None,
+        "details": row.details,
         "created_at": svc.utc(row.created_at).isoformat(),
     }
 
@@ -28,18 +30,9 @@ def recent(db, sid, limit=100, before=None):
 
 
 def add_openers(db, s):
-    for i, question in enumerate(s.questions):
-        s.chat_sequence += 1
-        db.add(
-            ChatMessage(
-                session_id=s.id,
-                sequence=s.chat_sequence,
-                sender_role="sender",
-                sender_id=s.sender_id,
-                client_message_id=uuid.uuid5(uuid.NAMESPACE_URL, f"{s.id}:opener:{i}"),
-                content=question,
-            )
-        )
+    from app.services.verification_flow import add_openers as add_questions
+
+    add_questions(db, s)
 
 
 def send(db, sid, p, user, guest):

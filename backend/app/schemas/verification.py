@@ -66,6 +66,10 @@ class RedeemRequest(BaseModel):
 
 class DecisionRequest(BaseModel):
     decision: Literal["APPROVED", "REJECTED"]
+    expected_version: int | None = Field(default=None, ge=1)
+    acknowledge_incomplete: bool = False
+    human_confirmed: bool = False
+    note: str = Field(default="", max_length=500)
 
 
 class QuestionRequest(BaseModel):
@@ -106,3 +110,38 @@ class ChatMessageCreate(BaseModel):
         if not value.strip():
             raise ValueError("Tin nhắn không được để trống.")
         return value.strip()
+
+
+class VerificationQuestionCreate(BaseModel):
+    client_question_id: uuid.UUID
+    question: str = Field(min_length=1, max_length=500)
+
+    @field_validator("question")
+    @classmethod
+    def question_safe(cls, value):
+        return check_question(value)
+
+
+class VerificationAnswerCreate(BaseModel):
+    client_message_id: uuid.UUID
+    answer: str = Field(min_length=1, max_length=2000)
+    expected_answer_revision: int = Field(ge=0)
+
+    @field_validator("answer")
+    @classmethod
+    def nonblank(cls, value):
+        if not value.strip():
+            raise ValueError("Hãy nhập câu trả lời.")
+        return value.strip()
+
+
+class VerificationAnswerReview(BaseModel):
+    client_message_id: uuid.UUID
+    status: Literal["accepted", "needs_clarification"]
+    expected_answer_revision: int = Field(ge=1)
+    note: str = Field(default="", max_length=500)
+
+
+class TransactionConfirmation(BaseModel):
+    client_message_id: uuid.UUID
+    confirmed: bool

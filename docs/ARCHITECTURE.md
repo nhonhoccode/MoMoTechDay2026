@@ -157,20 +157,21 @@ momo/
 
 ```mermaid
 flowchart LR
-  Sender[Người gửi đăng nhập] --> Draft[Bản nháp giao dịch và câu hỏi]
-  Draft --> Publish[Phát hành và khóa dữ liệu]
+  Sender[Người gửi đăng nhập] --> Publish[Tạo phiên, khóa giao dịch]
   Publish --> Invite[Link fragment hoặc QR dùng một lần]
   Invite --> Recipient[Tài khoản được mời hoặc khách]
-  Recipient --> Responses[Phản hồi được khóa]
-  Responses --> Analysis[Phân tích structured output]
-  Analysis --> Review[Người gửi xem căn cứ]
-  Review --> Decision[Chấp thuận hoặc từ chối]
-  Clock[Đồng hồ PostgreSQL và khóa row] --> Publish
-  Clock --> Responses
-  Clock --> Decision
+  Sender <--> Questions[Câu hỏi, câu trả lời, đánh giá của người hỏi]
+  Recipient <--> Questions
+  Questions --> Confirm[Mỗi bên tự đối chiếu giao dịch]
+  Confirm --> Decision[Chỉ người gửi chọn chuyển hoặc không chuyển]
+  Questions -.-> AI[AI hỗ trợ tùy chọn]
+  AI -.-> Decision
+  Sender --> Decision
 ```
 
-Ba bảng mới: `verification_sessions`, `verification_invitations`, `verification_events`. Câu hỏi/phản hồi lưu JSON giới hạn số lượng trong bản ghi phiên để khóa nguyên tử cùng trạng thái. Polling thay cho Realtime; không thêm Supabase. AI chạy ngoài khóa, kết quả phải qua kiểm tra lại version/hạn/trạng thái trước khi ghi. Phiên riêng không được đưa vào campaign công khai. Chi tiết: [bàn giao triển khai](AN_TAM_IMPLEMENTATION.md).
+Các bảng `verification_sessions`, `verification_invitations`, `verification_events`, `verification_messages` và `verification_questions` lưu phiên, quyền tham gia, audit và nội dung. Câu hỏi có revision câu trả lời và đánh giá do người hỏi thực hiện. Các mutation khóa row phiên và kiểm tra quyền/trạng thái/hạn theo đồng hồ DB trong cùng transaction. Xác nhận giao dịch lưu riêng theo vai trò; lựa chọn cuối lưu kèm version đã xem và các mục còn thiếu mà người gửi đã xác nhận. Tiến độ chỉ hướng dẫn, không quyết định thay người gửi và không thực hiện thanh toán. Chi tiết: [xác minh hai bên](BILATERAL_VERIFICATION.md).
+
+AI chạy ngoài khóa, kết quả phải qua kiểm tra lại version/hạn/trạng thái trước khi ghi. Không cần phân tích AI để người gửi quyết định. Phiên riêng không được đưa vào campaign công khai.
 
 ## Luồng realtime hiện hành
 
@@ -179,11 +180,11 @@ flowchart LR
     S[Trình duyệt người gửi] <-->|WebSocket / WSS| N[Nginx / TLS proxy]
     R[Trình duyệt người nhận] <-->|WebSocket / WSS| N
     N <--> W[FastAPI room connections]
-    W <--> P[(PostgreSQL: sessions + messages)]
+    W <--> P[(PostgreSQL: sessions + questions + messages)]
     W <-->|Commit invalidations, typing, presence| B[(Redis Pub/Sub)]
-    H[HTTP: publish / analyze / decision / cancel] --> P
+    H[HTTP: hỏi / trả lời / đánh giá / đối chiếu / quyết định] --> P
     P --> C[After commit hook]
     C --> B
 ```
 
-Phòng chat thay bộ phản hồi một lần ở giao diện và polling 4 giây. Protocol, phục hồi kết nối và kiểm thử: [REALTIME_CHAT.md](REALTIME_CHAT.md).
+Mỗi commit phát invalidation qua Redis/local broker; các kết nối đọc snapshot có phân quyền và đẩy tới đúng phiên. Chat, typing/presence đi qua socket; hỏi–đáp/đánh giá/đối chiếu dùng HTTP mutation rồi được đẩy qua socket. Không có polling REST trạng thái. Protocol, phục hồi kết nối và kiểm thử: [REALTIME_CHAT.md](REALTIME_CHAT.md).

@@ -3,8 +3,7 @@
 Base URL (local qua nginx): `http://localhost:8080/api/v1`
 OpenAPI tương tác: `http://localhost:8080/docs` · OpenAPI JSON: `/openapi.json`
 
-Xác thực: `Authorization: Bearer <JWT>` — chỉ **bắt buộc** cho nhóm `/admin/*` và `/auth/me`.
-Quét và gửi báo cáo không cần đăng nhập.
+Xác thực tài khoản: `Authorization: Bearer <JWT>`. Admin, lịch sử riêng, tạo phiên và quyết định chuyển khoản yêu cầu đăng nhập và đúng quyền. Người nhận khách dùng `X-Session-Guest` cho HTTP và khung auth đầu tiên cho WebSocket. Quét và gửi báo cáo không cần đăng nhập.
 
 Rate limit (mặc định, cấu hình trong `.env`): quét 30/phút, báo cáo 10/phút, auth 10/phút.
 Vượt giới hạn trả về `429` kèm `detail` tiếng Việt.
@@ -173,3 +172,14 @@ Lịch sử scan và `GET /scan/{scan_id}` hiện yêu cầu chủ tài khoản 
 - API tạo phiên nhận `questions=[]` nếu không cần tin nhắn mở đầu. UI chat hai chiều mặc định; giao diện không dùng bước gửi bộ phản hồi cố định.
 
 Protocol đầy đủ, quy tắc reconnect và vô hiệu hóa kết quả AI: [REALTIME_CHAT.md](REALTIME_CHAT.md).
+
+
+## Xác minh hỏi–đáp hai bên
+
+- `POST /sessions/{id}/questions`: `{client_question_id, question}`; mỗi vai trò tối đa 5 câu.
+- `POST /sessions/{id}/questions/{qid}/answer`: `{client_message_id, answer, expected_answer_revision}`; chỉ bên được hỏi trả lời.
+- `POST /sessions/{id}/questions/{qid}/review`: `{client_message_id, status: accepted|needs_clarification, expected_answer_revision, note?}`; chỉ người hỏi đánh giá.
+- `POST /sessions/{id}/confirm-transaction`: `{client_message_id, confirmed}`; chỉ đổi xác nhận của actor hiện tại.
+- `POST /sessions/{id}/decision`: `{decision: APPROVED|REJECTED, expected_version, human_confirmed, acknowledge_incomplete, note?}`. Chỉ người gửi quyết định; chọn chuyển cần xác nhận người dùng, version hiện tại và xác nhận riêng nếu có mục chưa hoàn tất. Không yêu cầu AI đã chạy.
+
+Các mutation HTTP được broadcast snapshot qua WebSocket sau commit; UI hai bên cập nhật ngay, không polling. Chi tiết schema và quy tắc: [BILATERAL_VERIFICATION.md](BILATERAL_VERIFICATION.md).
