@@ -7,7 +7,7 @@ from sqlalchemy import select, or_
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.core.security import get_current_user
-from app.models.verification import VerificationSession, Invitation
+from app.models.verification import VerificationSession, Invitation, ChatMessage
 from app.models.analysis import ScanHistory, AiAnalysis, ImageAnalysis
 from app.models.campaign import CampaignEntity, ScamCampaign
 from app.services import verification as svc
@@ -134,6 +134,10 @@ def erase(
             raise HTTPException(404, "Không tìm thấy phiên.")
         if row.status not in svc.FINAL and row.status != "DRAFT":
             raise HTTPException(409, "Hủy phiên trước khi xóa nội dung.")
+        for message in db.scalars(
+            select(ChatMessage).where(ChatMessage.session_id == sid)
+        ):
+            db.delete(message)
         row.purpose = "[đã xóa]"
         row.recipient_label = "[đã xóa]"
         row.questions = []

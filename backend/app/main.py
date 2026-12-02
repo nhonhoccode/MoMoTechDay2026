@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api.v1.routers import admin, auth, campaigns, dashboard, health, intelligence, reports, scan, verification, memory, learning
+from app.api.v1.routers import admin, auth, campaigns, dashboard, health, intelligence, reports, scan, verification, memory, learning, room
 from app.core.config import settings
 from app.core.logging import configure_logging
 from app.db.session import SessionLocal, engine
@@ -120,7 +120,7 @@ async def value_error_handler(request: Request, exc: ValueError):
     return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
-for r in (health, auth, scan, reports, intelligence, campaigns, dashboard, admin, verification, memory, learning):
+for r in (health, auth, scan, reports, intelligence, campaigns, dashboard, admin, verification, memory, learning, room):
     app.include_router(r.router, prefix=settings.api_v1_prefix)
 
 

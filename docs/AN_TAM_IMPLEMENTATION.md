@@ -2,6 +2,10 @@
 
 Đối chiếu với `An_Tam_AI_PRD.md` ngày 02/12/2026. Stack tiếp tục dùng Next.js, FastAPI, PostgreSQL/pgvector, Redis. Không cần Supabase hoặc API thanh toán.
 
+## Phòng chat realtime — cập nhật theo yêu cầu
+
+Luồng chính hiện là phòng chat WebSocket/WSS giữa hai bên. Đã thay màn hình bộ câu trả lời và polling 4 giây bằng chat realtime, có typing/presence, lưu lịch sử, reconnect và chống tin lặp. AI phân tích transcript và kết quả được vô hiệu hóa khi có tin mới. Cấu hình và protocol hiện hành: [REALTIME_CHAT.md](REALTIME_CHAT.md). Các ghi chú gửi bộ phản hồi/polling phía dưới mô tả phiên bản trước.
+
 ## Phạm vi đã triển khai
 
 | PRD | Triển khai |

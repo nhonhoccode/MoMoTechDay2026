@@ -189,3 +189,9 @@ curl -s localhost:8080/api/v1/system/sources | jq      # trạng thái nguồn d
 - Chưa nghiệm thu HTTPS public, LLM thật, microphone/TTS trên thiết bị vật lý. Deploy đang chờ chủ dự án thiết lập VPS/DNS theo yêu cầu.
 
 Bộ bàn giao nằm trong `artifacts/` (không đưa vào Git): hướng dẫn 1 trang A4, slide 8 trang, MP4 walkthrough có chú thích 112 giây dựng từ ảnh QA thật và source ZIP không chứa `.env`, dependencies hoặc dữ liệu runtime. Video chưa có giọng thuyết minh.
+
+## Phòng chat WebSocket/WSS — 02/12/2026
+
+**58/58 test PASS**, gồm 9 test chat bổ sung trên PostgreSQL/Redis thật. Đã kiểm tra tin hai chiều, typing, lịch sử, mã chống lặp, quyền/Origin, hết hạn/hủy, tin mới vô hiệu hóa phân tích, chống kết quả AI cũ ghi đè, thứ tự gửi đồng thời, phân trang và invalidation qua Redis.
+
+Migration cài mới 0001→0004 và nâng cấp 0003→0004 đều thành công; build frontend và TypeScript qua. Browser QA qua WSS/TLS local kiểm tra hai browser context, mobile, socket bị ngắt khi đang gửi, reload/history, AI trên transcript, đóng cả hai bên, không polling REST và không tràn ngang. Chưa deploy domain public; báo cáo/ảnh mới tại `artifacts/realtime/`. [Chi tiết kỹ thuật](REALTIME_CHAT.md).

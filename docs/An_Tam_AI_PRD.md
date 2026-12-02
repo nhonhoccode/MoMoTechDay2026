@@ -7,6 +7,21 @@
 
 **Thông điệp:** Xác minh trước, chuyển tiền sau.
 
+## Cập nhật luồng tương tác — 02/12/2026
+
+Theo yêu cầu mới của chủ dự án, mỗi phiên là **một phòng chat realtime giữa người gửi và người nhận**, dùng WebSocket khi chạy HTTP local và WSS khi chạy HTTPS. Đây là luồng đang được triển khai:
+
+1. Người gửi tạo bản nháp giao dịch; có thể chọn 0–5 tin nhắn/câu hỏi mở đầu.
+2. Phát hành phòng, khóa thông tin giao dịch, bắt đầu thời hạn và chia sẻ link/QR.
+3. Người nhận vào phòng bằng tài khoản được liên kết hoặc credential khách. Hai bên nhắn qua lại trong cùng phòng; có trạng thái kết nối, hiện diện và đang nhập.
+4. Tin nhắn lưu tại server theo thứ tự, có mã chống lặp; tải lại/reconnect phục hồi lịch sử. Không cần gửi một bộ câu trả lời cố định để được trò chuyện.
+5. Người gửi yêu cầu AI phân tích nội dung cuộc trò chuyện hiện tại. Có tin nhắn mới thì kết quả trước đó hết hiệu lực và cần phân tích lại trước khi chấp thuận.
+6. Người gửi chấp thuận/từ chối/hủy trước hạn. Hết hạn hoặc kết thúc thì phòng chuyển sang chỉ đọc.
+
+Quyền quyết định, thời hạn server và nguyên tắc danh tính giữ như PRD. Các đặc tả bước gửi bộ phản hồi một lần và lựa chọn hai chiều trong bản gốc bên dưới được thay bằng phòng chat hai chiều mặc định. API phản hồi cũ được giữ cho dữ liệu/khách cũ; giao diện mới dùng WebSocket. Tài liệu triển khai hiện hành: `REALTIME_CHAT.md`.
+
+---
+
 ### 1. Tổng quan sản phẩm
 An Tâm AI là web app độc lập hỗ trợ người dùng kiểm tra rủi ro và xác minh người nhận trước khi quyết định chuyển tiền. Người gửi tạo một phiên có thời hạn tự chọn, đưa ra câu hỏi, mời người nhận trả lời; AI phân tích câu trả lời và các dấu hiệu đáng ngờ; người gửi xem xét rồi chấp thuận hoặc từ chối. Sản phẩm không giữ tiền, không thực hiện giao dịch và không phụ thuộc API MoMo.
 

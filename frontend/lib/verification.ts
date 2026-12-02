@@ -1,7 +1,7 @@
 export const STATUS: Record<string, string> = {
   DRAFT: "Bản nháp",
-  OPEN: "Đang chờ phản hồi",
-  SUBMITTED: "Đã nhận phản hồi",
+  OPEN: "Phòng chat đang mở",
+  SUBMITTED: "Đang trò chuyện",
   REVIEW_READY: "Sẵn sàng xem xét",
   APPROVED: "Đã chấp thuận",
   REJECTED: "Đã từ chối",
@@ -28,6 +28,11 @@ export type Assessment = {
 };
 export type Verification = {
   id: string;
+  version: number;
+  messages: ChatMessage[];
+  chat_sequence: number;
+  has_more_messages: boolean;
+  recipient_joined: boolean;
   role: "sender" | "recipient";
   recipient_label: string;
   amount_vnd: number;
@@ -55,3 +60,18 @@ export const money = (n: number) =>
     n,
   );
 export const date = (s: string) => new Date(s).toLocaleString("vi-VN");
+
+export type ChatMessage = {
+  id: string;
+  sequence: number;
+  client_message_id: string;
+  sender_role: "sender" | "recipient";
+  content: string;
+  created_at: string;
+};
+export type PendingMessage = {
+  client_message_id: string;
+  content: string;
+  failed: boolean;
+  error?: string;
+};

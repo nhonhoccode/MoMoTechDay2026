@@ -30,6 +30,9 @@ def now(db):
 
 
 def event(db, s, actor, role, action):
+    from app.services import room_broker  # registers commit hooks
+
+    db.info.setdefault("room_changes", set()).add(str(s.id))
     db.add(
         VerificationEvent(
             session_id=s.id,
@@ -92,15 +95,35 @@ def snapshot(db, s, role):
         db.commit()
     rows = db.scalars(
         select(VerificationEvent)
-        .where(VerificationEvent.session_id == s.id)
+        .where(
+            VerificationEvent.session_id == s.id,
+            VerificationEvent.action != "message_sent",
+        )
         .order_by(VerificationEvent.created_at, VerificationEvent.id)
     ).all()
+    from app.services.chat import recent
+
+    messages = recent(db, s.id)
     return {
+        "messages": messages,
+        "chat_sequence": s.chat_sequence,
+        "has_more_messages": bool(messages and messages[0]["sequence"] > 1),
         "id": str(s.id),
         "role": role,
         "recipient_email": db.get(User, s.recipient_id).email
         if role == "sender" and s.recipient_id
         else None,
+        "recipient_joined": bool(
+            db.scalar(
+                select(Invitation.id)
+                .where(
+                    Invitation.session_id == s.id,
+                    Invitation.redeemed_at.is_not(None),
+                    Invitation.revoked_at.is_(None),
+                )
+                .limit(1)
+            )
+        ),
         "duration_minutes": s.duration_minutes,
         "recipient_label": s.recipient_label,
         "amount_vnd": s.amount_vnd,
@@ -184,6 +207,9 @@ def publish(db, sid, user):
         raise HTTPException(409, "Người nhận đã tham gia; không cấp link mới.")
     stamp = now(db)
     if s.status == "DRAFT":
+        from app.services.chat import add_openers
+
+        add_openers(db, s)
         s.expires_at = stamp + timedelta(minutes=s.duration_minutes)
         s.status = "OPEN"
     for inv in db.scalars(
@@ -308,8 +334,12 @@ def analyze(db, sid, user):
     version = s.version
     event(db, s, user, role, "analysis_started")
     db.commit()
+    from app.services.chat import recent
+
+    s.chat_messages = recent(db, s.id, limit=100)
     try:
         result = analyze_session(s)
+        result["chat_sequence"] = s.chat_sequence
     except Exception:
         s = get_locked(db, sid)
         fresh(db, s)
