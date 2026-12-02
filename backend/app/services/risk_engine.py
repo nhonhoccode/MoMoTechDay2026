@@ -276,7 +276,7 @@ def score(
 
     # --- 4. clamp: no "critical" without corroborating external evidence ----
     cap_note = None
-    if sufficiency in ("weak", "moderate") and raw > 74:
+    if not has_external_match and not has_verified_community and raw > 74:
         raw = 74
         cap_note = "Giới hạn ở mức 'Rủi ro cao': chưa có nguồn độc lập xác nhận."
     if sufficiency == "weak" and raw > 49:

@@ -1,10 +1,21 @@
+/**
+ * The risk ramp, escalating turquoise → yellow → orange → red.
+ *
+ * `text` steps are the contrast-checked `*-400` tokens (>= 4.5:1 on their own
+ * surface in BOTH themes); `bar`/`bg` use the saturated `*-500` fills. The ramp
+ * stays clear of MoMo Pink on purpose — in a scam-warning product the danger
+ * colour must never be mistakable for the brand colour.
+ *
+ * Previously these pointed at `teal-*` / `warn-*` / `danger-*`, none of which
+ * were defined in tailwind.config.ts, so every risk label rendered colourless.
+ */
 export const RISK_STYLES: Record<string, { label: string; text: string; bg: string; border: string; bar: string }> = {
-  low: { label: 'Rủi ro thấp', text: 'text-teal-400', bg: 'bg-teal-500/10', border: 'border-teal-500/30', bar: 'bg-teal-500' },
-  moderate: { label: 'Rủi ro trung bình', text: 'text-warn-400', bg: 'bg-warn-500/10', border: 'border-warn-500/30', bar: 'bg-warn-500' },
-  high: { label: 'Rủi ro cao', text: 'text-danger-400', bg: 'bg-danger-500/10', border: 'border-danger-500/30', bar: 'bg-danger-500' },
-  critical: { label: 'Rủi ro nghiêm trọng', text: 'text-danger-400', bg: 'bg-danger-600/15', border: 'border-danger-500/50', bar: 'bg-danger-600' },
-  insufficient_evidence: { label: 'Không đủ bằng chứng', text: 'text-slate-300', bg: 'bg-white/5', border: 'border-white/15', bar: 'bg-slate-500' },
-  unknown: { label: 'Chưa xác định', text: 'text-slate-300', bg: 'bg-white/5', border: 'border-white/15', bar: 'bg-slate-500' },
+  low: { label: 'Rủi ro thấp', text: 'text-safe-400', bg: 'bg-safe-500/10', border: 'border-safe-500/30', bar: 'bg-safe-500' },
+  moderate: { label: 'Rủi ro trung bình', text: 'text-caution-400', bg: 'bg-caution-500/15', border: 'border-caution-500/40', bar: 'bg-caution-500' },
+  high: { label: 'Rủi ro cao', text: 'text-alert-400', bg: 'bg-alert-500/12', border: 'border-alert-500/35', bar: 'bg-alert-500' },
+  critical: { label: 'Rủi ro nghiêm trọng', text: 'text-critical-400', bg: 'bg-critical-500/15', border: 'border-critical-500/50', bar: 'bg-critical-500' },
+  insufficient_evidence: { label: 'Không đủ bằng chứng', text: 'text-slate-300', bg: 'bg-[rgb(var(--line)/0.05)]', border: 'border-[rgb(var(--line)/0.15)]', bar: 'bg-slate-500' },
+  unknown: { label: 'Chưa xác định', text: 'text-slate-300', bg: 'bg-[rgb(var(--line)/0.05)]', border: 'border-[rgb(var(--line)/0.15)]', bar: 'bg-slate-500' },
 };
 
 export function riskStyle(level?: string) {
@@ -28,7 +39,7 @@ export const VERDICT_VI: Record<string, string> = {
 };
 
 export function formatDate(value?: string | null) {
-  if (!value) return '—';
+  if (!value) return '-';
   try {
     return new Date(value).toLocaleString('vi-VN', { hour12: false });
   } catch {

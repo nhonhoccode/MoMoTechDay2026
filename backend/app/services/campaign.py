@@ -186,8 +186,8 @@ def assign(
     }
 
 
-def similar_samples(db: Session, embedding: list[float], limit: int = 5, exclude_id=None) -> list[dict]:
-    if embedding is None:
+def similar_samples(db: Session, embedding: list[float], limit: int = 5, exclude_id=None, user_id=None) -> list[dict]:
+    if embedding is None or user_id is None:
         return []
     vec = "[" + ",".join(f"{x:.6f}" for x in embedding) + "]"
     rows = db.execute(
@@ -199,12 +199,13 @@ def similar_samples(db: Session, embedding: list[float], limit: int = 5, exclude
                    a.created_at
             FROM ai_analysis a
             WHERE a.embedding IS NOT NULL AND a.deleted_at IS NULL
+              AND a.scan_id IN (SELECT id FROM scan_history WHERE user_id = CAST(:owner AS uuid) AND deleted_at IS NULL)
               AND (:exclude IS NULL OR a.id <> CAST(:exclude AS uuid))
             ORDER BY distance ASC
             LIMIT :limit
             """
         ),
-        {"vec": vec, "limit": limit, "exclude": str(exclude_id) if exclude_id else None},
+        {"vec": vec, "owner": str(user_id), "limit": limit, "exclude": str(exclude_id) if exclude_id else None},
     ).mappings().all()
     return [
         {

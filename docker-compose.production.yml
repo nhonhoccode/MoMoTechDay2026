@@ -1,0 +1,76 @@
+# Isolated production project: docker compose -p antam --env-file .env.production -f docker-compose.production.yml up -d --build
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: trustlens
+      POSTGRES_DB: trustlens
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U trustlens -d trustlens']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [antam]
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: [redis-server, --appendonly, 'yes']
+    volumes: [redisdata:/data]
+    networks: [antam]
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: [.env.production]
+    environment:
+      APP_ENV: production
+      MODEL_DIR: /app/models
+      PYTHONPATH: /app
+      PUBLIC_WEB_URL: https://${PUBLIC_DOMAIN:-momo-techday.kindredlattice.com}
+      CORS_ORIGINS: https://${PUBLIC_DOMAIN:-momo-techday.kindredlattice.com}
+      URL_FETCH_ENABLED: 'false'
+    volumes: [modelcache:/app/models]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+    entrypoint: [/app/entrypoint.sh]
+    command: [uvicorn, app.main:app, --host, '0.0.0.0', --port, '8000']
+    networks: [antam]
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.production
+    restart: unless-stopped
+    depends_on: [backend]
+    networks: [antam]
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes: [./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro]
+    ports: ['127.0.0.1:${PUBLIC_PORT:-18080}:80']
+    depends_on: [backend,frontend]
+    networks: [antam]
+  # Enable only when this project owns public ports 80/443 on the host.
+  caddy:
+    image: caddy:2-alpine
+    profiles: [edge]
+    restart: unless-stopped
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:-momo-techday.kindredlattice.com}
+    volumes:
+      - ./nginx/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    ports: ['80:80','443:443']
+    depends_on: [nginx]
+    networks: [antam]
+volumes:
+  pgdata:
+  redisdata:
+  modelcache:
+  caddydata:
+  caddyconfig:
+networks:
+  antam:

@@ -1,29 +1,33 @@
 import Link from 'next/link';
-import Banana from '@/components/Banana';
+import HeroMockup, { SessionMockup } from '@/components/HeroMockup';
+import Icon, { type IconName } from '@/components/Icon';
 import Reveal from '@/components/Reveal';
 
-const CHECKS = [
-  { n: '01', title: 'Tin nhắn', body: 'SMS, email, tin tuyển dụng.' },
-  { n: '02', title: 'Đường dẫn', body: 'Kiểm tra an toàn phía máy chủ.' },
-  { n: '03', title: 'Số điện thoại', body: 'Báo cáo từ cộng đồng.' },
-  { n: '04', title: 'Ảnh chụp', body: 'Đọc chữ trong ảnh bằng OCR.' },
+// Icon + noun. The old one-line "descriptions" either restated the title
+// ("Báo cáo từ cộng đồng") or said nothing a user could act on
+// ("Kiểm tra an toàn phía máy chủ"), so they are gone.
+const CHECKS: { icon: IconName; title: string; meta: string }[] = [
+  { icon: 'message', title: 'Tin nhắn', meta: 'SMS · email · tin tuyển dụng' },
+  { icon: 'link', title: 'Đường dẫn', meta: 'Tên miền · chuyển hướng' },
+  { icon: 'phone', title: 'Số điện thoại', meta: 'Báo cáo cộng đồng' },
+  { icon: 'image', title: 'Ảnh chụp', meta: 'OCR tiếng Việt' },
 ];
 
 const STEPS = [
   {
     n: '01',
-    title: 'Dán nội dung',
-    body: 'Tin nhắn, link, số điện thoại hoặc ảnh chụp màn hình. Không cần đăng nhập.',
+    title: 'Tạo phiên có thời hạn',
+    body: 'Đăng nhập, chọn người nhận, số tiền và câu hỏi ban đầu.',
   },
   {
     n: '02',
-    title: 'AI phân tích',
-    body: 'Bốn tầng: dấu hiệu ngôn ngữ, mô hình phân loại, dữ liệu mối đe dọa, rồi tổng hợp.',
+    title: 'Nhận phản hồi và xem căn cứ',
+    body: 'Người nhận trả lời qua link hoặc QR. Hệ thống phân tích điểm đáng ngờ và thông tin còn thiếu.',
   },
   {
     n: '03',
-    title: 'Nhận lời giải thích',
-    body: 'Phát hiện dấu hiệu gì, bằng chứng từ đâu, và bạn nên làm gì tiếp theo.',
+    title: 'Anh/chị quyết định',
+    body: 'Xác nhận qua kênh độc lập, rồi chấp thuận hoặc từ chối phiên trước hạn.',
   },
 ];
 
@@ -35,35 +39,23 @@ export default function Home() {
         <div className="animate-fade-up">
           <p className="eyebrow">Chống lừa đảo trực tuyến</p>
           <h1 className="display mt-5 text-balance text-[2.6rem] leading-[1.12] sm:text-6xl">
-            Kiểm tra trước khi <span className="mark">tin</span>.
+            Xác minh trước, <span className="mark">chuyển tiền sau</span>.
           </h1>
           <p className="mt-6 max-w-md text-[15px] leading-relaxed text-slate-400">
-            Dán một tin nhắn hay đường dẫn đáng ngờ. TrustLens chỉ ra dấu hiệu lừa đảo, nguồn bằng
-            chứng, và việc bạn nên làm — trong chưa tới một giây.
+            Tạo phiên để người nhận trả lời, đối chiếu yêu cầu chuyển tiền và xem căn cứ trước khi anh/chị quyết định. Hoặc kiểm tra ngay một tin nhắn đáng ngờ.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link href="/scanner" className="btn-primary">
-              Kiểm tra miễn phí
+            <Link href="/verification/new" className="btn-primary">
+              Xác minh trước khi chuyển tiền
             </Link>
-            <Link href="/dashboard" className="btn-ghost">
-              Xem thống kê
+            <Link href="/scanner" className="btn-ghost">
+              Kiểm tra lừa đảo
             </Link>
           </div>
         </div>
 
-        <div className="animate-scale-in delay-100 relative">
-          <Banana
-            size={78}
-            className="absolute -left-5 -top-7 z-10 rotate-[18deg] drop-shadow-sm sm:-left-8 sm:-top-9"
-          />
-          <div className="relative overflow-hidden rounded-3xl">
-            <img
-              src="/img/hero-security.jpg"
-              alt="Điện thoại hiển thị biểu tượng khóa bảo mật trên nền vàng"
-              className="aspect-[4/3] w-full object-cover"
-              loading="eager"
-            />
-          </div>
+        <div className="animate-scale-in delay-100">
+          <HeroMockup />
         </div>
       </section>
 
@@ -76,12 +68,9 @@ export default function Home() {
           {CHECKS.map((c, i) => (
             <Reveal key={c.title} delay={i * 70}>
               <div className="border-t border-[rgb(var(--line)/0.12)] pt-5">
-                <div className="flex items-center gap-2">
-                  <Banana size={18} className="shrink-0" />
-                  <span className="font-mono text-2xs text-slate-600">{c.n}</span>
-                </div>
-                <h3 className="mt-2.5 text-base font-medium text-white">{c.title}</h3>
-                <p className="mt-1.5 text-sm text-slate-500">{c.body}</p>
+                <Icon name={c.icon} size={22} className="text-momo-text" />
+                <h3 className="mt-3 text-base font-medium text-white">{c.title}</h3>
+                <p className="mt-1 text-xs text-slate-500">{c.meta}</p>
               </div>
             </Reveal>
           ))}
@@ -91,14 +80,7 @@ export default function Home() {
       {/* ---------------- How it works ---------------- */}
       <section className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
         <Reveal>
-          <div className="overflow-hidden rounded-3xl">
-            <img
-              src="/img/people-yellow.jpg"
-              alt="Người dùng máy tính xách tay"
-              className="aspect-[4/5] w-full object-cover sm:aspect-[4/3] lg:aspect-[4/5]"
-              loading="lazy"
-            />
-          </div>
+          <SessionMockup />
         </Reveal>
 
         <div>
@@ -124,46 +106,26 @@ export default function Home() {
 
       {/* ---------------- Principle ---------------- */}
       <Reveal>
-        <section className="relative overflow-hidden rounded-3xl bg-banana-soft px-8 py-12 sm:px-14 sm:py-16">
-          <Banana
-            size={300}
-            tone="solid"
-            className="pointer-events-none absolute -right-16 -top-16 rotate-[25deg] text-[rgb(var(--banana))] opacity-30 sm:-right-10"
-          />
-          <p className="eyebrow relative !text-[rgb(var(--banana-text))]">Nguyên tắc</p>
-          <blockquote className="display relative mt-5 max-w-2xl text-balance text-2xl leading-snug sm:text-3xl">
-            Khi chưa có bằng chứng, TrustLens nói “chưa đủ bằng chứng” — chứ không nói “an toàn”.
+        <section className="rounded-3xl bg-momo-soft px-8 py-12 sm:px-14 sm:py-16">
+          <p className="eyebrow">Nguyên tắc</p>
+          <blockquote className="display mt-5 max-w-2xl text-balance text-2xl leading-snug sm:text-3xl">
+            Khi chưa có bằng chứng, An Tâm AI nói “chưa đủ bằng chứng” - chứ không nói “an toàn”.
           </blockquote>
-          <p className="relative mt-6 max-w-xl text-sm leading-relaxed text-slate-400">
-            Mỗi điểm rủi ro đều gắn với một bằng chứng cụ thể, có tên và có nguồn. Nguồn dữ liệu nào
-            chưa kiểm tra được, hệ thống nói thẳng thay vì bỏ qua.
+          <p className="mt-5 max-w-xl text-sm leading-relaxed text-slate-400">
+            Mỗi điểm rủi ro đều gắn với một bằng chứng có tên và có nguồn.
           </p>
         </section>
       </Reveal>
 
       {/* ---------------- CTA ---------------- */}
       <Reveal>
-        <section className="grid items-center gap-10 border-t border-[rgb(var(--line)/0.12)] pt-14 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
-          <div>
-            <Banana size={40} className="mb-5 -rotate-12" />
-            <h2 className="display text-3xl leading-tight sm:text-4xl">
-              Nghi ngờ một tin nhắn vừa nhận?
-            </h2>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-500">
-              Mất năm giây để kiểm tra, nhưng có thể giữ lại toàn bộ số tiền trong tài khoản.
-            </p>
-            <Link href="/scanner" className="btn-banana mt-7">
-              Kiểm tra ngay
-            </Link>
-          </div>
-          <div className="overflow-hidden rounded-3xl">
-            <img
-              src="/img/desk-warm.jpg"
-              alt="Bàn làm việc tối giản"
-              className="aspect-[5/4] w-full object-cover"
-              loading="lazy"
-            />
-          </div>
+        <section className="rounded-3xl border border-[rgb(var(--line)/0.1)] px-8 py-14 text-center sm:px-14">
+          <h2 className="display text-balance text-3xl leading-tight sm:text-4xl">
+            Nghi ngờ một tin nhắn vừa nhận?
+          </h2>
+          <Link href="/scanner" className="btn-primary mt-7">
+            Kiểm tra ngay
+          </Link>
         </section>
       </Reveal>
     </div>

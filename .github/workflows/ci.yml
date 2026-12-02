@@ -7,8 +7,23 @@ on:
 
 jobs:
   backend-tests:
-    name: Backend unit tests
+    name: Backend unit and PostgreSQL integration tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: trustlens
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: trustlens
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U trustlens -d trustlens"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg2://trustlens:ci_password@localhost:5432/trustlens
+      ANTAM_TEST_DATABASE_URL: postgresql+psycopg2://trustlens:ci_password@localhost:5432/trustlens
+      FEEDS_ENABLED: 'false'
     steps:
       - uses: actions/checkout@v4
 
@@ -29,11 +44,15 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Migrate isolated test database
+        working-directory: backend
+        run: alembic upgrade head
+
       - name: Run tests
         working-directory: backend
         env:
-          # The unit tests never touch the database; these just satisfy config loading.
-          DATABASE_URL: postgresql+psycopg2://trustlens:ci@localhost:5432/trustlens
+          # Integration tests use the isolated service above.
+          DATABASE_URL: postgresql+psycopg2://trustlens:ci_password@localhost:5432/trustlens
           JWT_SECRET: ci-only-not-a-real-secret
           PHONE_HMAC_KEY: ci-only-not-a-real-secret
           # Keep the trained-model cache inside the runner's workspace.

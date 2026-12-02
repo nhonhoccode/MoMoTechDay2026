@@ -1,5 +1,5 @@
 export const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080/api/v1';
+  process.env.NEXT_PUBLIC_API_BASE_URL || '/api/v1';
 
 export class ApiError extends Error {
   status: number;
@@ -12,7 +12,11 @@ export class ApiError extends Error {
 function authHeaders(): Record<string, string> {
   if (typeof window === 'undefined') return {};
   const token = window.localStorage.getItem('trustlens_token');
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  const headers: Record<string,string> = token ? { Authorization: `Bearer ${token}` } : {};
+  const match = window.location.pathname.match(/^\/verification\/([^/]+)/);
+  const guest = match && window.sessionStorage.getItem(`antam_guest_${match[1]}`);
+  if (guest) headers['X-Session-Guest'] = guest;
+  return headers;
 }
 
 async function handle<T>(res: Response): Promise<T> {
@@ -37,6 +41,7 @@ export async function apiGet<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
     cache: 'no-store',
+    credentials: 'include',
     headers: { ...authHeaders(), ...(init?.headers || {}) },
   });
   return handle<T>(res);
@@ -46,6 +51,7 @@ export async function apiPost<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     method: 'POST',
     cache: 'no-store',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(body),
   });
@@ -56,6 +62,7 @@ export async function apiPatch<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     method: 'PATCH',
     cache: 'no-store',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(body),
   });
@@ -68,6 +75,7 @@ export async function apiUpload<T>(path: string, file: File): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     method: 'POST',
     cache: 'no-store',
+    credentials: 'include',
     headers: { ...authHeaders() },
     body: form,
   });
@@ -87,5 +95,15 @@ export function clearSession() {
 export function currentUser(): any | null {
   if (typeof window === 'undefined') return null;
   const raw = window.localStorage.getItem('trustlens_user');
-  return raw ? JSON.parse(raw) : null;
+  try { return raw ? JSON.parse(raw) : null; } catch { return null; }
+}
+
+export async function apiDelete(path: string): Promise<void> {
+  const res = await fetch(`${API_BASE}${path}`, { method:'DELETE', credentials:'include', headers:authHeaders() });
+  if (!res.ok) await handle(res);
+}
+export async function invitationQr(id:string, token:string): Promise<string> {
+  const res=await fetch(`${API_BASE}/sessions/${id}/qr`, {method:'POST',credentials:'include',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify({token})});
+  if(!res.ok) await handle(res);
+  return URL.createObjectURL(await res.blob());
 }

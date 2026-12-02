@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import select
 
 from app.db.session import get_db
-from app.models.analysis import AiAnalysis
+from app.models.analysis import AiAnalysis, ScanHistory
 from app.models.campaign import CampaignEntity, ScamCampaign
 
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
@@ -18,10 +19,18 @@ CAVEAT = (
 @router.get("", summary="Danh sách chiến dịch lừa đảo được phát hiện")
 def list_campaigns(limit: int = 20, offset: int = 0, db: Session = Depends(get_db)):
     limit = max(1, min(limit, 100))
-    q = db.query(ScamCampaign).filter(ScamCampaign.deleted_at.is_(None))
+    q = db.query(ScamCampaign).filter(
+        ScamCampaign.deleted_at.is_(None), ScamCampaign.is_demo.is_(True)
+    )
     total = q.count()
-    rows = q.order_by(ScamCampaign.member_count.desc(), ScamCampaign.last_seen.desc().nullslast()) \
-            .offset(offset).limit(limit).all()
+    rows = (
+        q.order_by(
+            ScamCampaign.member_count.desc(), ScamCampaign.last_seen.desc().nullslast()
+        )
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
     return {
         "total": total,
         "limit": limit,
@@ -47,18 +56,32 @@ def list_campaigns(limit: int = 20, offset: int = 0, db: Session = Depends(get_d
 
 @router.get("/{campaign_id}", summary="Chi tiết chiến dịch kèm bằng chứng liên kết")
 def campaign_detail(campaign_id: str, db: Session = Depends(get_db)):
-    c = db.query(ScamCampaign).filter(ScamCampaign.id == campaign_id).first()
+    c = (
+        db.query(ScamCampaign)
+        .filter(ScamCampaign.id == campaign_id, ScamCampaign.is_demo.is_(True))
+        .first()
+    )
     if not c:
         raise HTTPException(status_code=404, detail="Không tìm thấy chiến dịch.")
     entities = (
         db.query(CampaignEntity)
-        .filter(CampaignEntity.campaign_id == c.id, CampaignEntity.deleted_at.is_(None))
+        .filter(
+            CampaignEntity.campaign_id == c.id,
+            CampaignEntity.deleted_at.is_(None),
+            CampaignEntity.is_demo.is_(True),
+        )
         .order_by(CampaignEntity.created_at.asc())
         .all()
     )
     members = (
         db.query(AiAnalysis)
-        .filter(AiAnalysis.campaign_id == c.id, AiAnalysis.deleted_at.is_(None))
+        .filter(
+            AiAnalysis.campaign_id == c.id,
+            AiAnalysis.deleted_at.is_(None),
+            AiAnalysis.scan_id.in_(
+                select(ScanHistory.id).where(ScanHistory.is_demo.is_(True))
+            ),
+        )
         .order_by(AiAnalysis.created_at.desc())
         .limit(50)
         .all()

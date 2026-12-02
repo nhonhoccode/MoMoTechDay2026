@@ -1,6 +1,10 @@
 /**
- * The TrustLens banana — one shape, three tones.
+ * The TrustLens mark — one shape, three tones.
  * Geometry matches the favicon exactly (round-capped strokes on a 48×48 box).
+ *
+ * Re-toned onto the MoMo palette: the body follows `--momo` (MoMo Pink), the
+ * accents are plum-black and Pink -1. The geometry itself is untouched — swap
+ * the paths if the mascot should change, the colours already follow the theme.
  */
 type Tone = 'full' | 'solid' | 'soft';
 
@@ -21,7 +25,7 @@ export default function Banana({
       : tone === 'solid'
       ? 'currentColor'
       : 'rgb(var(--banana))';
-  const dark = tone === 'full' ? '#785C08' : 'currentColor';
+  const dark = tone === 'full' ? '#5E0039' : 'currentColor'; // deep MoMo plum
 
   return (
     <svg
@@ -45,7 +49,7 @@ export default function Banana({
         <path
           d="M13.5 17c-.7 9 4 14.5 11.5 16.4"
           fill="none"
-          stroke="#FFEEA6"
+          stroke="#FEC8DC"
           strokeWidth="2.8"
           strokeLinecap="round"
         />
@@ -68,11 +72,15 @@ export default function Banana({
   );
 }
 
-/** The square brand mark: yellow badge + ink banana. Matches the browser tab icon. */
+/**
+ * The square brand mark: MoMo Pink badge + knocked-out glyph.
+ * The glyph inherits `--on-accent`, so it is white on the light theme's deep
+ * pink (7.5:1) and plum-black on the dark theme's bright pink (5.3:1).
+ */
 export function BananaMark({ size = 28, className = '' }: { size?: number; className?: string }) {
   return (
     <span
-      className={`grid shrink-0 place-items-center rounded-[28%] bg-banana ${className}`}
+      className={`grid shrink-0 place-items-center rounded-[28%] bg-momo text-[rgb(var(--on-accent))] ${className}`}
       style={{ width: size, height: size }}
     >
       <svg viewBox="0 0 48 48" width={size * 0.72} height={size * 0.72} aria-hidden focusable="false">
@@ -80,13 +88,13 @@ export function BananaMark({ size = 28, className = '' }: { size?: number; class
           <path
             d="M9 13C7.5 27 14 36 25 38.5c7 1.8 13.5.1 16-4.4"
             fill="none"
-            stroke="#1A1814"
+            stroke="currentColor"
             strokeWidth="12"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <path d="M9 13c-.7-2.4-1.1-4-1.6-5.6" fill="none" stroke="#1A1814" strokeWidth="3.2" strokeLinecap="round" />
-          <path d="M41 34.5c.5-.8.9-1.6 1.2-2.4" fill="none" stroke="#1A1814" strokeWidth="4.2" strokeLinecap="round" />
+          <path d="M9 13c-.7-2.4-1.1-4-1.6-5.6" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M41 34.5c.5-.8.9-1.6 1.2-2.4" fill="none" stroke="currentColor" strokeWidth="4.2" strokeLinecap="round" />
         </g>
       </svg>
     </span>

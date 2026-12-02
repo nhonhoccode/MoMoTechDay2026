@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import Icon from '@/components/Icon';
 import Reveal from '@/components/Reveal';
 import { apiGet } from '@/lib/api';
 import { categoryVi, formatDate, riskStyle } from '@/lib/format';
@@ -19,8 +20,12 @@ export default function CampaignDetail({ params }: { params: { id: string } }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-10">
-      <Link href="/intelligence" className="text-xs text-slate-500 transition-colors hover:text-white">
-        ← Dữ liệu
+      <Link
+        href="/intelligence"
+        className="inline-flex items-center gap-1.5 text-xs text-slate-500 transition-colors hover:text-white"
+      >
+        <Icon name="arrowLeft" size={14} />
+        Dữ liệu
       </Link>
 
       <header className="animate-fade-up">

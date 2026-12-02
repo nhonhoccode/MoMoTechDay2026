@@ -60,9 +60,8 @@ export default function CommunityPage() {
     <div className="space-y-12">
       <header className="animate-fade-up max-w-xl">
         <h1 className="display text-3xl sm:text-4xl">Cộng đồng</h1>
-        <p className="mt-3 text-sm leading-relaxed text-slate-500">
-          Báo cáo của bạn giúp cảnh báo người tiếp theo. Mọi báo cáo được kiểm duyệt trước khi hiển thị
-          công khai, và danh tính người gửi không bao giờ được công bố.
+        <p className="mt-3 text-sm text-slate-500">
+          Báo cáo được kiểm duyệt trước khi hiển thị. Danh tính người gửi không công bố.
         </p>
       </header>
 
@@ -123,7 +122,7 @@ export default function CommunityPage() {
                   onChange={(e) => setDescription(e.target.value)}
                 />
                 <p className="mt-2 text-2xs leading-relaxed text-slate-500">
-                  Đừng gửi mật khẩu, mã OTP hay số thẻ — TrustLens không cần và không lưu.
+                  Đừng gửi mật khẩu, mã OTP hay số thẻ - hệ thống không cần và không lưu.
                 </p>
               </div>
 

@@ -1,15 +1,18 @@
 """Application configuration. All secrets come from environment variables."""
+
 from __future__ import annotations
 
 from functools import lru_cache
 from typing import Annotated, List
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
+    model_config = SettingsConfigDict(
+        env_file=".env", extra="ignore", case_sensitive=False
+    )
 
     # --- App ---
     app_name: str = "TrustLens AI"
@@ -68,12 +71,27 @@ class Settings(BaseSettings):
     llm_timeout_seconds: int = 30
 
     # --- URL scanner safety ---
-    url_fetch_enabled: bool = True
+    url_fetch_enabled: bool = False
     url_fetch_timeout: int = 8
     url_max_redirects: int = 3
 
+    public_web_url: str = "http://localhost:8080"
+    rate_limit_session: str = "15/minute"
+    rate_limit_ai: str = "10/minute"
+
     # --- Seed / demo ---
     seed_on_startup: bool = True
+
+    @model_validator(mode="after")
+    def production_secrets(self):
+        if self.app_env == "production":
+            for name in ("jwt_secret", "phone_hmac_key"):
+                value = getattr(self, name)
+                if len(value) < 32 or "CHANGE_ME" in value:
+                    raise ValueError(
+                        f"{name} phải là secret ngẫu nhiên tối thiểu 32 ký tự trong production."
+                    )
+        return self
 
     @field_validator("cors_origins", "allowed_image_types", mode="before")
     @classmethod

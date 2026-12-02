@@ -1,0 +1,80 @@
+[
+  {
+    "id": "verify-channel",
+    "title": "Xác nhận yêu cầu chuyển tiền qua kênh đã biết",
+    "publisher": "An Tâm AI — hướng dẫn nội bộ",
+    "published_at": "2026-12-02",
+    "url": "/academy#verify-channel",
+    "excerpt": "Dừng trước khi chuyển tiền. Gọi lại số bạn đã lưu từ trước hoặc gặp trực tiếp để xác nhận số tiền, mục đích và người nhận. Link mời hoặc một câu trả lời đúng chưa đủ chứng minh danh tính.",
+    "tags": [
+      "chuyển tiền",
+      "giả danh",
+      "người thân"
+    ],
+    "external_reference": "https://canhbao.khonggianmang.vn/"
+  },
+  {
+    "id": "otp",
+    "title": "Giữ riêng mã xác thực và mật khẩu",
+    "publisher": "An Tâm AI — hướng dẫn nội bộ",
+    "published_at": "2026-12-02",
+    "url": "/academy#otp",
+    "excerpt": "Không đưa OTP, mật khẩu, mã PIN hay giấy tờ nhạy cảm vào câu hỏi xác minh. Khi nhận yêu cầu cung cấp các thông tin này, dừng lại và tự liên hệ tổ chức qua kênh chính thức.",
+    "tags": [
+      "otp",
+      "mật khẩu",
+      "ngân hàng"
+    ],
+    "external_reference": "https://nospam.vncert.vn/"
+  },
+  {
+    "id": "deposit",
+    "title": "Kiểm tra điều kiện mua bán trước khi đặt cọc",
+    "publisher": "An Tâm AI — tình huống học giả lập",
+    "published_at": "2026-12-02",
+    "url": "/academy#deposit",
+    "excerpt": "Đối chiếu hàng hóa, giá, thông tin người bán và điều kiện hoàn tiền. Áp lực chuyển ngay, giữ bí mật hoặc đổi tài khoản nhận là lý do cần xác minh thêm qua kênh độc lập.",
+    "tags": [
+      "đặt cọc",
+      "mua hàng",
+      "việc làm",
+      "tuyển dụng"
+    ],
+    "external_reference": "https://canhbao.khonggianmang.vn/"
+  },
+  {
+    "id": "bca-20260908",
+    "title": "Cảnh báo các kịch bản lừa đảo qua mạng",
+    "publisher": "Bộ Công an",
+    "published_at": "2026-09-08",
+    "url": "https://www.bocongan.gov.vn/bai-viet/nang-cao-canh-giac-truoc-25-kich-ban-lua-dao-tren-khong-gian-mang-nam-2026-1788865614",
+    "excerpt": "Bản tin cảnh báo giả danh tổ chức, giọng nói giả và tuyển dụng trực tuyến để dụ chuyển tiền. Khuyến cáo tự xác nhận người nhận trước khi giao dịch và giữ riêng thông tin đăng nhập.",
+    "tags": [
+      "chuyển tiền",
+      "người thân",
+      "giả danh",
+      "ngân hàng",
+      "otp",
+      "tuyển dụng"
+    ],
+    "external_reference": "https://www.bocongan.gov.vn/bai-viet/nang-cao-canh-giac-truoc-25-kich-ban-lua-dao-tren-khong-gian-mang-nam-2026-1788865614",
+    "note": "Tóm tắt biên tập, không phải bản sao toàn văn; kiểm tra nguồn ngày 2026-12-02."
+  },
+  {
+    "id": "bca-20260626",
+    "title": "Cảnh giác đặt cọc nhà trọ qua mạng",
+    "publisher": "Bộ Công an",
+    "published_at": "2026-06-26",
+    "url": "https://www.bocongan.gov.vn/bai-viet/canh-giac-voi-chieu-tro-lua-dao-dat-coc-thue-nha-tro-qua-mang-1782485063",
+    "excerpt": "Cảnh báo tin thuê phòng giả dùng áp lực giữ chỗ để lấy tiền cọc. Khuyến cáo xem phòng trực tiếp và kiểm tra người cho thuê trước khi thanh toán.",
+    "tags": [
+      "đặt cọc",
+      "thuê nhà",
+      "nhà trọ",
+      "giữ chỗ",
+      "chuyển tiền"
+    ],
+    "external_reference": "https://www.bocongan.gov.vn/bai-viet/canh-giac-voi-chieu-tro-lua-dao-dat-coc-thue-nha-tro-qua-mang-1782485063",
+    "note": "Tóm tắt biên tập, không phải bản sao toàn văn; kiểm tra nguồn ngày 2026-12-02."
+  }
+]

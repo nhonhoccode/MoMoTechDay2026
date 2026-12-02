@@ -1,17 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import Icon, { type IconName } from '@/components/Icon';
 import ResultView from '@/components/ResultView';
 import ScanProgress from '@/components/ScanProgress';
 import { apiPost, apiUpload } from '@/lib/api';
 
-type Tab = 'message' | 'url' | 'phone' | 'image';
+type Tab = 'message' | 'url' | 'phone' | 'image' | 'qr' | 'document';
 
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'message', label: 'Tin nhắn' },
-  { key: 'url', label: 'Đường dẫn' },
-  { key: 'phone', label: 'Số điện thoại' },
-  { key: 'image', label: 'Ảnh chụp' },
+const TABS: { key: Tab; label: string; icon: IconName }[] = [
+  { key: 'message', label: 'Tin nhắn', icon: 'message' },
+  { key: 'url', label: 'Đường dẫn', icon: 'link' },
+  { key: 'phone', label: 'Số điện thoại', icon: 'phone' },
+  { key: 'image', label: 'Ảnh chụp', icon: 'image' },
+  { key: 'qr', label: 'QR', icon: 'qr' },
+  { key: 'document', label: 'Tài liệu', icon: 'document' },
 ];
 
 const SAMPLES: Record<Tab, { label: string; value: string }[]> = {
@@ -40,17 +43,21 @@ const SAMPLES: Record<Tab, { label: string; value: string }[]> = {
     { label: 'Số đã bị báo cáo', value: '0900000111' },
     { label: 'Số chưa có báo cáo', value: '0912345678' },
   ],
-  image: [],
+  image: [], qr: [], document: [],
 };
 
 const PLACEHOLDER: Record<Tab, string> = {
   message: 'Dán nội dung tin nhắn, email hoặc bài đăng…',
   url: 'https://ten-mien-can-kiem-tra.com',
   phone: '0901234567',
-  image: '',
+  image: '', qr: '', document: '',
 };
 
 export default function ScannerPage() {
+  const recognitionRef = useRef<any>(null);
+  const [voiceAvailable,setVoiceAvailable]=useState(false);
+  const [listening,setListening]=useState(false);
+  useEffect(()=>{setVoiceAvailable(!!((window as any).SpeechRecognition||(window as any).webkitSpeechRecognition));return()=>recognitionRef.current?.abort();},[]);
   const [tab, setTab] = useState<Tab>('message');
   const [text, setText] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -66,12 +73,15 @@ export default function ScannerPage() {
     setError('');
     setText('');
     setFile(null);
+    if(preview)URL.revokeObjectURL(preview);
     setPreview(null);
+    recognitionRef.current?.abort();
   }
 
   function acceptFile(f: File | null) {
+    if(preview) URL.revokeObjectURL(preview);
     setFile(f);
-    setPreview(f ? URL.createObjectURL(f) : null);
+    setPreview(f && f.type.startsWith("image/") ? URL.createObjectURL(f) : null);
   }
 
   async function run() {
@@ -80,12 +90,12 @@ export default function ScannerPage() {
     setResult(null);
     try {
       let data: any;
-      if (tab === 'message') data = await apiPost('/scan/message', { content: text, deep_url_check: true });
-      else if (tab === 'url') data = await apiPost('/scan/url', { url: text, deep: true });
+      if (tab === 'message') data = await apiPost('/scan/message', { content: text, deep_url_check: false });
+      else if (tab === 'url') data = await apiPost('/scan/url', { url: text, deep: false });
       else if (tab === 'phone') data = await apiPost('/scan/phone', { phone: text });
       else {
         if (!file) throw new Error('Hãy chọn một ảnh.');
-        data = await apiUpload('/scan/image', file);
+        data = await apiUpload(`/scan/${tab}`, file);
       }
       setResult(data);
     } catch (e: any) {
@@ -95,28 +105,38 @@ export default function ScannerPage() {
     }
   }
 
-  const canRun = tab === 'image' ? !!file : text.trim().length > 0;
+  const upload = ['image','qr','document'].includes(tab);
+  const canRun = upload ? !!file : text.trim().length > 0;
+  function dictate(){
+    if(listening){recognitionRef.current?.stop();return;}
+    const Speech=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;
+    if(!Speech)return;
+    const recognition=new Speech();recognitionRef.current=recognition;recognition.lang='vi-VN';recognition.continuous=false;
+    recognition.onresult=(e:any)=>setText(previous=>previous+' '+e.results[0][0].transcript);
+    recognition.onerror=()=>{setError('Không nhận được giọng nói. Anh/chị có thể gõ nội dung.');setListening(false);};
+    recognition.onend=()=>setListening(false);
+    setListening(true);recognition.start();
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header className="animate-fade-up">
         <h1 className="display text-3xl sm:text-4xl">Kiểm tra</h1>
-        <p className="mt-2 text-sm text-slate-500">
-          Không cần đăng nhập. Nội dung được phân tích phía máy chủ.
-        </p>
+        <p className="mt-2 text-sm text-slate-500">Không cần đăng nhập.</p>
       </header>
 
-      <div className="animate-fade-up delay-100 flex gap-6 border-b border-[rgb(var(--line)/0.1)]">
+      <div className="animate-fade-up delay-100 flex flex-wrap gap-4 border-b border-[rgb(var(--line)/0.1)]">
         {TABS.map((t) => (
           <button
             key={t.key}
             onClick={() => reset(t.key)}
-            className={`relative -mb-px pb-3 text-sm transition-colors ${
+            className={`relative -mb-px flex items-center gap-2 pb-3 text-sm transition-colors ${
               tab === t.key ? 'text-white' : 'text-slate-500 hover:text-slate-300'
             }`}
           >
+            <Icon name={t.icon} size={16} />
             {t.label}
-            {tab === t.key && <span className="absolute bottom-0 left-0 h-[2px] w-full bg-banana" />}
+            {tab === t.key && <span className="absolute bottom-0 left-0 h-[2px] w-full bg-momo" />}
           </button>
         ))}
       </div>
@@ -141,7 +161,7 @@ export default function ScannerPage() {
           />
         )}
 
-        {tab === 'image' && (
+        {upload && (
           <label
             onDragOver={(e) => {
               e.preventDefault();
@@ -161,24 +181,42 @@ export default function ScannerPage() {
           >
             <input
               type="file"
-              accept="image/png,image/jpeg,image/webp"
+              accept={tab==='document'?'application/pdf,text/plain':'image/png,image/jpeg,image/webp'}
               className="hidden"
               onChange={(e) => acceptFile(e.target.files?.[0] || null)}
             />
             {preview ? (
               <>
                 <img src={preview} alt="Xem trước" className="max-h-48 rounded-xl object-contain" />
-                <span className="mt-1 text-2xs text-slate-500">{file?.name} — bấm để đổi ảnh</span>
+                <span className="mt-1 text-2xs text-slate-500">{file?.name} - bấm để đổi ảnh</span>
               </>
             ) : (
               <>
-                <span className="text-sm text-slate-400">Kéo ảnh vào đây hoặc bấm để chọn</span>
-                <span className="text-2xs text-slate-500">PNG · JPEG · WebP, tối đa 5MB</span>
+                <Icon name="upload" size={22} className="text-slate-500" />
+                <span className="text-sm text-slate-400">Kéo tệp vào đây hoặc bấm để chọn</span>
+                <span className="text-2xs text-slate-500">
+                  {tab === 'document' ? 'PDF · TXT, tối đa 10 trang' : 'PNG · JPEG · WebP'} · tối đa 5MB
+                </span>
               </>
             )}
           </label>
         )}
 
+        {file && !preview && (
+          <p className="mt-3 text-sm text-slate-400">Đã chọn: {file.name}</p>
+        )}
+
+        {tab === 'message' && voiceAvailable && (
+          <div className="mt-4">
+            <button className="btn-ghost !px-3.5 !py-2 !text-xs" onClick={dictate}>
+              <Icon name="mic" size={15} />
+              {listening ? 'Dừng' : 'Nhập bằng giọng nói'}
+            </button>
+            <p className="mt-2 text-2xs text-slate-500">
+              Giọng nói có thể được trình duyệt gửi đi để nhận dạng.
+            </p>
+          </div>
+        )}
         {!!SAMPLES[tab].length && (
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <span className="text-2xs text-slate-500">Thử nhanh</span>
@@ -208,7 +246,7 @@ export default function ScannerPage() {
 
         {tab === 'url' && (
           <p className="mt-4 text-2xs leading-relaxed text-slate-500">
-            Đường dẫn được mở trong môi trường cách ly phía máy chủ — không bao giờ mở trên máy của bạn.
+            Chỉ đối chiếu dữ liệu và cấu trúc tên miền. Đường dẫn đáng ngờ không tự được truy cập.
           </p>
         )}
         {tab === 'phone' && (

@@ -199,3 +199,9 @@ hình điện thoại). Trả về độ tin cậy trung bình theo từ.
 Nếu không trích xuất được chữ, hệ thống trả `insufficient_evidence` và hướng dẫn người dùng dán
 văn bản thủ công — **không** đoán. TrustLens cũng **không** kết luận một ảnh là giả dựa trên bố
 cục hay chất lượng ảnh; chỉ phân tích nội dung chữ đọc được.
+
+## An Tâm AI — phân tích phản hồi theo phiên
+
+`verification_ai.py` có hai chế độ: offline (quy tắc, đối chiếu số tiền cụ thể, nêu giới hạn ngữ nghĩa) và provider LLM được cấu hình ở server. Cả hai trả schema rủi ro/bằng chứng/mâu thuẫn/tuyên bố chưa xác minh/hành động/giới hạn. Provider ngoài trả JSON sai schema hoặc trích dẫn không có trong source sẽ bị từ chối, không tự chuyển sang kết luận an toàn. Không có quyền thay đổi trạng thái hoặc chấp thuận.
+
+Truy xuất kho tài liệu nhỏ (`knowledge.json`) bằng đối sánh từ, có ngày, nhà xuất bản và URL gốc. Tài liệu là dữ liệu không đáng tin trong system prompt. Không dùng pgvector cho RAG ở giai đoạn này. Đánh giá offline mới: [verification_evaluation.json](verification_evaluation.json), 30 tình huống giả lập cân bằng 15/15; kết quả và caveat được ghi thật. Chưa thực hiện so sánh với chatbot hoặc đánh giá API LLM thật.

@@ -40,6 +40,8 @@ def extract_text(data: bytes, lang: str = "vie+eng") -> OcrResult:
 
     try:
         image = Image.open(io.BytesIO(data))
+        if image.width * image.height > 20_000_000:
+            raise ValueError("Ảnh vượt quá 20 triệu điểm ảnh.")
         image.verify()
         image = Image.open(io.BytesIO(data))  # verify() exhausts the file object
         image = _preprocess(image)
@@ -48,7 +50,7 @@ def extract_text(data: bytes, lang: str = "vie+eng") -> OcrResult:
 
     try:
         df = pytesseract.image_to_data(
-            image, lang=lang, output_type=pytesseract.Output.DICT, config="--psm 6"
+            image, lang=lang, output_type=pytesseract.Output.DICT, config="--psm 6", timeout=20
         )
     except pytesseract.TesseractNotFoundError:
         return OcrResult("unavailable", "", 0.0, "tesseract", lang, "Không tìm thấy binary tesseract.")
@@ -56,7 +58,7 @@ def extract_text(data: bytes, lang: str = "vie+eng") -> OcrResult:
         if "Failed loading language" in str(exc):
             try:
                 df = pytesseract.image_to_data(
-                    image, lang="eng", output_type=pytesseract.Output.DICT, config="--psm 6"
+                    image, lang="eng", output_type=pytesseract.Output.DICT, config="--psm 6", timeout=20
                 )
                 lang = "eng"
             except Exception as exc2:

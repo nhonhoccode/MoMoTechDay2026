@@ -11,3 +11,8 @@ certbot/
 # Docker / local artifacts
 *.log
 /tmp/
+
+*.tsbuildinfo
+artifacts/
+
+.env.production

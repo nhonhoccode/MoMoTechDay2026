@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api.v1.routers import admin, auth, campaigns, dashboard, health, intelligence, reports, scan
+from app.api.v1.routers import admin, auth, campaigns, dashboard, health, intelligence, reports, scan, verification, memory, learning
 from app.core.config import settings
 from app.core.logging import configure_logging
 from app.db.session import SessionLocal, engine
@@ -94,13 +94,18 @@ app.add_middleware(
     allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-Session-Guest"],
 )
 
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
+    import secrets
+    request.state.browser_token = request.cookies.get("antam_browser") or secrets.token_urlsafe(32)
     response = await call_next(request)
+    if not request.cookies.get("antam_browser"):
+        response.set_cookie("antam_browser", request.state.browser_token, httponly=True, secure=settings.app_env == "production", samesite="lax", max_age=86400*7)
+    response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
@@ -115,7 +120,7 @@ async def value_error_handler(request: Request, exc: ValueError):
     return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
-for r in (health, auth, scan, reports, intelligence, campaigns, dashboard, admin):
+for r in (health, auth, scan, reports, intelligence, campaigns, dashboard, admin, verification, memory, learning):
     app.include_router(r.router, prefix=settings.api_v1_prefix)
 
 

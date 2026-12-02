@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react';
 import { riskStyle } from '@/lib/format';
 
+// Risk ramp only — never the brand pink, so the bar can't read as decoration.
 const BAR: Record<string, string> = {
   low: 'bg-safe-500',
-  moderate: 'bg-banana',
+  moderate: 'bg-caution-500',
   high: 'bg-alert-500',
   critical: 'bg-critical-500',
   insufficient_evidence: 'bg-slate-700',

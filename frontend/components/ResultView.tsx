@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import Icon from './Icon';
 import RiskGauge from './RiskGauge';
 import { SOURCE_STATUS_VI, VERDICT_VI, categoryVi, formatDate } from '@/lib/format';
 
@@ -15,7 +17,7 @@ function Detail({ title, note, children }: { title: string; note?: string; child
     <details className="disclosure border-t border-[rgb(var(--line)/0.1)]">
       <summary>
         <span>{title}</span>
-        <span className="caret text-slate-600">›</span>
+        <Icon name="chevronRight" size={16} className="caret shrink-0 text-slate-600" />
       </summary>
       <div className="pb-6">
         {note && <p className="mb-4 text-xs leading-relaxed text-slate-500">{note}</p>}
@@ -37,6 +39,27 @@ function verdictChip(verdict: string, status: string) {
   return <span className={cls[verdict] || 'chip-neutral'}>{VERDICT_VI[verdict] || verdict}</span>;
 }
 
+/** Read the verdict aloud. Mounted client-side only so SSR and the client agree. */
+function ReadAloud({ text }: { text: string }) {
+  const [available, setAvailable] = useState(false);
+  useEffect(() => setAvailable('speechSynthesis' in window), []);
+  if (!available) return null;
+  return (
+    <button
+      className="btn-ghost !px-3.5 !py-2 !text-xs"
+      onClick={() => {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'vi-VN';
+        window.speechSynthesis.speak(u);
+      }}
+    >
+      <Icon name="speaker" size={15} />
+      Đọc kết quả
+    </button>
+  );
+}
+
 export default function ResultView({ result }: { result: any }) {
   const ex = result.explanation || {};
   const intel: any[] = result.threat_intelligence || [];
@@ -53,6 +76,18 @@ export default function ResultView({ result }: { result: any }) {
         sufficiency={result.evidence_sufficiency_vi}
         statement={result.verdict_statement}
       />
+
+      <ReadAloud text={ex.summary || result.verdict_statement || 'Chưa đủ thông tin'} />
+
+      {result.decoded_qr && (
+        <section className="panel-pad">
+          <h3 className="text-sm font-medium text-white">Nội dung mã QR</h3>
+          <p className="mt-1.5 text-2xs text-slate-500">Đích đến chưa được mở.</p>
+          <p className="mt-3 whitespace-pre-wrap break-all font-mono text-xs text-slate-300">
+            {result.decoded_qr.text}
+          </p>
+        </section>
+      )}
 
       {/* ---- What was found ---- */}
       {!!indicators.length && (
@@ -161,14 +196,14 @@ export default function ResultView({ result }: { result: any }) {
             <dl className="grid gap-x-8 gap-y-3 text-xs sm:grid-cols-2">
               {[
                 ['Trạng thái', result.live_inspection.status],
-                ['HTTP', result.live_inspection.http_status ?? '—'],
-                ['URL cuối', result.live_inspection.final_url ?? '—'],
-                ['Tiêu đề trang', result.live_inspection.title ?? '—'],
-                ['IP phân giải', (result.live_inspection.resolved_ips || []).join(', ') || '—'],
+                ['HTTP', result.live_inspection.http_status ?? '-'],
+                ['URL cuối', result.live_inspection.final_url ?? '-'],
+                ['Tiêu đề trang', result.live_inspection.title ?? '-'],
+                ['IP phân giải', (result.live_inspection.resolved_ips || []).join(', ') || '-'],
                 [
                   'Có ô nhập mật khẩu',
                   result.live_inspection.has_password_field === null
-                    ? '—'
+                    ? '-'
                     : result.live_inspection.has_password_field
                     ? 'Có'
                     : 'Không',
@@ -183,6 +218,14 @@ export default function ResultView({ result }: { result: any }) {
             {result.live_inspection.reason && (
               <p className="mt-4 text-xs text-[rgb(var(--alert-text))]">{result.live_inspection.reason}</p>
             )}
+          </Detail>
+        )}
+
+        {result.document?.text && (
+          <Detail title="Văn bản trích từ tài liệu">
+            <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-ink-850 p-4 font-mono text-xs leading-relaxed text-slate-400">
+              {result.document.text}
+            </pre>
           </Detail>
         )}
 

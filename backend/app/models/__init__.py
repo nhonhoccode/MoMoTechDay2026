@@ -13,3 +13,4 @@ from app.models.analysis import (  # noqa: F401
 )
 from app.models.community import UserReport, AuditLog  # noqa: F401
 from app.models.campaign import ScamCampaign, CampaignEntity  # noqa: F401
+from app.models.verification import VerificationSession, Invitation, VerificationEvent  # noqa: F401

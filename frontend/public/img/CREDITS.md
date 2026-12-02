@@ -1,7 +1,13 @@
-# Ảnh sử dụng trong TrustLens AI
+# Ảnh trong An Tâm AI
+
+> **Hiện không ảnh nào dưới đây được dùng trên giao diện.** Ba tấm stock đã được
+> thay bằng mockup sản phẩm dựng bằng code (`components/HeroMockup.tsx`) — vừa
+> cho người xem thấy ngay sản phẩm làm gì, vừa tự đổi theo light/dark, vừa không
+> ràng buộc giấy phép. Tệp vẫn giữ lại phòng khi cần dùng lại; bộ lọc duotone
+> (`components/DuotoneDefs.tsx` + class `.photo`) cũng còn nguyên.
 
 Tất cả ảnh lấy từ Unsplash theo [Unsplash License](https://unsplash.com/license)
-(miễn phí dùng cho cả mục đích thương mại, không bắt buộc ghi nguồn — nhóm vẫn ghi).
+(miễn phí dùng cho cả mục đích thương mại, không bắt buộc ghi nguồn - nhóm vẫn ghi).
 
 | Tệp | Nội dung | Nguồn |
 |---|---|---|

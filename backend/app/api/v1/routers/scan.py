@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import uuid
+
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from sqlalchemy.orm import Session
 
@@ -16,14 +18,16 @@ router = APIRouter(prefix="/scan", tags=["scan"])
 
 
 def _audit(db: Session, request: Request, user, action: str, entity_id: str) -> None:
-    db.add(AuditLog(
-        actor_id=user.id if user else None,
-        actor_role=user.role if user else "anonymous",
-        action=action,
-        entity_type="scan",
-        entity_id=entity_id,
-        ip_hash=client_fingerprint(request),
-    ))
+    db.add(
+        AuditLog(
+            actor_id=user.id if user else None,
+            actor_role=user.role if user else "anonymous",
+            action=action,
+            entity_type="scan",
+            entity_id=entity_id,
+            ip_hash=client_fingerprint(request),
+        )
+    )
     db.commit()
 
 
@@ -36,7 +40,8 @@ def scan_message(
 ):
     scan_limit(request)
     result = scanner.scan_message(
-        db, payload.content,
+        db,
+        payload.content,
         user_id=user.id if user else None,
         fingerprint=client_fingerprint(request),
         deep_url_check=payload.deep_url_check,
@@ -55,7 +60,8 @@ def scan_url(
     scan_limit(request)
     try:
         result = scanner.scan_url(
-            db, payload.url,
+            db,
+            payload.url,
             user_id=user.id if user else None,
             fingerprint=client_fingerprint(request),
             deep=payload.deep,
@@ -76,7 +82,8 @@ def scan_phone(
     scan_limit(request)
     try:
         result = scanner.scan_phone(
-            db, payload.phone,
+            db,
+            payload.phone,
             user_id=user.id if user else None,
             fingerprint=client_fingerprint(request),
         )
@@ -108,7 +115,8 @@ async def scan_image(
     if not data:
         raise HTTPException(status_code=400, detail="Tệp rỗng.")
     result = scanner.scan_image(
-        db, data,
+        db,
+        data,
         file_name=file.filename or "upload",
         mime_type=file.content_type,
         user_id=user.id if user else None,
@@ -159,10 +167,25 @@ def history(
 
 
 @router.get("/{scan_id}", summary="Chi tiết một lần quét")
-def scan_detail(scan_id: str, db: Session = Depends(get_db)):
+def scan_detail(
+    scan_id: uuid.UUID,
+    request: Request,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user_optional),
+):
     analysis = db.query(AiAnalysis).filter(AiAnalysis.scan_id == scan_id).first()
     scan = db.query(ScanHistory).filter(ScanHistory.id == scan_id).first()
-    if not analysis or not scan:
+    if not analysis or not scan or scan.deleted_at is not None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy kết quả quét.")
+    owns_scan = (
+        scan.user_id == user.id
+        if user
+        else (
+            scan.user_id is None
+            and scan.session_fingerprint == client_fingerprint(request)
+        )
+    )
+    if not owns_scan:
         raise HTTPException(status_code=404, detail="Không tìm thấy kết quả quét.")
     return {
         "scan_id": str(scan.id),
@@ -182,3 +205,69 @@ def scan_detail(scan_id: str, db: Session = Depends(get_db)):
         "explanation": analysis.llm_explanation,
         "campaign_id": str(analysis.campaign_id) if analysis.campaign_id else None,
     }
+
+
+@router.post("/qr", summary="Đọc QR, hiển thị nội dung và phân tích thụ động")
+async def scan_qr(
+    request: Request,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user_optional),
+):
+    from app.services.document import decode_qr
+
+    scan_limit(request)
+    if file.content_type not in settings.allowed_image_types:
+        raise HTTPException(415, "Chỉ hỗ trợ PNG/JPEG/WebP.")
+    data = await file.read(settings.max_upload_bytes + 1)
+    if not data or len(data) > settings.max_upload_bytes:
+        raise HTTPException(413, "Ảnh rỗng hoặc vượt quá 5MB.")
+    text = decode_qr(data)
+    result = scanner.scan_message(
+        db,
+        text,
+        user_id=user.id if user else None,
+        fingerprint=client_fingerprint(request),
+        deep_url_check=False,
+    )
+    result["decoded_qr"] = {
+        "text": text,
+        "destination_opened": False,
+        "note": "Nội dung QR chỉ được giải mã; không tự mở đích.",
+    }
+    _audit(db, request, user, "scan.qr", result["scan_id"])
+    return result
+
+
+@router.post("/document", summary="Đọc văn bản từ PDF/TXT; không mở URL")
+async def scan_document(
+    request: Request,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user_optional),
+):
+    from app.services.document import extract_document
+
+    scan_limit(request)
+    if file.content_type not in ("application/pdf", "text/plain"):
+        raise HTTPException(415, "Chỉ hỗ trợ PDF có lớp chữ hoặc TXT UTF-8.")
+    data = await file.read(settings.max_upload_bytes + 1)
+    if not data or len(data) > settings.max_upload_bytes:
+        raise HTTPException(413, "Tệp rỗng hoặc vượt quá 5MB.")
+    content = extract_document(data, file.content_type)
+    if not content.strip():
+        raise HTTPException(422, "Tài liệu không có chữ để phân tích.")
+    result = scanner.scan_message(
+        db,
+        content,
+        user_id=user.id if user else None,
+        fingerprint=client_fingerprint(request),
+        deep_url_check=False,
+    )
+    result["document"] = {
+        "file_name": file.filename,
+        "text": content,
+        "note": "Chỉ phân tích lớp chữ; không xác minh tính xác thực của tài liệu.",
+    }
+    _audit(db, request, user, "scan.document", result["scan_id"])
+    return result

@@ -8,10 +8,11 @@ import ThemeToggle from './ThemeToggle';
 import { BananaMark } from './Banana';
 
 const LINKS = [
+  { href: '/verification/new', label: 'Xác minh' },
   { href: '/scanner', label: 'Kiểm tra' },
-  { href: '/dashboard', label: 'Thống kê' },
-  { href: '/intelligence', label: 'Dữ liệu' },
-  { href: '/community', label: 'Cộng đồng' },
+  { href: '/history', label: 'Lịch sử' },
+  { href: '/academy', label: 'Học an toàn' },
+
 ];
 
 export default function NavBar() {
@@ -29,7 +30,7 @@ export default function NavBar() {
       <div className="mx-auto flex w-full max-w-6xl items-center gap-6 px-5 py-4 sm:px-8">
         <Link href="/" className="group flex shrink-0 items-center gap-2.5">
           <BananaMark size={28} className="transition-transform duration-300 group-hover:-rotate-12" />
-          <span className="text-[15px] font-semibold tracking-tight text-white">TrustLens</span>
+          <span className="text-[15px] font-semibold tracking-tight text-white">An Tâm AI</span>
         </Link>
 
         <nav className="hidden flex-1 items-center gap-7 md:flex">
@@ -73,7 +74,7 @@ export default function NavBar() {
             Kiểm tra ngay
           </Link>
           <button
-            className="grid h-8 w-8 place-items-center md:hidden"
+            className="grid h-11 w-11 place-items-center md:hidden"
             onClick={() => setOpen(!open)}
             aria-label="Menu"
           >

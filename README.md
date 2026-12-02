@@ -1,3 +1,19 @@
+# An Tâm AI — Xác minh trước, chuyển tiền sau
+
+Tạo phiên có thời hạn, gửi link/QR cho người nhận, nhận phản hồi và xem căn cứ trước khi quyết định. Bao gồm scanner thụ động cho tin nhắn/URL/ảnh/QR/tài liệu, lịch sử riêng, kho kiến thức và Academy.
+
+- [Hướng dẫn triển khai, API mới và đối chiếu PRD](docs/AN_TAM_IMPLEMENTATION.md)
+- [PRD](docs/An_Tam_AI_PRD.md)
+- [Kết quả đánh giá offline 30 tình huống giả lập](docs/verification_evaluation.json)
+
+Chạy: tạo `.env` từ `.env.example`, đổi secrets và mật khẩu DB, đặt `PUBLIC_WEB_URL` theo URL người nhận mở được, rồi `docker compose up -d --build`. Truy cập `http://localhost:8080`.
+
+`LLM_PROVIDER=template` chạy offline, có giới hạn ngữ nghĩa; có adapter LLM cấu hình ở server. Phân tích lỗi giữ phiên ở SUBMITTED. Công cụ không giữ tiền, không tự thanh toán và không xác minh danh tính chỉ từ câu trả lời.
+
+Các tài liệu TrustLens phía dưới mô tả nền tảng scanner ban đầu. Hành vi mới: URL không tự truy cập; lịch sử scan bảo vệ theo chủ sở hữu; dữ liệu riêng không đưa vào campaign công khai.
+
+---
+
 # TrustLens AI — Verify Before You Trust
 
 > Nền tảng AI phát hiện, giải thích và cảnh báo lừa đảo trực tuyến cho người dùng Việt Nam.

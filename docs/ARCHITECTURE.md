@@ -152,3 +152,22 @@ momo/
     ├── components/             # NavBar, RiskGauge, ResultView
     └── lib/                    # api client, format helpers
 ```
+
+## An Tâm AI — phiên xác minh
+
+```mermaid
+flowchart LR
+  Sender[Người gửi đăng nhập] --> Draft[Bản nháp giao dịch và câu hỏi]
+  Draft --> Publish[Phát hành và khóa dữ liệu]
+  Publish --> Invite[Link fragment hoặc QR dùng một lần]
+  Invite --> Recipient[Tài khoản được mời hoặc khách]
+  Recipient --> Responses[Phản hồi được khóa]
+  Responses --> Analysis[Phân tích structured output]
+  Analysis --> Review[Người gửi xem căn cứ]
+  Review --> Decision[Chấp thuận hoặc từ chối]
+  Clock[Đồng hồ PostgreSQL và khóa row] --> Publish
+  Clock --> Responses
+  Clock --> Decision
+```
+
+Ba bảng mới: `verification_sessions`, `verification_invitations`, `verification_events`. Câu hỏi/phản hồi lưu JSON giới hạn số lượng trong bản ghi phiên để khóa nguyên tử cùng trạng thái. Polling thay cho Realtime; không thêm Supabase. AI chạy ngoài khóa, kết quả phải qua kiểm tra lại version/hạn/trạng thái trước khi ghi. Phiên riêng không được đưa vào campaign công khai. Chi tiết: [bàn giao triển khai](AN_TAM_IMPLEMENTATION.md).

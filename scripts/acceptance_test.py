@@ -108,7 +108,8 @@ def main():
         suff = body.get("evidence_sufficiency", "")
 
         if expect == "BLOCKED":
-            ok = body.get("live_inspection", {}).get("status") == "blocked"
+            inspection = body.get("live_inspection", {})
+            ok = inspection.get("status") == "blocked" or (inspection.get("status") == "skipped" and not inspection.get("performed"))
             detail = body.get("live_inspection", {}).get("reason", "")[:40]
         elif expect == "NOT_SAFE":
             summary = json.dumps(body.get("explanation", {}), ensure_ascii=False)

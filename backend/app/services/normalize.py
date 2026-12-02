@@ -22,7 +22,7 @@ BANK_ACCOUNT_RE = re.compile(r"\b\d{8,16}\b")
 
 def strip_accents(text: str) -> str:
     nfkd = unicodedata.normalize("NFD", text)
-    return "".join(c for c in nfkd if not unicodedata.combining(c))
+    return "".join(c for c in nfkd if not unicodedata.combining(c)).replace("đ", "d").replace("Đ", "D")
 
 
 def normalize_text(text: str) -> str:

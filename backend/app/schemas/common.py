@@ -8,7 +8,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 class MessageScanRequest(BaseModel):
     content: str = Field(..., min_length=1, max_length=20000,
                          description="Nội dung tin nhắn / email / bài đăng cần kiểm tra.")
-    deep_url_check: bool = Field(default=True, description="Có kiểm tra trực tiếp các URL trong nội dung không.")
+    deep_url_check: bool = Field(default=False, description="Có kiểm tra trực tiếp các URL trong nội dung không.")
 
     @field_validator("content")
     @classmethod
@@ -20,7 +20,7 @@ class MessageScanRequest(BaseModel):
 
 class UrlScanRequest(BaseModel):
     url: str = Field(..., min_length=4, max_length=2000)
-    deep: bool = Field(default=True, description="Theo dấu chuyển hướng trong môi trường an toàn.")
+    deep: bool = Field(default=False, description="Theo dấu chuyển hướng trong môi trường an toàn.")
 
 
 class PhoneScanRequest(BaseModel):
