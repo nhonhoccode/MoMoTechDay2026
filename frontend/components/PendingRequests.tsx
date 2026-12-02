@@ -18,25 +18,44 @@ type Item = { id: string; kind: string; status: string; role?: string; title: st
 export default function PendingRequests() {
   const pathname = usePathname();
   const [pending, setPending] = useState<Item[]>([]);
+  const [replies, setReplies] = useState<Item[]>([]);
 
   useEffect(() => {
     let live = true;
     async function load() {
       if (!currentUser()) {
-        if (live) setPending([]);
+        if (live) {
+          setPending([]);
+          setReplies([]);
+        }
         return;
       }
       try {
         const r = await apiGet<{ items: Item[] }>('/history?limit=30');
         if (!live) return;
-        // "OPEN" on a session I receive means my answer has not been sent yet.
+        // Two different things need attention, and they are not the same job:
+        //  - as recipient, a session still OPEN is waiting for my answer
+        //  - as sender, SUBMITTED / REVIEW_READY means a reply came back and
+        //    only I can approve or reject it.
+        const items = r.items || [];
         setPending(
-          (r.items || []).filter(
+          items.filter(
             (i) => i.kind === 'session' && i.role === 'recipient' && i.status === 'OPEN',
           ),
         );
+        setReplies(
+          items.filter(
+            (i) =>
+              i.kind === 'session' &&
+              i.role === 'sender' &&
+              (i.status === 'SUBMITTED' || i.status === 'REVIEW_READY'),
+          ),
+        );
       } catch {
-        if (live) setPending([]);
+        if (live) {
+          setPending([]);
+          setReplies([]);
+        }
       }
     }
     load();
@@ -47,23 +66,38 @@ export default function PendingRequests() {
     };
   }, [pathname]);
 
-  if (!pending.length) return null;
+  if (!pending.length && !replies.length) return null;
 
-  const href = pending.length === 1 ? `/verification/${pending[0].id}` : '/history';
-
-  return (
+  const badge = (
+    items: Item[],
+    text: string,
+    title: (n: number, first: Item) => string,
+  ) => (
     <Link
-      href={href}
+      href={items.length === 1 ? `/verification/${items[0].id}` : '/history'}
       className="inline-flex items-center gap-2 rounded-full bg-banana px-3 py-1.5 text-2xs font-medium text-[#1A1814] transition-opacity hover:opacity-85"
-      title={
-        pending.length === 1
-          ? `Yêu cầu xác minh từ phiên "${pending[0].title}" đang chờ anh/chị trả lời`
-          : `${pending.length} yêu cầu đang chờ anh/chị trả lời`
-      }
+      title={title(items.length, items[0])}
     >
       <span className="h-1.5 w-1.5 animate-blink rounded-full bg-[#1A1814]" />
-      Cần trả lời
-      {pending.length > 1 && <span className="tabular-nums">({pending.length})</span>}
+      {text}
+      {items.length > 1 && <span className="tabular-nums">({items.length})</span>}
     </Link>
+  );
+
+  return (
+    <span className="flex items-center gap-2">
+      {!!replies.length &&
+        badge(replies, 'Có phản hồi', (n, first) =>
+          n === 1
+            ? `"${first.title}" đã trả lời — xem để chấp thuận hoặc từ chối`
+            : `${n} phiên đã có phản hồi, chờ anh/chị quyết định`,
+        )}
+      {!!pending.length &&
+        badge(pending, 'Cần trả lời', (n, first) =>
+          n === 1
+            ? `Yêu cầu xác minh từ phiên "${first.title}" đang chờ anh/chị trả lời`
+            : `${n} yêu cầu đang chờ anh/chị trả lời`,
+        )}
+    </span>
   );
 }

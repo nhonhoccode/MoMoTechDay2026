@@ -8,8 +8,6 @@ import { BananaMark } from "./Banana";
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  if (/^\/verification\/[^/]+$/.test(path) && path !== "/verification/new")
-    return <main>{children}</main>;
   if (path === "/verification/new" || path === "/join")
     return (
       <div className="min-h-dvh bg-ink-950">

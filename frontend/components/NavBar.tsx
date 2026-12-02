@@ -10,7 +10,6 @@ import { BananaMark } from './Banana';
 
 const LINKS = [
   { href: '/transfer', label: 'Chuyển tiền' },
-  { href: '/verification/new', label: 'Xác minh' },
   { href: '/scanner', label: 'Kiểm tra' },
   { href: '/history', label: 'Lịch sử' },
   { href: '/academy', label: 'Học an toàn' },
