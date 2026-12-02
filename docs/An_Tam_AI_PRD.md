@@ -7,33 +7,17 @@
 
 **Thông điệp:** Xác minh trước, chuyển tiền sau.
 
-## Luồng xác minh hiện hành — hỏi–đáp hai bên và người gửi quyết định
+## Luồng hiện hành — trả lời, gửi phản hồi, người gửi quyết định
 
-Cập nhật theo yêu cầu tiếp theo của chủ dự án ngày 02/12/2026:
+Điều chỉnh mới nhất theo chủ dự án ngày 02/12/2026:
 
-1. Người gửi nhập người nhận, số tiền, mục đích và thời hạn. Một lần xác nhận tạo/mở phiên, nhận ngay link/QR để mời bên kia.
-2. Câu hỏi có thẻ riêng, phân biệt “Cần tôi trả lời” và “Tôi đã hỏi”. Hai bên đều đặt được tối đa 5 câu; chỉ bên được hỏi trả lời. Có thể yêu cầu làm rõ và bổ sung câu trả lời ngay trong phiên realtime.
-3. Người đặt câu hỏi tự đánh dấu câu trả lời khớp hoặc cần làm rõ. Bổ sung câu trả lời sẽ xóa đánh giá khớp cũ. Các dấu khớp không xác minh danh tính thực tế.
-4. Mỗi bên đối chiếu người nhận, số tiền và mục đích bằng lựa chọn riêng, không thể xác nhận thay bên kia. Màn hình chỉ rõ việc tiếp theo của từng người.
-5. **AI là tùy chọn. Người gửi quyết định cuối cùng có chuyển khoản hay không**, không cần chờ AI và không bị AI tự quyết định. Nếu vẫn còn mục chưa đối chiếu, người gửi được xem các mục đó và xác nhận đã biết trước khi chọn chuyển.
-6. Kết quả ghi “Người gửi chọn chuyển khoản” hoặc “Người gửi chọn không chuyển”. Ứng dụng chỉ lưu ý định; người gửi thực hiện giao dịch riêng tại ngân hàng/ví. Cập nhật đến khi hộp quyết định đang mở sẽ yêu cầu người gửi xem lại.
+1. Người gửi nhập thông tin khoản tiền và câu hỏi, tạo phiên/lấy link mời trong một lần gửi.
+2. Người nhận vào phiên, nhập câu trả lời và bấm **Gửi phản hồi**. Câu trả lời hiện ngay tại phía người gửi qua WebSocket/WSS.
+3. Người gửi đọc phản hồi, thấy ổn thì chọn **Tôi sẽ chuyển khoản**; có thể chọn **Tôi không chuyển khoản**. Một hộp xác nhận ghi nhận lựa chọn với version hiện tại.
+4. Không bắt buộc hỏi ngược, đánh dấu khớp, xác nhận riêng từng bên, checklist thiếu mục hoặc phân tích AI. Hỏi thêm/hỏi lại/bổ sung và chat tự do là tùy chọn.
+5. Quyết định cuối luôn thuộc người gửi, kể cả còn câu chưa trả lời. Ứng dụng chỉ lưu lựa chọn; người gửi thực hiện chuyển tiền riêng tại ngân hàng/ví. Phiên kết thúc chuyển sang chỉ đọc.
 
-Đặc tả triển khai ưu tiên hiện tại: `BILATERAL_VERIFICATION.md`. Các mô tả duyệt bắt buộc sau AI hoặc gửi một bộ phản hồi trong bản gốc phía dưới đã được điều chỉnh theo luồng này.
-
----
-
-## Cập nhật luồng tương tác — 02/12/2026
-
-Theo yêu cầu mới của chủ dự án, mỗi phiên là **một phòng chat realtime giữa người gửi và người nhận**, dùng WebSocket khi chạy HTTP local và WSS khi chạy HTTPS. Đây là luồng đang được triển khai:
-
-1. Người gửi tạo bản nháp giao dịch; có thể chọn 0–5 tin nhắn/câu hỏi mở đầu.
-2. Phát hành phòng, khóa thông tin giao dịch, bắt đầu thời hạn và chia sẻ link/QR.
-3. Người nhận vào phòng bằng tài khoản được liên kết hoặc credential khách. Hai bên nhắn qua lại trong cùng phòng; có trạng thái kết nối, hiện diện và đang nhập.
-4. Tin nhắn lưu tại server theo thứ tự, có mã chống lặp; tải lại/reconnect phục hồi lịch sử. Không cần gửi một bộ câu trả lời cố định để được trò chuyện.
-5. Người gửi yêu cầu AI phân tích nội dung cuộc trò chuyện hiện tại. Có tin nhắn mới thì kết quả trước đó hết hiệu lực và cần phân tích lại trước khi chấp thuận.
-6. Người gửi chấp thuận/từ chối/hủy trước hạn. Hết hạn hoặc kết thúc thì phòng chuyển sang chỉ đọc.
-
-Quyền quyết định, thời hạn server và nguyên tắc danh tính giữ như PRD. Các đặc tả bước gửi bộ phản hồi một lần và lựa chọn hai chiều trong bản gốc bên dưới được thay bằng phòng chat hai chiều mặc định. API phản hồi cũ được giữ cho dữ liệu/khách cũ; giao diện mới dùng WebSocket. Tài liệu triển khai hiện hành: `REALTIME_CHAT.md`.
+Đặc tả triển khai ưu tiên hiện tại: [BILATERAL_VERIFICATION.md](BILATERAL_VERIFICATION.md). Nội dung bản PRD gốc bên dưới là bối cảnh ban đầu; các yêu cầu bắt buộc qua AI hoặc quy trình xác nhận nhiều bước được thay bằng luồng trên.
 
 ---
 

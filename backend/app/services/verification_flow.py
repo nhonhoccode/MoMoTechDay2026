@@ -35,111 +35,75 @@ def questions(db, sid):
 
 
 def summary(s, items):
+    """Progress describes replies, never permission to make a transfer decision."""
     confirmations = s.participant_confirmations or {}
-    issues = []
-    roles = {}
-    labels = {"sender": "Người gửi", "recipient": "Người nhận"}
-    next_actions = {}
-    for role in labels:
+    sender_questions = [q for q in items if q["asker_role"] == "sender"]
+    sender_replies = [q for q in sender_questions if q["answer"]]
+    issues = [
+        {
+            "code": "question_" + q["id"],
+            "label": f"Câu hỏi “{q['question'][:80]}” chưa được trả lời.",
+        }
+        for q in sender_questions
+        if not q["answer"]
+    ]
+    roles, next_actions = {}, {}
+    for role in ("sender", "recipient"):
         own = [q for q in items if q["asker_role"] == role]
         incoming = [q for q in items if q["asker_role"] != role]
-        unanswered = [
-            q
-            for q in incoming
-            if not q["answer"] or q["review_status"] == "needs_clarification"
-        ]
-        review = [q for q in own if q["review_status"] == "awaiting_review"]
-        confirmed = bool(confirmations.get(role, {}).get("confirmed"))
+        unanswered = [q for q in incoming if not q["answer"]]
         roles[role] = {
             "asked": len(own),
             "to_answer": len(unanswered),
-            "to_review": len(review),
+            "answers_received": sum(bool(q["answer"]) for q in own),
+            # Retained for older clients; these are no longer required steps.
+            "to_review": 0,
             "accepted": sum(q["review_status"] == "accepted" for q in own),
-            "confirmed_transaction": confirmed,
+            "confirmed_transaction": bool(confirmations.get(role, {}).get("confirmed")),
         }
-        if not own:
-            issues.append(
-                {
-                    "code": role + "_no_question",
-                    "label": labels[role] + " chưa đặt câu hỏi cho bên kia.",
-                }
-            )
-        if not confirmed:
-            issues.append(
-                {
-                    "code": role + "_unconfirmed",
-                    "label": labels[role] + " chưa đối chiếu số tiền và mục đích.",
-                }
-            )
         if unanswered:
             next_actions[role] = {
                 "kind": "answer",
                 "question_id": unanswered[0]["id"],
-                "title": "Trả lời câu hỏi dành cho bạn",
-                "detail": "Bên kia đang chờ bạn trả lời hoặc làm rõ thông tin.",
+                "title": "Trả lời câu hỏi của bên kia",
+                "detail": "Nhập câu trả lời rồi bấm Gửi phản hồi. Bên kia sẽ nhận được ngay.",
             }
-        elif not own:
+        elif role == "sender" and sender_replies:
+            next_actions[role] = {
+                "kind": "decide",
+                "title": "Đã nhận được phản hồi",
+                "detail": "Đọc câu trả lời bên dưới. Nếu thấy ổn, bạn chọn chuyển khoản; quyết định là của bạn.",
+            }
+        elif role == "sender" and not own:
             next_actions[role] = {
                 "kind": "ask",
-                "title": "Đặt một câu hỏi cho bên kia",
-                "detail": "Hỏi về mục đích, thỏa thuận hoặc cách liên hệ độc lập.",
-            }
-        elif review:
-            next_actions[role] = {
-                "kind": "review",
-                "question_id": review[0]["id"],
-                "title": "Xem câu trả lời mới",
-                "detail": "Đánh dấu khớp thông tin hoặc yêu cầu làm rõ.",
-            }
-        elif not confirmed:
-            next_actions[role] = {
-                "kind": "confirm",
-                "title": "Đối chiếu thông tin chuyển khoản",
-                "detail": "Kiểm tra người nhận, số tiền và mục đích hiển thị trong phiên.",
+                "title": "Gửi câu hỏi cho người nhận",
+                "detail": "Hỏi điều bạn muốn biết trước khi quyết định chuyển khoản.",
             }
         else:
+            waiting_for_question = role == "recipient" and not incoming
             next_actions[role] = {
                 "kind": "wait",
-                "title": "Chờ bên kia hoàn tất",
-                "detail": "Bạn có thể tiếp tục trao đổi trong phòng.",
+                "title": "Chờ câu hỏi từ người gửi"
+                if waiting_for_question
+                else "Chờ phản hồi"
+                if role == "sender"
+                else "Đã gửi phản hồi",
+                "detail": "Câu trả lời sẽ hiện ngay tại đây."
+                if role == "sender"
+                else "Khi người gửi đặt câu hỏi, bạn có thể trả lời ngay tại đây."
+                if waiting_for_question
+                else "Người gửi sẽ đọc và tự quyết định chuyển hay không. Bạn có thể bổ sung nếu cần.",
             }
-    for q in items:
-        if q["review_status"] != "accepted":
-            state = (
-                "chưa được trả lời"
-                if not q["answer"]
-                else "cần làm rõ"
-                if q["review_status"] == "needs_clarification"
-                else "chưa được người hỏi xem xét"
-            )
-            issues.append(
-                {
-                    "code": "question_" + q["id"],
-                    "label": f"Câu hỏi “{q['question'][:80]}” {state}.",
-                }
-            )
-    ready = not issues
-    if ready:
-        next_actions["sender"] = {
-            "kind": "decide",
-            "title": "Xem lại và quyết định chuyển khoản",
-            "detail": "Hai bên đã hoàn tất các mục đối chiếu. Quyết định cuối cùng vẫn là của bạn.",
-        }
-        next_actions["recipient"] = {
-            "kind": "wait",
-            "title": "Chờ người gửi quyết định",
-            "detail": "Hai bên đã hoàn tất các mục đối chiếu. Người gửi sẽ chọn chuyển hay không.",
-        }
-    elif next_actions["sender"]["kind"] == "wait":
-        next_actions["sender"]["detail"] = (
-            "Bạn vẫn có thể quyết định sau khi tự xác minh qua kênh khác."
-        )
     return {
         "roles": roles,
-        "ready": ready,
+        "ready": bool(sender_questions)
+        and len(sender_replies) == len(sender_questions),
         "issues": issues,
         "next_actions": next_actions,
         "total_questions": len(items),
+        "answered_questions": sum(bool(q["answer"]) for q in items),
+        "sender_answers_received": len(sender_replies),
         "accepted_questions": sum(q["review_status"] == "accepted" for q in items),
     }
 

@@ -4,7 +4,7 @@
 
 ## Xác minh hai bên — luồng mới nhất
 
-Hiện đã có thẻ câu hỏi liên kết với câu trả lời, đánh giá của người hỏi và đối chiếu giao dịch riêng của hai bên. Tạo/mở phiên chỉ cần một lần gửi; người gửi chọn chuyển/không chuyển bằng hộp xác nhận, không phụ thuộc AI. Xem [BILATERAL_VERIFICATION.md](BILATERAL_VERIFICATION.md).
+Hiện dùng một danh sách câu hỏi–phản hồi. Người nhận trả lời rồi gửi lại; người gửi đọc và chọn chuyển hoặc không chuyển. Đã bỏ đánh dấu khớp, xác nhận hai phía và yêu cầu phải hỏi lại. Tạo/mở phiên chỉ cần một lần gửi; người gửi chọn chuyển/không chuyển bằng hộp xác nhận, không phụ thuộc AI. Xem [BILATERAL_VERIFICATION.md](BILATERAL_VERIFICATION.md).
 
 ## Phòng chat realtime — cập nhật theo yêu cầu
 
@@ -15,7 +15,7 @@ Luồng chính là hỏi–đáp có thẻ liên kết trong phiên WebSocket/WS
 | PRD | Triển khai |
 | --- | --- |
 | SV-01–08 | Tạo/phát hành một bước, khóa giao dịch, link/QR, tài khoản nhận hoặc khách, hỏi–đáp liên kết, phân tích tùy chọn, quyết định của người gửi, hủy, hạn server, timeline |
-| SV-09 | Mỗi bên đặt tối đa 5 câu hỏi, chỉ trả lời câu của bên kia; người hỏi đánh giá/làm rõ; hai xác nhận giao dịch riêng. Không yêu cầu AI để người gửi quyết định |
+| SV-09 | Chỉ bên được hỏi trả lời; hỏi thêm/hỏi lại/bổ sung là tùy chọn, tối đa 5 câu mỗi bên. Không yêu cầu review, hai xác nhận hay AI để người gửi quyết định |
 | AI-01–04 | Tái dùng scanner/risk engine; phân tích phiên theo schema có mâu thuẫn, trích dẫn, tuyên bố chưa xác minh, 1–3 hành động và giới hạn |
 | AI-05 | Truy xuất từ kho tài liệu nhỏ, gồm hướng dẫn nội bộ và tóm tắt cảnh báo công khai có nhà xuất bản/ngày/URL; gửi tài liệu tìm được vào gói phân tích |
 | SC-01–03 | Tin nhắn, URL thụ động, ảnh OCR, QR không mở đích, PDF có lớp chữ/TXT, nhập giọng nói và đọc kết quả tùy trình duyệt |
@@ -44,7 +44,7 @@ Các module bị loại trong PRD vẫn ngoài phạm vi. Academy cá nhân hóa
 - `POST /api/v1/sessions/{id}/qr`: SVG QR cho link còn hiệu lực; token chỉ trong body.
 - `POST /api/v1/invitations/redeem`: đổi token một lần. Khách nhận credential riêng; trình duyệt giữ sessionStorage, gửi header `X-Session-Guest`.
 - `GET /api/v1/sessions/{id}`: dữ liệu theo quyền; server_now cho đồng hồ. UI nhận cập nhật qua `WS /api/v1/sessions/{id}/ws`, không polling.
-- `POST /api/v1/sessions/{id}/questions`, `/questions/{qid}/answer`, `/questions/{qid}/review`, `/confirm-transaction`: câu hỏi, trả lời, đánh giá và đối chiếu riêng. Snapshot mới được đẩy qua socket sau commit.
+- `POST /api/v1/sessions/{id}/questions`, `/questions/{qid}/answer`, `/questions/{qid}/review`, `/confirm-transaction`: câu hỏi, trả lời; hai endpoint cuối chỉ giữ tương thích client cũ, UI không gọi. Snapshot mới được đẩy qua socket sau commit.
 - `POST /api/v1/sessions/{id}/analyze`, `/decision`, `/cancel`. `/responses` còn để tương thích client cũ, không dùng trong UI hiện hành.
 - `GET /api/v1/history`; `DELETE /api/v1/history/{session|scan}/{id}`.
 - `GET /api/v1/sessions/{id}/related`: chỉ người gửi và chỉ các phiên đã đồng ý lưu.
@@ -62,7 +62,7 @@ Xóa nội dung phiên chỉ do người gửi thực hiện; phiên đang mở 
 ## Kiểm chứng
 
 - Unit/API phiên: `cd backend && pytest tests/test_verification.py`.
-- Tích hợp PostgreSQL: migration trên DB **riêng**, đặt `DATABASE_URL` và `ANTAM_TEST_DATABASE_URL` cùng trỏ vào DB đó, `REDIS_URL` trỏ Redis thử nghiệm rồi chạy `pytest`. Bộ test này tạo dữ liệu, không dùng DB production. Bộ đầy đủ hiện có 76 test, gồm `test_bilateral_verification.py` và `test_bilateral_realtime.py`.
+- Tích hợp PostgreSQL: migration trên DB **riêng**, đặt `DATABASE_URL` và `ANTAM_TEST_DATABASE_URL` cùng trỏ vào DB đó, `REDIS_URL` trỏ Redis thử nghiệm rồi chạy `pytest`. Bộ test này tạo dữ liệu, không dùng DB production. Bộ đầy đủ hiện có 77 test, gồm `test_bilateral_verification.py` và `test_bilateral_realtime.py`.
 - `pytest` chạy toàn bộ unit/API; test PostgreSQL tự skip nếu chưa chỉ định DB riêng.
 - Frontend: `npm run build`, TypeScript không bỏ qua lỗi build.
 - Đánh giá AI offline: `python scripts/evaluate_verification.py`, dữ liệu và kết quả thật trong `docs/verification_evaluation.json`. Tập 30 tình huống giả lập nhỏ, không phải benchmark thực tế. Lưu ý false positive khi lời khuyên chứa từ khóa rủi ro.
@@ -73,7 +73,7 @@ HTTPS public/domain, cấu hình provider và kiểm tra điều khoản/quota, 
 
 ## Kiểm tra trình duyệt và file dự thi
 
-`scripts/browser_qa.cjs` dùng Playwright Core và Chrome có sẵn. Có thể cài công cụ vào thư mục riêng, không đưa trình duyệt vào source. Đặt `PLAYWRIGHT_MODULE` tới package Playwright Core, `CHROME_EXECUTABLE` nếu Chrome khác đường dẫn mặc định và `QA_WEB_URL` khớp `PUBLIC_WEB_URL`; chạy `node scripts/browser_qa.cjs`. Script dùng tài khoản demo và hai browser context độc lập, có một context mobile 390×844; lưu ảnh và `browser-qa.json` vào `artifacts/`.
+`scripts/browser_qa.cjs` dùng Playwright Core và Chrome có sẵn. Có thể cài công cụ vào thư mục riêng, không đưa trình duyệt vào source. Đặt `PLAYWRIGHT_MODULE` tới package Playwright Core, `CHROME_EXECUTABLE` nếu Chrome khác đường dẫn mặc định và `QA_WEB_URL` khớp `PUBLIC_WEB_URL`; chạy `node scripts/browser_qa.cjs`. Script tự tạo tài khoản QA riêng và dùng hai browser context độc lập, có một context mobile 390×844; lưu ảnh và `browser-qa.json` vào `artifacts/simple-verification/`. Tài khoản QA riêng giúp không trộn các phiên thử nghiệm vào lịch sử của tài khoản demo dùng chung.
 
 Sau đó chạy `python scripts/package_handoff.py` (cần reportlab, Pillow, imageio-ffmpeg). Tạo hướng dẫn một trang A4, slide tám trang, walkthrough MP4 112 giây dựng từ màn hình QA thật có chú thích, và source ZIP bỏ `.env`/Git/dependencies/cache. Video không có thuyết minh và chưa phải video ghi thao tác liên tục; review/cá nhân hóa trước khi nộp. Các công cụ đóng gói này không phải dependency để chạy ứng dụng.
 

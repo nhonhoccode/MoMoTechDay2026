@@ -1,12 +1,12 @@
 # Phòng xác minh realtime
 
-Luồng hiện hành có thẻ câu hỏi, trả lời, đánh giá và đối chiếu riêng của từng bên; xem [BILATERAL_VERIFICATION.md](BILATERAL_VERIFICATION.md). Người gửi tự quyết định chuyển hay không, không bắt buộc dùng AI.
+Luồng hiện hành là người nhận trả lời và gửi phản hồi, người gửi đọc rồi tự quyết định; không có bước đánh dấu khớp hay xác nhận hai bên; xem [BILATERAL_VERIFICATION.md](BILATERAL_VERIFICATION.md). Người gửi tự quyết định chuyển hay không, không bắt buộc dùng AI.
 
 Triển khai realtime theo điều chỉnh của chủ dự án ngày 02/12/2026. Mỗi phiên là phòng chat hai chiều có thông tin giao dịch và thời hạn, kèm công cụ AI và quyền quyết định của người gửi.
 
 ## Luồng sử dụng
 
-Tạo phòng → duyệt bản nháp → mở phòng và chia sẻ link/QR → người nhận vào phòng → nhắn qua lại → phân tích cuộc trò chuyện → người gửi quyết định. Câu hỏi mở đầu là tùy chọn (0–5), được gửi như thẻ câu hỏi của người gửi khi phòng mở. Cả hai phía có thể nhắn tiếp trong thời hạn. Kết thúc/hủy/hết hạn khóa gửi tin.
+Tạo phiên/lấy link mời trong một lần gửi → người nhận vào phiên, trả lời và gửi phản hồi → người gửi đọc, thấy ổn thì chọn chuyển hoặc chọn không chuyển. Chat và AI là tùy chọn. Câu hỏi mở đầu là tùy chọn (0–5), được gửi như thẻ câu hỏi của người gửi khi phòng mở. Cả hai phía có thể nhắn tiếp trong thời hạn. Kết thúc/hủy/hết hạn khóa gửi tin.
 
 Thông tin giao dịch đã phát hành không thay đổi. Tài khoản hoặc quyền vào phòng không chứng minh danh tính thực tế. Không tự thực hiện thanh toán.
 
@@ -51,7 +51,7 @@ Tin cũ tải qua `GET /api/v1/sessions/{id}/messages?before_sequence=...&limit=
 
 Notify chỉ phát sau transaction commit. Local queues phục vụ kết nối trong cùng worker; Redis Pub/Sub truyền invalidation/typing/presence giữa các worker. Redis channel không chứa nội dung tin hoặc credential. Nếu Redis lỗi, cùng worker vẫn có cập nhật local; kết nối cần reconnect sau khi Redis phục hồi để bảo đảm nhận cập nhật giữa các worker. Nội dung thật được đọc lại từ PostgreSQL theo quyền. Redis không phải nơi lưu lịch sử.
 
-AI nhận một phần cuối transcript có giới hạn độ dài, các nguồn `chat:<sequence>:<role>` và thông tin giao dịch đã khóa. Bộ offline vẫn chỉ dùng rule/đối chiếu số tiền; LLM ngoài có schema và kiểm tra trích dẫn. Tin mới tăng version, xóa kết quả cũ, đưa phiên về đang trò chuyện. AI đang chạy mà có tin mới/hủy/hết hạn thì kết quả đến muộn không được ghi. Quyết định của người gửi không phụ thuộc vào phân tích AI. Thao tác quyết định dùng version hiện tại; khi chọn chuyển mà còn mục chưa hoàn tất phải xác nhận đã biết các mục đó.
+AI nhận một phần cuối transcript có giới hạn độ dài, các nguồn `chat:<sequence>:<role>` và thông tin giao dịch đã khóa. Bộ offline vẫn chỉ dùng rule/đối chiếu số tiền; LLM ngoài có schema và kiểm tra trích dẫn. Tin mới tăng version, xóa kết quả cũ, đưa phiên về đang trò chuyện. AI đang chạy mà có tin mới/hủy/hết hạn thì kết quả đến muộn không được ghi. Quyết định của người gửi không phụ thuộc vào phân tích AI. Thao tác quyết định dùng version hiện tại và một lần xác nhận lựa chọn của người gửi; không cần checklist hoặc xác nhận của người nhận.
 
 Xóa nội dung phiên cũng xóa các tin nhắn trong DB và thu hồi lời mời. Nhật ký tối thiểu được giữ, không chứa nội dung chat.
 
@@ -62,6 +62,8 @@ Nginx `/api/` chuyển tiếp `Upgrade`, `Connection` và Host có port, dùng H
 Sau cập nhật source: `docker compose exec backend alembic upgrade head`; kiểm tra và reload Nginx. Nếu đổi biến môi trường frontend, recreate service. Bản demo hiện dùng http://localhost:8080; không thay đổi VPS/domain trong đợt chỉnh sửa này.
 
 ## Kiểm chứng
+
+Luồng hỏi–đáp hiện tại đã qua 77 test backend và browser QA 15 mục qua WSS/TLS local, không gọi AI, không polling. Ảnh/báo cáo ở `artifacts/simple-verification/`. Xem [chi tiết](BILATERAL_VERIFICATION.md). Các kết quả dưới đây ghi lại đợt triển khai transport trước đó.
 
 - 58 test PASS (49 test cũ và 9 test chat mới), gồm hai chiều, typing, reconnect history, deduplication, outsider/origin, expiry/cancel, vô hiệu hóa AI cũ, tin mới khi AI đang chạy, thứ tự đồng thời, phân trang và Redis publish từ nguồn ngoài local queue.
 - Đã chạy migration từ DB rỗng đến 0004 và nâng cấp DB đã có.

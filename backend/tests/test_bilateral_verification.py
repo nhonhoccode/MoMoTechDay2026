@@ -107,30 +107,47 @@ def test_both_sides_verify_and_sender_can_choose_without_ai(env):
     assert result["decided_by"] == str(env[2][0].id)
 
 
-def test_sender_can_override_incomplete_checks_after_explicit_acknowledgement(env):
+def test_reply_is_enough_to_choose_without_reviews_or_two_confirmations(env):
     sid, g = joined(env)
+    q = read(env, sid, g)["verification_questions"][0]
+    answer(env, sid, q, g)
     state = read(env, sid, env[3][0])
-    body = {
-        "decision": "APPROVED",
-        "human_confirmed": True,
-        "expected_version": state["version"],
-    }
-    assert (
-        env[0]
-        .post(f"/api/v1/sessions/{sid}/decision", headers=env[3][0], json=body)
-        .status_code
-        == 409
+    assert state["verification_progress"]["ready"]
+    assert state["verification_progress"]["sender_answers_received"] == 1
+    assert not state["participant_confirmations"]
+    assert not any(
+        q["asker_role"] == "recipient" for q in state["verification_questions"]
     )
+    assert state["verification_questions"][0]["review_status"] == "awaiting_review"
+    assert state["verification_progress"]["next_actions"]["sender"]["kind"] == "decide"
     r = env[0].post(
         f"/api/v1/sessions/{sid}/decision",
         headers=env[3][0],
-        json={**body, "acknowledge_incomplete": True},
+        json={
+            "decision": "APPROVED",
+            "human_confirmed": True,
+            "expected_version": state["version"],
+        },
     )
     assert r.status_code == 200, r.text
-    assert (
-        r.json()["decision_context"]["acknowledged_incomplete"]
-        and r.json()["decision_context"]["unresolved_issues"]
+    assert r.json()["decision_context"]["response_count_at_decision"] == 1
+    assert not r.json()["decision_context"]["acknowledged_incomplete"]
+
+
+def test_sender_controls_choice_even_with_unanswered_questions(env):
+    sid, g = joined(env)
+    state = read(env, sid, env[3][0])
+    body = {"decision": "APPROVED", "expected_version": state["version"]}
+    r = env[0].post(f"/api/v1/sessions/{sid}/decision", headers=env[3][0], json=body)
+    assert r.status_code == 409  # Still needs a deliberate choice by the sender.
+    r = env[0].post(
+        f"/api/v1/sessions/{sid}/decision",
+        headers=env[3][0],
+        json={**body, "human_confirmed": True},
     )
+    assert r.status_code == 200, r.text
+    assert r.json()["decision_context"]["unresolved_issues"]
+    assert not r.json()["decision_context"]["acknowledged_incomplete"]
 
 
 def test_sender_may_decline_at_any_time_without_ai(env):
@@ -192,14 +209,18 @@ def test_cannot_answer_own_question_or_review_the_other_persons_question(env):
     )
 
 
-def test_clarification_and_new_answer_reset_review(env):
+def test_legacy_review_is_preserved_but_does_not_gate_sender(env):
     sid, g = joined(env)
     sq = read(env, sid, g)["verification_questions"][0]
     sq = answer(env, sid, sq, g)
     state = review(
         env, sid, sq, env[3][0], "needs_clarification", "Bạn làm rõ mục đích giúp tôi."
     )
-    assert state["verification_progress"]["roles"]["recipient"]["to_answer"] == 1
+    assert (
+        state["verification_questions"][0]["review_note"]
+        == "Bạn làm rõ mục đích giúp tôi."
+    )
+    assert state["verification_progress"]["next_actions"]["sender"]["kind"] == "decide"
     sq = answer(env, sid, sq, g, "Mua cuốn sách đã thống nhất hôm qua.")
     assert (
         sq["answer_revision"] == 2

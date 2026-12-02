@@ -6,7 +6,7 @@ const path = require("path");
 let runningBrowser;
 (async () => {
   const base = process.env.QA_WEB_URL || "http://localhost:8080";
-  const out = path.join(__dirname, "..", "artifacts", "verification-flow");
+  const out = path.join(__dirname, "..", "artifacts", "simple-verification");
   fs.mkdirSync(out, { recursive: true });
   const browser = (runningBrowser = await chromium.launch({
     executablePath: process.env.CHROME_EXECUTABLE || "/usr/bin/google-chrome",
@@ -88,7 +88,7 @@ let runningBrowser;
     await page.getByLabel("Link mời người nhận", { exact: true }).waitFor();
     return page.url().split("/").pop();
   }
-  async function decide(value, incomplete = false) {
+  async function openChoice(value) {
     await page
       .getByRole("button", {
         name:
@@ -98,24 +98,13 @@ let runningBrowser;
       .click();
     const dialog = page.getByRole("dialog");
     await dialog.waitFor();
-    if (value === "yes" && incomplete) {
-      if (
-        !(await dialog
-          .getByRole("button", {
-            name: "Ghi nhận: tôi sẽ chuyển khoản",
-            exact: true,
-          })
-          .isDisabled())
-      )
-        throw Error("incomplete decision not acknowledged");
-      await dialog
-        .getByRole("checkbox", { name: /Tôi đã xem các mục chưa hoàn tất/ })
-        .check();
-    }
-    await dialog
-      .getByRole("checkbox", { name: /Tôi hiểu đây là quyết định của tôi/ })
-      .check();
-    await dialog
+    if (await dialog.getByRole("checkbox").count())
+      throw Error("extra confirmation checklist");
+    return dialog;
+  }
+  async function finishChoice(value) {
+    await page
+      .getByRole("dialog")
       .getByRole("button", {
         name:
           value === "yes"
@@ -134,117 +123,83 @@ let runningBrowser;
       })
       .waitFor();
   }
+  async function joinCurrent() {
+    const invitation = await page
+      .getByLabel("Link mời người nhận", { exact: true })
+      .inputValue();
+    const url = new URL(invitation),
+      origin = new URL(base);
+    url.protocol = origin.protocol;
+    url.host = origin.host;
+    await mobile.goto(url.href);
+    await mobile
+      .getByRole("button", { name: "Vào phiên xác minh", exact: true })
+      .click();
+    await mobile.waitForURL(/\/verification\/[0-9a-f-]+$/);
+    await mobile.getByText("Đã kết nối", { exact: true }).waitFor();
+  }
+  // Keep QA sessions out of the shared demo user's history.
+  const email = "qa-flow-" + Date.now() + "@example.com";
+  const password = "Example#2026";
+  const registered = await page.request.post(base + "/api/v1/auth/register", {
+    data: { email, password, display_name: "Kiểm thử phiên demo" },
+  });
+  if (registered.status() !== 201)
+    throw Error("QA account registration failed: " + (await registered.text()));
   await page.goto(base + "/login");
-  await page.locator("input").nth(0).fill("demo@trustlens.demo");
-  await page.locator("input[type=password]").fill("TrustLens#2026");
+  await page.locator("input").nth(0).fill(email);
+  await page.locator("input[type=password]").fill(password);
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
   await page.waitForURL("**/history");
-  const sid = await create("Minh — phiên xác minh demo");
+  const sid = await create("Minh — phiên hỏi đáp demo");
   await shot(page, "01-invitation");
-  const invitation = await page
-    .getByLabel("Link mời người nhận", { exact: true })
-    .inputValue();
-  const url = new URL(invitation);
-  const origin = new URL(base);
-  url.protocol = origin.protocol;
-  url.host = origin.host;
-  await mobile.goto(url.href);
-  await mobile
-    .getByRole("button", { name: "Vào phiên xác minh", exact: true })
-    .click();
-  await mobile.waitForURL(/\/verification\/[0-9a-f-]+$/);
-  await mobile.getByText("Đã kết nối", { exact: true }).waitFor();
+  await joinCurrent();
   const sq = "Bạn có thể xác nhận mục đích nhận khoản tiền này không?";
   const answerOne = "Mua sách đã thống nhất, 500.000 đồng và nhận trực tiếp.";
+  const answerTwo =
+    "Mua sách đã thống nhất, 500.000 đồng, nhận trực tiếp chiều nay.";
   await card(mobile, sq)
     .getByRole("textbox", { name: "Câu trả lời của bạn", exact: true })
     .fill(answerOne);
-  await mobile.getByRole("tab", { name: /Tôi đã hỏi/ }).click();
-  await mobile.getByRole("tab", { name: /Cần tôi trả lời/ }).click();
   await mobile.getByRole("button", { name: /^Trao đổi thêm/ }).click();
-  await mobile.getByRole("button", { name: /^Câu hỏi xác minh/ }).click();
+  await mobile.getByRole("button", { name: /^Câu hỏi & phản hồi/ }).click();
   if (
     (await card(mobile, sq)
       .getByRole("textbox", { name: "Câu trả lời của bạn", exact: true })
       .inputValue()) !== answerOne
   )
     throw Error("draft lost on tab change");
+  await shot(mobile, "02-answer");
   await card(mobile, sq)
-    .getByRole("button", { name: "Gửi câu trả lời", exact: true })
+    .getByRole("button", { name: "Gửi phản hồi", exact: true })
     .click();
   await card(page, sq).getByText(answerOne, { exact: true }).waitFor();
-  await shot(mobile, "02-answer");
-  await card(page, sq)
-    .getByRole("button", { name: "Khớp thông tin tôi biết", exact: true })
-    .click();
-  await card(mobile, sq)
-    .getByText("Người hỏi đã đánh dấu khớp", { exact: true })
-    .waitFor();
-  const rq = "Bạn chuyển khoản theo thỏa thuận nào giữa chúng ta?";
   await mobile
-    .getByRole("textbox", { name: "Đặt câu hỏi cho người gửi", exact: true })
-    .fill(rq);
-  await mobile
-    .getByRole("button", { name: "Gửi câu hỏi", exact: true })
-    .click();
-  await page.getByRole("tab", { name: /Cần tôi trả lời/ }).click();
-  await card(page, rq)
-    .getByRole("textbox", { name: "Câu trả lời của bạn", exact: true })
-    .fill("Thanh toán sách đã xem, nhận trực tiếp.");
-  await card(page, rq)
-    .getByRole("button", { name: "Gửi câu trả lời", exact: true })
-    .click();
-  await card(mobile, rq)
-    .getByText("Thanh toán sách đã xem, nhận trực tiếp.", { exact: true })
+    .getByRole("heading", { name: "Đã gửi phản hồi", exact: true })
     .waitFor();
-  await card(mobile, rq)
-    .getByRole("button", { name: "Cần làm rõ", exact: true })
-    .click();
-  await card(mobile, rq)
-    .getByLabel("Bạn muốn bên kia làm rõ điều gì?", { exact: true })
-    .fill("Bạn xác nhận lại thời điểm giao sách giúp tôi.");
-  await card(mobile, rq)
-    .getByRole("button", { name: "Gửi yêu cầu làm rõ", exact: true })
-    .click();
-  await card(page, rq)
-    .getByText("Bạn xác nhận lại thời điểm giao sách giúp tôi.", {
-      exact: false,
-    })
-    .waitFor();
-  await card(page, rq)
-    .getByRole("textbox", { name: "Câu trả lời của bạn", exact: true })
-    .fill("Thanh toán sách đã xem, nhận trực tiếp chiều nay.");
-  await card(page, rq)
-    .getByRole("button", { name: "Gửi câu trả lời bổ sung", exact: true })
-    .click();
-  await card(mobile, rq)
-    .getByText("Thanh toán sách đã xem, nhận trực tiếp chiều nay.", {
-      exact: true,
-    })
-    .waitFor();
-  await card(mobile, rq)
-    .getByRole("button", { name: "Khớp thông tin tôi biết", exact: true })
-    .click();
   await page
-    .getByRole("button", { name: "Thông tin đúng với tôi", exact: true })
-    .click();
-  await mobile
-    .getByRole("button", { name: "Thông tin đúng với tôi", exact: true })
-    .click();
-  await page
-    .getByText("Đã hoàn tất các mục đối chiếu", { exact: true })
+    .getByRole("heading", { name: "Đã nhận được phản hồi", exact: true })
     .waitFor();
-  await mobile
-    .getByRole("heading", { name: "Chờ người gửi quyết định", exact: true })
-    .waitFor();
+  for (const p of [page, mobile]) {
+    if (
+      await p
+        .getByRole("button", {
+          name: /Khớp thông tin|Thông tin đúng với tôi|Cần làm rõ/,
+        })
+        .count()
+    )
+      throw Error("old verification steps still required");
+    if (await p.getByRole("tablist").count())
+      throw Error("unnecessary question tabs");
+  }
   if (
     await mobile
       .getByRole("button", { name: "Tôi sẽ chuyển khoản", exact: true })
       .count()
   )
     throw Error("recipient can decide");
-  await shot(page, "03-verified");
-  await shot(mobile, "04-mobile-verified");
+  await shot(page, "03-response-received");
+  await shot(mobile, "04-mobile-replied");
   await page.getByRole("button", { name: /^Trao đổi thêm/ }).click();
   await mobile.getByRole("button", { name: /^Trao đổi thêm/ }).click();
   await mobile.evaluate(() => (window.__qaDropNext = true));
@@ -263,26 +218,38 @@ let runningBrowser;
     1
   )
     throw Error("duplicate after reconnect");
-  await page
-    .getByRole("button", { name: "Tôi sẽ chuyển khoản", exact: true })
-    .click();
-  const dialog = page.getByRole("dialog");
-  await dialog.waitFor();
-  if (await dialog.getByText("Còn mục chưa hoàn tất", { exact: true }).count())
-    throw Error("completed checks lost");
+  await page.getByRole("button", { name: /^Câu hỏi & phản hồi/ }).click();
+  await mobile.getByRole("button", { name: /^Câu hỏi & phản hồi/ }).click();
+  let dialog = await openChoice("yes");
   await shot(page, "05-sender-decision");
-  await dialog
-    .getByRole("checkbox", { name: /Tôi hiểu đây là quyết định của tôi/ })
-    .check();
-  await dialog
-    .getByRole("button", { name: "Ghi nhận: tôi sẽ chuyển khoản", exact: true })
+  // A new reply must not be hidden behind an already-open decision.
+  await card(mobile, sq)
+    .getByRole("button", { name: "Bổ sung phản hồi", exact: true })
     .click();
-  await page
-    .getByRole("heading", {
-      name: "Người gửi đã chọn chuyển khoản",
+  await card(mobile, sq)
+    .getByRole("textbox", { name: "Câu trả lời của bạn", exact: true })
+    .fill(answerTwo);
+  await card(mobile, sq)
+    .getByRole("button", { name: "Gửi phản hồi", exact: true })
+    .click();
+  await dialog
+    .getByText("Phiên vừa có phản hồi mới. Đóng hộp này để đọc rồi chọn lại.", {
       exact: true,
     })
     .waitFor();
+  if (
+    !(await dialog
+      .getByRole("button", {
+        name: "Ghi nhận: tôi sẽ chuyển khoản",
+        exact: true,
+      })
+      .isDisabled())
+  )
+    throw Error("stale decision enabled");
+  await dialog.getByRole("button", { name: "Quay lại", exact: true }).click();
+  await card(page, sq).getByText(answerTwo, { exact: true }).waitFor();
+  await openChoice("yes");
+  await finishChoice("yes");
   await mobile
     .getByRole("heading", {
       name: "Người gửi đã chọn chuyển khoản",
@@ -297,21 +264,68 @@ let runningBrowser;
       exact: true,
     })
     .waitFor();
-  await card(mobile, sq).getByText(answerOne, { exact: true }).waitFor();
+  await card(mobile, sq).getByText(answerTwo, { exact: true }).waitFor();
+  if (
+    await mobile
+      .getByRole("button", { name: "Gửi phản hồi", exact: true })
+      .count()
+  )
+    throw Error("closed session writable");
   const overflow = await mobile.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
   );
   if (overflow) throw Error("mobile horizontal overflow");
-  await create("Demo dừng chuyển khoản sớm");
-  await decide("no");
-  await create("Demo quyết định sau khi tự xác minh");
-  await decide("yes", true);
-  await page
-    .getByText(
-      "Người gửi đã xem và chấp nhận rằng vẫn còn mục chưa đối chiếu xong.",
-      { exact: true },
-    )
+  // The exact same one-reply flow also permits a negative decision.
+  await create("Demo đọc phản hồi và không chuyển");
+  await joinCurrent();
+  await card(mobile, sq)
+    .getByRole("textbox", { name: "Câu trả lời của bạn", exact: true })
+    .fill("Tôi chưa nhận được thỏa thuận về khoản tiền này.");
+  await card(mobile, sq)
+    .getByRole("button", { name: "Gửi phản hồi", exact: true })
+    .click();
+  await card(page, sq)
+    .getByText("Tôi chưa nhận được thỏa thuận về khoản tiền này.", {
+      exact: true,
+    })
     .waitFor();
+  await openChoice("no");
+  await finishChoice("no");
+  await mobile
+    .getByRole("heading", {
+      name: "Người gửi đã chọn không chuyển khoản",
+      exact: true,
+    })
+    .waitFor();
+  // Asking back stays optional, with replies in the same list.
+  await create("Demo hỏi lại tùy chọn");
+  await joinCurrent();
+  await mobile
+    .getByRole("button", { name: "Hỏi lại người gửi (tùy chọn)", exact: true })
+    .click();
+  const rq = "Bạn chuyển khoản theo thỏa thuận nào giữa chúng ta?";
+  await mobile
+    .getByRole("textbox", { name: "Đặt câu hỏi cho người gửi", exact: true })
+    .fill(rq);
+  await mobile
+    .getByRole("button", { name: "Gửi câu hỏi", exact: true })
+    .click();
+  await card(page, rq)
+    .getByRole("textbox", { name: "Câu trả lời của bạn", exact: true })
+    .fill("Thanh toán sách đã xem, nhận trực tiếp chiều nay.");
+  await card(page, rq)
+    .getByRole("button", { name: "Gửi phản hồi", exact: true })
+    .click();
+  await card(mobile, rq)
+    .getByText("Thanh toán sách đã xem, nhận trực tiếp chiều nay.", {
+      exact: true,
+    })
+    .waitFor();
+  await openChoice("no");
+  await finishChoice("no");
+  await create("Demo quyền quyết định của người gửi");
+  await openChoice("yes");
+  await finishChoice("yes");
   const outsider = await browser.newContext({ ignoreHTTPSErrors: true });
   const other = await outsider.newPage();
   await other.goto(base + `/verification/${sid}`);
@@ -340,19 +354,18 @@ let runningBrowser;
         page_errors: errors,
         checks: [
           "one-submit creation and invitation",
-          "linked question from sender",
-          "answer draft survives tab changes",
-          "recipient answers live",
-          "recipient asks sender",
-          "clarification and revised answer",
-          "question author reviews answer",
-          "independent transaction confirmations",
+          "single question-and-reply list",
+          "answer draft survives tab change",
+          "recipient sends reply live",
+          "no review or bilateral confirmation steps",
+          "optional question back and sender reply",
+          "revised reply invalidates open decision",
           "reconnect without duplicate",
-          "persisted verification on reload",
-          "sender chooses transfer without AI",
-          "recipient sees decision read-only",
-          "early decline",
-          "explicit incomplete-check override",
+          "persisted reply on reload",
+          "sender chooses transfer after one reply without AI",
+          "sender chooses no after a reply",
+          "recipient sees final decision read-only",
+          "sender retains final choice with pending questions",
           "outsider denied",
           "mobile no overflow",
         ],
@@ -361,7 +374,7 @@ let runningBrowser;
       2,
     ),
   );
-  console.log("Guided verification QA passed: " + expected);
+  console.log("Simple reply flow QA passed: " + expected);
   await browser.close();
 })().catch(async (e) => {
   console.error(e);

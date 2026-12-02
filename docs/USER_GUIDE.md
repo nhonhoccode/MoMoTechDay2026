@@ -1,15 +1,14 @@
-# Xác minh chuyển khoản cùng người nhận
+# Hỏi–đáp trước khi chuyển khoản
 
-1. Đăng nhập, vào **Xác minh**. Nhập tên người nhận, số tiền, mục đích và thời hạn; bấm **Tạo phiên & lấy link mời**. Có sẵn một câu hỏi mở đầu có thể sửa/bỏ.
-2. Gửi riêng link cho người nhận. Người nhận mở link, bấm **Vào phiên xác minh**; không cần cài app, có thể tham gia như khách.
-3. Trong **Cần tôi trả lời**, trả lời từng câu. Trong **Tôi đã hỏi**, xem phản hồi và tự chọn **Khớp thông tin tôi biết** hoặc **Cần làm rõ**. Cả hai bên đều đặt được câu hỏi; mọi thay đổi hiện ngay trong phiên.
-4. Dùng **Thông tin đúng với tôi** sau khi tự đối chiếu người nhận, số tiền và mục đích. Không ai xác nhận thay bên kia được. Ô “Việc tiếp theo” hướng dẫn người đang thao tác.
-5. Người gửi chọn **Tôi sẽ chuyển khoản** hoặc **Tôi không chuyển khoản**, xem lại và xác nhận. AI là tùy chọn; các mục đã khớp không buộc người gửi phải chuyển. Nếu vẫn chọn chuyển khi còn mục chưa rõ, người gửi cần xác nhận đã biết các mục đó.
-6. Phiên ghi nhận lựa chọn và chuyển sang chỉ đọc. Tiền được chuyển riêng tại ứng dụng ngân hàng/ví do người gửi sử dụng.
+1. Người gửi đăng nhập, nhập thông tin khoản tiền và câu hỏi, bấm **Tạo phiên & lấy link mời**. Gửi link riêng cho người nhận.
+2. Người nhận mở link, bấm **Vào phiên xác minh**, trả lời rồi bấm **Gửi phản hồi**.
+3. Người gửi thấy câu trả lời ngay trong phiên. Nếu thấy ổn thì chọn **Tôi sẽ chuyển khoản**; nếu không thì chọn **Tôi không chuyển khoản**. Xem lại số tiền/người nhận và bấm ghi nhận lựa chọn.
 
-**Thử local:** http://localhost:8080/login — `demo@trustlens.demo` / `TrustLens#2026`. Dùng cửa sổ thường cho người gửi, cửa sổ ẩn danh cho người nhận. **Trao đổi thêm** là chat tự do; câu hỏi xác minh nên dùng thẻ để theo dõi câu trả lời. Sau reload, dữ liệu đã lưu vẫn còn.
+Có thể **Hỏi thêm**, **Bổ sung phản hồi** hoặc dùng **Trao đổi thêm** nếu cần. Không phải đánh dấu khớp, xác nhận hai phía hay chạy AI. Người nhận không bắt buộc hỏi lại. Cập nhật mới khi đang xác nhận quyết định sẽ yêu cầu người gửi đóng hộp và đọc lại.
 
-Dấu khớp là đánh giá của người hỏi, không phải xác minh danh tính độc lập. Không gửi OTP, mật khẩu hoặc bí mật. Link khách chỉ cấp quyền vào phiên. Domain public đang chờ chủ dự án cấu hình.
+**Thử local:** http://localhost:8080/login — `demo@trustlens.demo` / `TrustLens#2026`. Dùng cửa sổ thường cho người gửi và mở link mời trong cửa sổ ẩn danh để thử vai người nhận. Phiên đã đóng chỉ đọc; dùng **Tạo phiên mới** để thử luồng mới.
+
+Ứng dụng ghi nhận quyết định; người gửi chuyển tiền riêng tại ngân hàng/ví. Không gửi OTP hoặc mật khẩu. AI là tùy chọn. Domain public vẫn chờ cấu hình.
 
 ---
 
