@@ -2,7 +2,7 @@
 .DEFAULT_GOAL := help
 COMPOSE := docker compose
 
-.PHONY: help up down restart build logs ps test acceptance seed purge-demo migrate revision psql shell health sources model clean
+.PHONY: help up down restart build logs ps test acceptance seed purge-demo migrate revision psql shell health sources model clean deploy-production
 
 help: ## Hiện danh sách lệnh
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -62,3 +62,21 @@ sources: ## Trạng thái nguồn threat intelligence
 
 model: ## Chỉ số mô hình
 	@curl -s localhost:8080/api/v1/system/model | python3 -m json.tool
+
+deploy-production: ## Pull nhánh prod/v1 và deploy stack production trên VPS
+	@set -eu; \
+	if [ -n "$$(git status --porcelain)" ]; then \
+		echo 'Refusing to deploy with local source changes.' >&2; \
+		exit 1; \
+	fi; \
+	git fetch origin +refs/heads/prod/v1:refs/remotes/origin/prod/v1; \
+	if [ "$$(git branch --show-current)" != 'prod/v1' ]; then \
+		if git show-ref --verify --quiet refs/heads/prod/v1; then \
+			git switch prod/v1; \
+		else \
+			git switch --no-track -c prod/v1 refs/remotes/origin/prod/v1; \
+			git branch --set-upstream-to=origin/prod/v1 prod/v1; \
+		fi; \
+	fi; \
+	git merge --ff-only origin/prod/v1; \
+	bash scripts/deploy-production.sh
