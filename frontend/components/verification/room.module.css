@@ -1,372 +1,288 @@
+/*
+ * Verification room — styled from the same tokens as the rest of the site.
+ *
+ * It used to be a full-bleed white chat app with its own header, which made the
+ * transfer flow jump between three different designs. Now it sits inside the
+ * normal shell: cream page, one rounded card, the site's type scale and radii.
+ */
+
 .room {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
-  max-width: 780px;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 34rem;
   margin: 0 auto;
+  border: 1px solid rgb(var(--line) / 0.1);
+  border-radius: 1rem;
   background: rgb(var(--ink-900));
-  color: rgb(var(--s-200));
+  color: rgb(var(--s-300));
   overflow: hidden;
 }
+
+/* ---------------- header ---------------- */
 .header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: 10px;
   flex-shrink: 0;
+  padding: 12px 14px;
   border-bottom: 1px solid rgb(var(--line) / 0.08);
 }
-.back {
+.back,
+.more {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
-  color: rgb(var(--s-400));
-  border-radius: 50%;
+  border-radius: 9999px;
+  color: rgb(var(--s-500));
+  transition: color 0.2s ease, background-color 0.2s ease;
 }
+.back:hover,
+.more:hover {
+  color: rgb(var(--c-contrast));
+  background: rgb(var(--line) / 0.06);
+}
+.more { font-size: 18px; line-height: 1; }
 .avatar {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
-  border-radius: 50%;
-  background: rgb(var(--momo-soft));
-  color: rgb(var(--momo-text));
+  border-radius: 9999px;
+  background: rgb(var(--banana) / 0.22);
+  color: rgb(var(--banana-text));
+  font-size: 13px;
   font-weight: 600;
 }
-.heading {
-  min-width: 0;
-  flex: 1;
-}
+.heading { min-width: 0; flex: 1; }
 .heading h1 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 600;
+  color: rgb(var(--c-contrast));
 }
 .heading p {
-  font-size: 14px;
+  font-size: 11px;
   line-height: 1.4;
   color: rgb(var(--s-500));
 }
-.more {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  font-size: 24px;
-  line-height: 1;
-  color: rgb(var(--s-400));
-}
-.back:hover,
-.more:hover {
-  background: rgb(var(--ink-850));
-}
+
+/* transfer summary strip under the header */
 .transfer {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 8px;
   width: 100%;
-  padding: 12px 20px;
-  border-bottom: 1px solid rgb(var(--line) / 0.08);
-  font-size: 14px;
+  flex-shrink: 0;
+  padding: 10px 14px;
   text-align: left;
-  flex-shrink: 0;
-}
-.transfer strong {
-  white-space: nowrap;
-  font-size: 16px;
-  color: rgb(var(--c-contrast));
-}
-.transfer span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font-size: 11px;
   color: rgb(var(--s-500));
+  border-bottom: 1px solid rgb(var(--line) / 0.08);
 }
-.transfer svg {
-  margin-left: auto;
-  flex-shrink: 0;
-  color: rgb(var(--s-500));
-}
-.invite {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 12px 16px 0;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: rgb(var(--ink-850));
-  font-size: 14px;
-  flex-shrink: 0;
-}
-.invite p {
-  flex: 1;
-  min-width: 0;
-}
-.invite button {
-  color: rgb(var(--momo-text));
+.transfer > span:first-child {
+  font-size: 13px;
   font-weight: 600;
-  min-height: 44px;
+  color: rgb(var(--c-contrast));
   white-space: nowrap;
 }
+.transfer > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------------- thread ---------------- */
 .thread {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 24px 18px 16px;
+  padding: 16px 14px;
 }
-.empty {
-  margin: 24px auto;
-  max-width: 280px;
-  text-align: center;
-  font-size: 14px;
-  color: rgb(var(--s-500));
-}
-.row {
+.threadIdle {
   display: flex;
-  justify-content: flex-start;
-  margin-bottom: 14px;
+  flex-direction: column;
+  justify-content: center;
 }
-.mine {
-  justify-content: flex-end;
-}
+.row { display: flex; margin-bottom: 10px; }
+.mine { justify-content: flex-end; }
 .bubble {
-  position: relative;
-  min-width: 56px;
-  max-width: 86%;
-  padding: 12px 16px;
-  border: 1px solid rgb(var(--line) / 0.1);
-  border-radius: 18px 18px 18px 4px;
-  background: rgb(var(--ink-950));
-  overflow-wrap: anywhere;
+  max-width: 88%;
+  padding: 10px 14px;
+  border-radius: 1rem;
+  border-top-left-radius: 0.25rem;
+  background: rgb(var(--line) / 0.06);
+  color: rgb(var(--s-300));
+  font-size: 13px;
+  line-height: 1.6;
 }
 .mine .bubble {
-  border-color: transparent;
-  border-radius: 18px 18px 4px 18px;
-  background: rgb(var(--momo-soft));
+  border-top-left-radius: 1rem;
+  border-bottom-right-radius: 0.25rem;
+  background: rgb(var(--banana) / 0.22);
+  color: rgb(var(--c-contrast));
 }
-.bubble p {
-  white-space: pre-wrap;
-  line-height: 1.6;
-  font-size: 16px;
-}
+.bubble > div:first-child { font-size: 11px; color: rgb(var(--s-500)); }
 .quote {
-  border-left: 2px solid rgb(var(--momo) / 0.4);
-  padding-left: 9px;
-  margin-bottom: 7px;
-  font-size: 13px;
-  line-height: 1.5;
+  margin-bottom: 4px;
+  padding-left: 8px;
+  border-left: 2px solid rgb(var(--banana-deep) / 0.6);
+  font-size: 11px;
   color: rgb(var(--s-500));
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
-.meta {
-  margin-top: 5px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
+.replyTo {
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  border-radius: 0.5rem;
+  background: rgb(var(--line) / 0.06);
+  font-size: 11px;
   color: rgb(var(--s-500));
-  font-size: 12px;
 }
-.reply {
-  min-height: 30px;
-  text-decoration: underline;
-  font-size: 13px;
-}
+.meta { margin-top: 4px; font-size: 10px; color: rgb(var(--s-600)); }
 .system {
   margin: 14px auto;
   text-align: center;
-  color: rgb(var(--s-500));
-  font-size: 13px;
-}
-.dock {
-  flex-shrink: 0;
-  border-top: 1px solid rgb(var(--line) / 0.08);
-  background: rgb(var(--ink-900));
-  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
-}
-.replyTo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border-left: 2px solid rgb(var(--momo));
-  margin: 0 4px 10px;
-  padding-left: 10px;
-  font-size: 13px;
+  font-size: 12px;
   color: rgb(var(--s-500));
 }
-.replyTo span {
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.replyTo button {
-  min-width: 36px;
-  min-height: 36px;
-  font-size: 20px;
-}
-.composer {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-}
-.composer textarea {
-  flex: 1;
-  min-width: 0;
-  min-height: 46px;
-  max-height: 120px;
-  resize: none;
-  padding: 11px 14px;
-  border: 1px solid rgb(var(--line) / 0.14);
-  border-radius: 22px;
-  outline: none;
-  color: rgb(var(--c-contrast));
-  background: rgb(var(--ink-950));
-  font-size: 16px;
-  line-height: 1.5;
-}
-.composer textarea:focus {
-  border-color: rgb(var(--momo));
-}
-.composer button {
-  min-height: 46px;
-  padding: 0 18px;
-  border-radius: 24px;
-  font-weight: 600;
-  background: rgb(var(--momo));
-  color: rgb(var(--on-accent));
-}
-.composer button:disabled {
-  opacity: 0.4;
-}
-.actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 12px;
-}
-.actions button {
-  flex: 1;
-  min-height: 46px;
-  border-radius: 24px;
-  font-size: 15px;
-  font-weight: 600;
-}
-.primary {
-  background: rgb(var(--momo));
-  color: rgb(var(--on-accent));
-}
-.secondary {
-  border: 1px solid rgb(var(--line) / 0.14);
-  color: rgb(var(--s-300));
-}
-.actions button:disabled {
-  opacity: 0.4;
-}
+.empty { margin: 24px auto; text-align: center; font-size: 12px; color: rgb(var(--s-500)); }
 .ended {
-  padding: 16px;
-  border-top: 1px solid rgb(var(--line) / 0.08);
-  text-align: center;
-  font-size: 14px;
-  flex-shrink: 0;
-}
-.ended h2 {
-  font-size: 16px;
-  font-weight: 600;
-}
-.ended p {
-  margin-top: 4px;
+  margin: 10px 14px;
+  padding: 10px 14px;
+  border-radius: 0.75rem;
+  background: rgb(var(--line) / 0.05);
+  font-size: 12px;
   color: rgb(var(--s-500));
-}
-.ended a {
-  display: inline-block;
-  margin-top: 8px;
-  color: rgb(var(--momo-text));
-  text-decoration: underline;
+  text-align: center;
 }
 .error {
-  padding: 8px 16px;
-  font-size: 14px;
+  margin: 8px 14px;
+  padding: 10px 14px;
+  border-radius: 0.75rem;
+  background: rgb(var(--critical) / 0.1);
   color: rgb(var(--critical-text));
+  font-size: 12px;
 }
-.dialog {
-  margin: auto;
-  padding: 22px;
-  border: 1px solid rgb(var(--line) / 0.1);
-  border-radius: 22px;
-  width: calc(100% - 32px);
-  max-width: 420px;
-  max-height: 85dvh;
-  overflow-y: auto;
-  background: rgb(var(--ink-900));
-  color: rgb(var(--s-200));
-}
-.dialog::backdrop {
-  background: rgb(20 5 15/0.35);
-}
-.dialog h2 {
-  font-size: 20px;
-  font-weight: 600;
-  color: rgb(var(--c-contrast));
-}
-.dialogHeader {
+
+/* ---------------- invite strip ---------------- */
+.invite {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 10px;
+  flex-shrink: 0;
+  margin: 10px 14px;
+  padding: 10px 14px;
+  border-radius: 0.75rem;
+  background: rgb(var(--banana) / 0.14);
+  font-size: 12px;
+  color: rgb(var(--s-400));
 }
-.dialogHeader button {
-  min-width: 44px;
-  min-height: 44px;
+.invite p { flex: 1; }
+.invite button {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgb(var(--banana-text));
+}
+.invite button:hover { text-decoration: underline; }
+
+/* ---------------- composer / actions ---------------- */
+.dock {
+  flex-shrink: 0;
+  padding: 12px 14px;
+  border-top: 1px solid rgb(var(--line) / 0.08);
+}
+.composer { display: flex; align-items: flex-end; gap: 8px; }
+.reply {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border-radius: 0.5rem;
+  background: rgb(var(--line) / 0.06);
+  font-size: 11px;
   color: rgb(var(--s-500));
-  font-size: 24px;
+}
+.actions { display: flex; gap: 10px; }
+.primary,
+.secondary {
+  flex: 1;
+  padding: 11px 16px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  transition: opacity 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.primary {
+  background: rgb(var(--c-contrast));
+  color: rgb(var(--on-accent));
+}
+.primary:hover:not(:disabled) { opacity: 0.86; }
+.secondary {
+  border: 1px solid rgb(var(--line) / 0.16);
+  color: rgb(var(--s-300));
+}
+.secondary:hover:not(:disabled) {
+  border-color: rgb(var(--line) / 0.32);
+  color: rgb(var(--c-contrast));
+}
+.primary:disabled,
+.secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ---------------- menu / dialog ---------------- */
+/* Native <dialog>: stays hidden until the element is open. Forcing display
+   here is what made both dialogs render over the thread at once. */
+.dialog {
+  display: none;
+}
+.dialog[open] {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(var(--ink-950) / 0.8);
+  backdrop-filter: blur(4px);
+}
+.dialog > div {
+  width: 100%;
+  max-width: 22rem;
+  padding: 20px;
+  border: 1px solid rgb(var(--line) / 0.1);
+  border-radius: 1rem;
+  background: rgb(var(--ink-900));
+}
+.dialogHeader {
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: rgb(var(--c-contrast));
 }
 .menuItem {
   display: block;
-  text-align: left;
   width: 100%;
-  padding: 13px 4px;
-  min-height: 48px;
-  border-bottom: 1px solid rgb(var(--line) / 0.06);
-  font-size: 16px;
+  padding: 10px 12px;
+  border-radius: 0.5rem;
+  text-align: left;
+  font-size: 13px;
+  color: rgb(var(--s-300));
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
-.menuItem:last-child {
-  border: 0;
-}
-.menuItem:disabled {
-  opacity: 0.4;
-}
-.info {
-  display: grid;
-  gap: 16px;
-}
-.info dt {
-  font-size: 14px;
-  color: rgb(var(--s-500));
-}
-.info dd {
-  overflow-wrap: anywhere;
+.menuItem:hover {
+  background: rgb(var(--line) / 0.06);
   color: rgb(var(--c-contrast));
 }
-@media (min-width: 640px) {
-  .room {
-    border-left: 1px solid rgb(var(--line) / 0.08);
-    border-right: 1px solid rgb(var(--line) / 0.08);
-  }
-  .thread {
-    padding: 28px;
-  }
-  .bubble {
-    max-width: 78%;
-  }
-}
+.info { font-size: 12px; color: rgb(var(--s-500)); line-height: 1.6; }
+.info dt { margin-top: 10px; font-size: 11px; color: rgb(var(--s-600)); }
+.info dd { color: rgb(var(--s-300)); }
