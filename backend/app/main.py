@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api.v1.routers import admin, auth, campaigns, dashboard, health, intelligence, reports, scan, verification, memory, learning, room
+from app.api.v1.routers import admin, assistant, auth, campaigns, dashboard, health, intelligence, reports, scan, verification, memory, learning, room
 from app.core.config import settings
 from app.core.logging import configure_logging
 from app.db.session import SessionLocal, engine
@@ -109,7 +109,7 @@ async def security_headers(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
-    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(self), camera=()"
     if settings.app_env == "production":
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
@@ -120,7 +120,7 @@ async def value_error_handler(request: Request, exc: ValueError):
     return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
-for r in (health, auth, scan, reports, intelligence, campaigns, dashboard, admin, verification, memory, learning, room):
+for r in (health, auth, scan, reports, intelligence, campaigns, dashboard, admin, verification, memory, learning, room, assistant):
     app.include_router(r.router, prefix=settings.api_v1_prefix)
 
 

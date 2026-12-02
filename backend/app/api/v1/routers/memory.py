@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select, or_
+from sqlalchemy import literal, select, or_, union_all
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.core.security import get_current_user
@@ -29,59 +29,64 @@ def history(
 ):
     limit = max(1, min(limit, 100))
     offset = max(0, offset)
-    sessions = db.scalars(
-        select(VerificationSession)
-        .where(
+    combined = union_all(
+        select(
+            VerificationSession.id.label("id"),
+            literal("session").label("kind"),
+            VerificationSession.created_at.label("created_at"),
+        ).where(
             VerificationSession.deleted_at.is_(None),
             or_(
                 VerificationSession.sender_id == user.id,
                 VerificationSession.recipient_id == user.id,
             ),
-        )
-        .order_by(VerificationSession.created_at.desc())
+        ),
+        select(
+            ScanHistory.id.label("id"),
+            literal("scan").label("kind"),
+            ScanHistory.created_at.label("created_at"),
+        ).where(ScanHistory.user_id == user.id, ScanHistory.deleted_at.is_(None)),
+    ).subquery()
+    page = db.execute(
+        select(combined)
+        .order_by(combined.c.created_at.desc(), combined.c.kind, combined.c.id)
         .offset(offset)
-        .limit(limit)
-    ).all()
-    scans = db.scalars(
-        select(ScanHistory)
-        .where(ScanHistory.user_id == user.id, ScanHistory.deleted_at.is_(None))
-        .order_by(ScanHistory.created_at.desc())
-        .offset(offset)
-        .limit(limit)
+        .limit(limit + 1)
     ).all()
     items = []
-    for row in sessions:
-        # Use locked refresh to avoid racing expiry against a final decision.
-        row = svc.get_locked(db, row.id)
-        role = "sender" if row.sender_id == user.id else "recipient"
-        data = svc.snapshot(db, row, role)
-        items.append(
-            {
-                "id": str(row.id),
-                "kind": "session",
-                "title": row.recipient_label,
-                "preview": row.purpose,
-                "status": data["status"],
-                "created_at": data["created_at"],
-                "role": role,
-            }
-        )
-    items.extend(
-        {
-            "id": str(s.id),
-            "kind": "scan",
-            "title": s.scan_type,
-            "preview": s.input_preview,
-            "status": s.risk_level,
-            "created_at": s.created_at.isoformat(),
-        }
-        for s in scans
-    )
-    items.sort(key=lambda i: i["created_at"], reverse=True)
+    for record in page[:limit]:
+        if record.kind == "session":
+            row = svc.get_locked(db, record.id)
+            role = "sender" if row.sender_id == user.id else "recipient"
+            data = svc.snapshot(db, row, role)
+            items.append(
+                {
+                    "id": str(row.id),
+                    "kind": "session",
+                    "title": row.recipient_label,
+                    "preview": row.purpose,
+                    "status": data["status"],
+                    "created_at": data["created_at"],
+                    "role": role,
+                }
+            )
+        else:
+            scan = db.get(ScanHistory, record.id)
+            items.append(
+                {
+                    "id": str(scan.id),
+                    "kind": "scan",
+                    "title": scan.scan_type,
+                    "preview": scan.input_preview,
+                    "status": scan.risk_level,
+                    "created_at": scan.created_at.isoformat(),
+                }
+            )
     return {
         "items": items,
         "limit": limit,
         "offset": offset,
+        "has_more": len(page) > limit,
         "note": "Chỉ dữ liệu thuộc tài khoản. Xóa nội dung là xóa tại nguồn; bản backup được luân chuyển theo chính sách vận hành.",
     }
 

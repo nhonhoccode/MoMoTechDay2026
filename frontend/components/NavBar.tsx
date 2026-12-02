@@ -11,6 +11,7 @@ import { BananaMark } from './Banana';
 const LINKS = [
   { href: '/transfer', label: 'Chuyển tiền' },
   { href: '/scanner', label: 'Kiểm tra' },
+  { href: '/assistant', label: 'Trợ lý AI' },
   { href: '/history', label: 'Lịch sử' },
   { href: '/academy', label: 'Học an toàn' },
 ];

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import Icon, { type IconName } from '@/components/Icon';
 import ResultView from '@/components/ResultView';
 import ScanProgress from '@/components/ScanProgress';
@@ -54,6 +55,7 @@ const PLACEHOLDER: Record<Tab, string> = {
 };
 
 export default function ScannerPage() {
+  const router = useRouter();
   const recognitionRef = useRef<any>(null);
   const [voiceAvailable,setVoiceAvailable]=useState(false);
   const [listening,setListening]=useState(false);
@@ -263,7 +265,27 @@ export default function ScannerPage() {
       </div>
 
       {loading && <ScanProgress />}
-      {result && <ResultView result={result} />}
+      {result && (
+        <>
+          <ResultView result={result} />
+          <button
+            className="btn-ghost"
+            onClick={() => {
+              try {
+                sessionStorage.setItem(
+                  "antam_assistant_draft",
+                  `Tôi vừa kiểm tra tình huống sau: ${text.slice(0, 1800) || result.input_preview || "Nội dung tải lên"}. Kết quả: ${String(result.explanation?.summary || "").slice(0, 700)}. Tôi nên đối chiếu thêm điều gì?`,
+                );
+              } catch {
+                /* navigation still works */
+              }
+              router.push("/assistant");
+            }}
+          >
+            Hỏi trợ lý AI về tình huống này
+          </button>
+        </>
+      )}
     </div>
   );
 }

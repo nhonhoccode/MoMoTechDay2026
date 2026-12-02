@@ -4,6 +4,8 @@
 
 ## Luồng mới nhất — xác thực một lượt
 
+Cập nhật 03/12/2026: có trang Trợ lý AI, gọi model thật để gợi ý câu hỏi/phân tích, chuyển câu hỏi sang giao dịch, thông báo fallback, chọn hạn tùy chỉnh và kết quả AI đầy đủ. [AI_ASSISTANT.md](AI_ASSISTANT.md) mô tả API/cấu hình/kiểm tra. Phân trang lịch sử chung scan/phiên đã sửa.
+
 Gợi ý câu hỏi trước; người gửi chọn/chỉnh và gửi một yêu cầu cố định; người nhận gửi toàn bộ câu trả lời một lần; người gửi đọc và tự quyết định. WSS chỉ đồng bộ trạng thái. Server chặn chat, hỏi thêm, chỉnh/bổ sung phản hồi; retry không tạo bản sao. Chi tiết: [VERIFICATION_MESSAGE.md](VERIFICATION_MESSAGE.md).
 
 ## Phạm vi đã triển khai
@@ -29,7 +31,7 @@ Các module bị loại trong PRD vẫn ngoài phạm vi. Academy cá nhân hóa
 3. Đặt `NEXT_PUBLIC_API_BASE_URL=/api/v1` để hai thiết bị gọi cùng máy chủ. Nginx chuyển API đến backend; Next có rewrite cho môi trường chạy trực tiếp.
 4. `docker compose up -d --build`: entrypoint tự chạy migration đến `head` (hiện là `0005_bilateral_verification`).
 5. Mặc định `LLM_PROVIDER=template`: offline, gợi ý câu hỏi theo mẫu, phát hiện bằng quy tắc và đối chiếu số tiền. Muốn phân tích ngữ nghĩa phong phú cần cấu hình nhà cung cấp, model và key ở server. Gọi LLM lỗi/sai schema thì phiên giữ SUBMITTED, không tự duyệt.
-6. Kiểm tra điều khoản dữ liệu/quota của nhà cung cấp đã chọn. Chưa đo LLM ngoài và chưa có cam kết chi phí 0 đồng. Chỉ sử dụng nội dung giả lập khi demo.
+6. Kiểm tra điều khoản dữ liệu/quota của nhà cung cấp đã chọn. Đã kiểm tra model thật bằng dữ liệu giả lập; chưa có cam kết chi phí 0 đồng. Chỉ sử dụng nội dung giả lập khi demo.
 7. Production: `APP_ENV=production`, `SEED_ON_STARTUP=false`, secrets ngẫu nhiên, HTTPS reverse proxy; không công khai cổng DB/backend, cấu hình backup và luân chuyển bản sao lưu theo chính sách đã công bố.
 
 ## API bổ sung
@@ -80,6 +82,6 @@ Dùng `docker-compose.production.yml`: frontend build production, API không rel
 
 Nếu host có reverse proxy, thêm virtual host cho domain trỏ `http://127.0.0.1:18080` và cấp TLS ở proxy đó. Nếu project được quyền sở hữu cổng 80/443, profile `edge` cung cấp Caddy tự cấp TLS sau khi DNS trỏ đúng máy: `docker compose -p antam --env-file .env.production -f docker-compose.production.yml --profile edge up -d --build`.
 
-Chỉ bật `SEED_ON_STARTUP=true` trên môi trường demo có chủ đích vì tài khoản mẫu được công bố. Production secrets placeholder hoặc dưới 32 ký tự bị từ chối ngay lúc khởi động. Chưa triển khai lên VPS cho đến khi xác định được SSH host và đích DNS.
+Chỉ bật `SEED_ON_STARTUP=true` trên môi trường demo có chủ đích vì tài khoản mẫu được công bố. Production secrets placeholder hoặc dưới 32 ký tự bị từ chối ngay lúc khởi động. Source đã có trên VPS; cập nhật qua GitHub Actions → SSH → Makefile, build và chạy container trên server.
 
-Cập nhật cuối: người dùng yêu cầu để lại phần deploy để tự cài VPS/DNS. URL dự kiến là `momo-techday.kindredlattice.com`; chưa kết nối hay thay đổi VPS nào. Bản vá Next.js 14.2.35 được chọn theo [thông báo bảo mật Next.js](https://nextjs.org/blog/security-update-2025-12-11). Các bài cảnh báo trong kho kiến thức dẫn về bài gốc của Bộ Công an, có ngày xuất bản và ghi rõ là tóm tắt biên tập.
+Cập nhật 03/12/2026: URL dự kiến là `momo-techday.kindredlattice.com`; public HTTPS vẫn phụ thuộc DNS/reverse proxy. Bộ biến LLM production đã chuẩn bị trên server và được áp dụng trong lần deploy source mới. Không khẳng định chức năng mới đã chạy production trước khi Actions deploy thành công. Các bài cảnh báo trong kho kiến thức dẫn về bài gốc, có ngày xuất bản và ghi rõ là tóm tắt biên tập.

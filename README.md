@@ -4,6 +4,7 @@ Tạo phiên xác minh có thời hạn, mời người nhận qua link/QR, gợ
 
 - [Hướng dẫn triển khai, API mới và đối chiếu PRD](docs/AN_TAM_IMPLEMENTATION.md)
 - [Luồng hiện hành: gợi ý trước, yêu cầu và trả lời một lần](docs/VERIFICATION_MESSAGE.md)
+- [Trợ lý AI, API sinh câu hỏi và cấu hình model](docs/AI_ASSISTANT.md)
 - [Dữ liệu hỏi–đáp và quyền quyết định của người gửi](docs/BILATERAL_VERIFICATION.md)
 - [Phòng chat realtime: protocol, vận hành và kiểm thử](docs/REALTIME_CHAT.md)
 - [PRD](docs/An_Tam_AI_PRD.md)
@@ -12,6 +13,8 @@ Tạo phiên xác minh có thời hạn, mời người nhận qua link/QR, gợ
 Chạy: tạo `.env` từ `.env.example`, đổi secrets và mật khẩu DB, đặt `PUBLIC_WEB_URL` theo URL người nhận mở được, rồi `docker compose up -d --build`. Truy cập `http://localhost:8080`.
 
 `LLM_PROVIDER=template` chạy offline, có giới hạn ngữ nghĩa; có adapter LLM cấu hình ở server. Phân tích lỗi giữ phiên ở SUBMITTED. Công cụ không giữ tiền, không tự thanh toán và không xác minh danh tính chỉ từ câu trả lời.
+
+Trang `/assistant` hỗ trợ hỏi đáp nhiều lượt và gợi ý câu hỏi trước khi tạo phiên. Chọn một câu để mang sang `/transfer`; request gợi ý/AI lỗi được ghi rõ và giữ nội dung đang soạn. Đặt `LLM_PROVIDER=openai`, `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` ở backend để dùng model thật; API key không đi vào frontend.
 
 Các tài liệu TrustLens phía dưới mô tả nền tảng scanner ban đầu. Hành vi mới: URL không tự truy cập; lịch sử scan bảo vệ theo chủ sở hữu; dữ liệu riêng không đưa vào campaign công khai.
 

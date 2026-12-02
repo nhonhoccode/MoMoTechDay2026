@@ -11,10 +11,14 @@ export default function History() {
   const [loaded, setLoaded] = useState(false);
   const [auth, setAuth] = useState(false);
   const [offset, setOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   async function load(n = 0) {
     try {
-      const r = await apiGet<{ items: any[] }>(`/history?limit=20&offset=${n}`);
+      const r = await apiGet<{ items: any[]; has_more: boolean }>(
+        `/history?limit=20&offset=${n}`,
+      );
       setItems(r.items);
+      setHasMore(r.has_more);
       setOffset(n);
       setLoaded(true);
       setError("");
@@ -120,7 +124,7 @@ export default function History() {
             </button>
             <button
               className="btn-ghost"
-              disabled={items.length < 20}
+              disabled={!hasMore}
               onClick={() => load(offset + 20)}
             >
               Trang tiếp

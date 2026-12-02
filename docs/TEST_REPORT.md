@@ -1,5 +1,26 @@
 # TrustLens AI — Báo cáo kiểm thử
 
+## Cập nhật 03/12/2026 — chatbot và model thật
+
+- Toàn bộ backend: **100 PASS** trên PostgreSQL/Redis thử nghiệm riêng; không dùng DB production. Có 3 cảnh báo từ dependencies, không có test lỗi.
+- Frontend production build và TypeScript: PASS; route `/assistant` được tạo thành công.
+- Browser QA dùng production build và API mock: **10 mục PASS**, gồm ngữ cảnh nhiều lượt, câu hỏi sang bản nháp giao dịch, thời hạn tùy chỉnh, link cho người nhận chưa có tài khoản, focus/ESC, lỗi/retry, giữ phần đang gõ, chủ đề mới, mobile 390×844/390×530 và đăng nhập. Không sửa DB người dùng.
+- Kiểm tra API model thật: **5 mục PASS**, toàn bộ dữ liệu giả lập. Model `qwen3.8-flash-next`; lần đo gần nhất:
+
+| Tác vụ | Thời gian |
+| --- | --- |
+| initial_questions | 2.35 giây |
+| assistant_initial_turn | 9.71 giây |
+| assistant_follow_up | 8.09 giây |
+| session_assessment | 12.38 giây |
+| authenticated_assistant_api | 9.36 giây |
+
+- VPS xác thực endpoint `/models` thành công (`200`), model cấu hình có trong danh sách. Đây là kiểm tra kết nối AI, không phải xác nhận deploy source mới.
+- Không tìm thấy API key trong source đã theo dõi/file mới hoặc JavaScript frontend build. `.env` và `.env.production` thật được Git ignore.
+- Báo cáo và ảnh ở `artifacts/ai-integration/`; hướng dẫn tái chạy trong [AI_ASSISTANT.md](AI_ASSISTANT.md). Kết quả này kiểm tra tích hợp/chức năng, không phải đo hiệu quả phát hiện lừa đảo trên thực tế. Chưa thử mic/bàn phím trên thiết bị vật lý; trạng thái production được xác nhận riêng sau deploy.
+
+---
+
 Ngày chạy: **2026-12-01**. Môi trường: Docker Compose trên macOS (Darwin 27.2), 5 container.
 Mọi số liệu dưới đây là **kết quả đo thực tế**, tái tạo được bằng hai lệnh ở cuối tài liệu.
 Không có số liệu nào được điền tay.

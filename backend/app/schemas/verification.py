@@ -1,6 +1,6 @@
 import uuid
 from typing import Literal
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from app.services.normalize import fold
 import re
 
@@ -10,8 +10,8 @@ def check_question(value: str) -> str:
     value = value.strip()
     if not value or len(value) > 500:
         raise ValueError("Câu hỏi phải có từ 1 đến 500 ký tự.")
-    if re.search(
-        r"\botp\b|mat khau|password|cccd|cmnd|can cuoc|ma pin|so the|cvv|bi mat|secret|ma xac (thuc|minh)",
+    if re.search(r"\bPIN\b", value) or re.search(
+        r"\botp\b|ma pin|pin (dang nhap|giao dich|bao mat|xac thuc)|api[_ -]?key|khoa rieng|mat khau|password|cccd|cmnd|can cuoc|so the|cvv|bi mat|secret|ma xac (thuc|minh)",
         fold(value),
     ):
         raise ValueError(
@@ -77,6 +77,10 @@ class QuestionRequest(BaseModel):
     # Optional: the sender's declared relationship, so suggestions can target
     # knowledge only those two people share. Inferred from `purpose` if absent.
     relation: Literal["gia_dinh", "ban_be", "khach_hang", "nguoi_la"] | None = None
+
+
+class RecipientLookup(BaseModel):
+    email: EmailStr = Field(max_length=255)
 
 
 class Evidence(BaseModel):

@@ -1,7 +1,7 @@
 export const STATUS: Record<string, string> = {
   DRAFT: "Bản nháp",
-  OPEN: "Phòng chat đang mở",
-  SUBMITTED: "Đang trò chuyện",
+  OPEN: "Đang chờ phản hồi",
+  SUBMITTED: "Đã nhận phản hồi",
   REVIEW_READY: "Sẵn sàng xem xét",
   APPROVED: "Người gửi chọn chuyển khoản",
   REJECTED: "Người gửi chọn không chuyển",
@@ -25,6 +25,13 @@ export type Assessment = {
   limitations: string[];
   provider: string;
   model: string;
+  knowledge_sources?: {
+    id: string;
+    title: string;
+    url: string;
+    publisher: string;
+    published_at: string;
+  }[];
 };
 export type Verification = {
   id: string;

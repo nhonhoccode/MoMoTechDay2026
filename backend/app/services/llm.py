@@ -23,6 +23,7 @@ import httpx
 from pydantic import BaseModel, Field
 
 from app.services.verification_ai import redact
+from app.services.ai_gateway import openai_options
 
 from app.core.config import settings
 
@@ -254,6 +255,7 @@ def _call_openai(payload: str) -> str:
             "model": settings.llm_model,
             "temperature": 0.2,
             "response_format": {"type": "json_object"},
+            **openai_options(),
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": payload},

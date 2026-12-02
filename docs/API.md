@@ -184,3 +184,12 @@ Protocol đầy đủ, quy tắc reconnect và vô hiệu hóa kết quả AI: [
 - Snapshot có `verification_exchange: {questions, answers, submitted, can_respond}`. WS/WSS push sau commit; không polling REST.
 
 [Luồng và quy tắc đồng thời](VERIFICATION_MESSAGE.md). API lịch sử vẫn đọc được dữ liệu cũ theo quyền.
+
+## Trợ lý AI
+
+- `GET /assistant/status`: trạng thái cấu hình AI, không trả key.
+- `POST /assistant/chat`: yêu cầu đăng nhập, body `{messages:[{role:"user"|"assistant",content:"..."}]}`, tối đa 16 tin/12.000 ký tự tổng. Response gồm `reply`, `suggested_questions`, `action_guidance`, `sources`, `provider`, `model`.
+- `/sessions/questions` trả thêm `provider_status` (`ok`, `fallback`, `offline`), `note`, và `model` nếu gọi model thành công. Fallback câu mẫu có nhãn; không giả lập AI thành công.
+- `/history` phân trang chung scan/phiên, trả `has_more`.
+
+[Cấu hình, quyền và kiểm tra AI](AI_ASSISTANT.md).

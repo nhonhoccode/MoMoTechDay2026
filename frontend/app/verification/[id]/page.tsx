@@ -13,6 +13,7 @@ import {
 import { useSessionRoom } from "@/lib/useSessionRoom";
 import FullScreenPage from "@/components/FullScreenPage";
 import VerificationExchange from "@/components/verification/VerificationExchange";
+import AssessmentResult from "@/components/verification/AssessmentResult";
 import TransferDecision from "@/components/verification/TransferDecision";
 import styles from "@/components/verification/room.module.css";
 
@@ -50,6 +51,12 @@ export default function Session({ params }: { params: { id: string } }) {
   useEffect(() => {
     if (data) setOffset(new Date(data.server_now).getTime() - Date.now());
   }, [data?.server_now]);
+  useEffect(() => {
+    if (data?.role === 'sender' && !data.recipient_joined && sessionStorage.getItem('antam_invite_show_' + params.id)) {
+      sessionStorage.removeItem('antam_invite_show_' + params.id);
+      setView('invite');
+    }
+  }, [data?.id, data?.role, data?.recipient_joined, params.id]);
   useEffect(() => {
     if (data?.recipient_joined || (data && FINAL.includes(data.status))) {
       sessionStorage.removeItem("antam_invite_" + params.id);
@@ -382,7 +389,11 @@ export default function Session({ params }: { params: { id: string } }) {
               </>
             ) : (
               <p role="status">
-                {busy
+                {data.recipient_joined
+                  ? "Người nhận đã vào phiên. Link mời đã hết hiệu lực."
+                  : FINAL.includes(data.status)
+                  ? "Phiên đã kết thúc."
+                  : busy
                   ? "Đang lấy link…"
                   : "Chưa lấy được link. Vui lòng thử lại."}
               </p>
@@ -455,23 +466,7 @@ export default function Session({ params }: { params: { id: string } }) {
                 {data.analysis_error}
               </p>
             )}
-            {data.analysis.summary_vi ? (
-              <p>{data.analysis.summary_vi}</p>
-            ) : (
-              <p className="text-sm text-slate-500">
-                AI chỉ gợi ý; bạn luôn tự quyết định.
-              </p>
-            )}
-            {data.analysis.evidence?.length ? (
-              <details>
-                <summary className="cursor-pointer text-sm">Xem căn cứ</summary>
-                {data.analysis.evidence.map((e, i) => (
-                  <blockquote key={i} className="mt-3 border-l-2 pl-3 text-sm">
-                    {e.quote}
-                  </blockquote>
-                ))}
-              </details>
-            ) : null}
+            <AssessmentResult result={data.analysis} />
             <p className="text-sm text-slate-500">
               Nếu bật AI bên ngoài, nội dung có thể được gửi để phân tích.{" "}
               <Link href="/privacy" className="underline">

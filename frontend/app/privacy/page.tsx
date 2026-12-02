@@ -16,13 +16,23 @@ export default function Privacy() {
       </p>
       <h2>Phân tích AI</h2>
       <p>
-        Mặc định dùng bộ quy tắc offline, không gửi phản hồi tới LLM. Khi đơn vị
-        vận hành bật nhà cung cấp ngoài, phần nội dung tối thiểu đã che một phần
-        và số tiền có thể được gửi để phân tích. Việc che tự động có thể chưa
-        nhận diện hết thông tin nhạy cảm. Nhà vận hành phải công bố nhà cung cấp
-        và điều khoản xử lý dữ liệu trước khi dùng dữ liệu thực.
+        Khi AI được bật, câu hỏi gợi ý, nội dung bạn gửi cho trợ lý và phản hồi
+        cần phân tích được gửi tới dịch vụ AI tương thích OpenAI do đơn vị vận
+        hành cấu hình (bản demo dùng apillm.bluebolt.software). Phần nội dung
+        tối thiểu được che một phần trước khi gửi. Khi AI không khả dụng, câu
+        hỏi mẫu được ghi nhãn rõ ràng. Việc che tự động có thể chưa nhận diện
+        hết thông tin nhạy cảm. Nhà vận hành phải công bố nhà cung cấp và điều
+        khoản xử lý dữ liệu trước khi dùng dữ liệu thực.
       </p>
       <h2>Lưu và xóa</h2>
+      <p>
+        Cuộc trò chuyện với trợ lý chỉ giữ trong bộ nhớ của trang hiện tại,
+        không được lưu vào cơ sở dữ liệu của An Tâm AI. Bấm “Chủ đề mới” hoặc
+        rời trang để xóa cuộc trò chuyện tại trình duyệt. Khi chuyển qua đăng
+        nhập, phần bạn đang soạn được giữ tạm trong tab để tiếp tục. Nhà cung
+        cấp AI có chính sách lưu giữ riêng; không nhập dữ liệu nhạy cảm hoặc dữ
+        liệu thật vào demo.
+      </p>
       <p>
         Nội dung được lưu đến khi người gửi xóa trong Lịch sử. Phiên đang mở
         phải hủy trước khi xóa. Xóa sẽ làm trống nội dung, phản hồi, kết quả và

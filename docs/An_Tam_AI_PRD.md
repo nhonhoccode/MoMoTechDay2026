@@ -5,6 +5,8 @@
 
 **Định vị:** AI-Powered Pre-Transaction Verification & Fraud Prevention
 
+**Bổ sung ngày 03/12/2026 theo yêu cầu:** tích hợp model thật cho gợi ý câu hỏi ban đầu và phân tích; chatbot `/assistant` hỗ trợ hỏi đáp, giữ ngữ cảnh và mang câu hỏi được chọn sang bản nháp giao dịch. Chatbot không mở rộng quyền trao đổi trong phiên xác thực một lượt. Chi tiết triển khai: [AI_ASSISTANT.md](AI_ASSISTANT.md).
+
 **Thông điệp:** Xác minh trước, chuyển tiền sau.
 
 ## Luồng hiện hành — message xác thực một lượt

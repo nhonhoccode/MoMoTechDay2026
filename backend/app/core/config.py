@@ -11,7 +11,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env", extra="ignore", case_sensitive=False
+        env_file=".env", extra="ignore", case_sensitive=False, populate_by_name=True
     )
 
     # --- App ---
@@ -65,10 +65,16 @@ class Settings(BaseSettings):
     # "anthropic" -> Claude API (requires llm_api_key)
     # "openai"    -> OpenAI-compatible API (requires llm_api_key + llm_base_url)
     llm_provider: str = "template"
-    llm_api_key: str = ""
+    llm_api_key: str = Field(default="", repr=False)
     llm_model: str = "claude-sonnet-5-5"
     llm_base_url: str = ""
+    legacy_api_key: str = Field(
+        default="", validation_alias="API_KEY", exclude=True, repr=False
+    )
+    legacy_base_url: str = Field(default="", validation_alias="BASE_URL", exclude=True)
+    legacy_model: str = Field(default="", validation_alias="MODEL", exclude=True)
     llm_timeout_seconds: int = 30
+    llm_enable_thinking: bool = False
 
     # --- URL scanner safety ---
     url_fetch_enabled: bool = False
@@ -81,6 +87,26 @@ class Settings(BaseSettings):
 
     # --- Seed / demo ---
     seed_on_startup: bool = True
+
+    @model_validator(mode="after")
+    def nonempty_legacy_llm_settings(self):
+        if not self.llm_api_key:
+            self.llm_api_key = self.legacy_api_key
+        if not self.llm_base_url:
+            self.llm_base_url = self.legacy_base_url
+        if (
+            "llm_model" not in self.model_fields_set or not self.llm_model
+        ) and self.legacy_model:
+            self.llm_model = self.legacy_model
+        return self
+
+    @field_validator("llm_base_url", "legacy_base_url", mode="before")
+    @classmethod
+    def normalize_llm_url(cls, value):
+        value = (value or "").strip().rstrip("/")
+        if value and not value.startswith(("https://", "http://")):
+            value = "https://" + value
+        return value
 
     @model_validator(mode="after")
     def production_secrets(self):

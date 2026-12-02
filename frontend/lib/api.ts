@@ -47,8 +47,9 @@ export async function apiGet<T>(path: string, init?: RequestInit): Promise<T> {
   return handle<T>(res);
 }
 
-export async function apiPost<T>(path: string, body: unknown): Promise<T> {
+export async function apiPost<T>(path: string, body: unknown, init?: Pick<RequestInit, 'signal'>): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
+    ...init,
     method: 'POST',
     cache: 'no-store',
     credentials: 'include',
@@ -94,8 +95,10 @@ export function clearSession() {
 
 export function currentUser(): any | null {
   if (typeof window === 'undefined') return null;
-  const raw = window.localStorage.getItem('trustlens_user');
-  try { return raw ? JSON.parse(raw) : null; } catch { return null; }
+  try {
+    const raw = window.localStorage.getItem('trustlens_user');
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
 }
 
 export async function apiDelete(path: string): Promise<void> {

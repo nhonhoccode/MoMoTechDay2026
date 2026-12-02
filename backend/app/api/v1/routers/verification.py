@@ -11,6 +11,7 @@ from app.schemas.verification import (
     RedeemRequest,
     DecisionRequest,
     QuestionRequest,
+    RecipientLookup,
 )
 from app.services import verification as svc
 from app.schemas.verification import (
@@ -24,6 +25,27 @@ from app.services import verification_flow as flow
 from app.services.verification_ai import suggest_questions, AnalysisUnavailable
 
 router = APIRouter(tags=["verification"])
+
+
+@router.post("/sessions/recipient")
+def recipient_lookup(
+    p: RecipientLookup,
+    request: Request,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user),
+):
+    from sqlalchemy import select
+    from app.models.user import User
+
+    enforce(request, settings.rate_limit_session, "recipient_lookup:" + str(user.id))
+    available = db.scalar(
+        select(User.id).where(
+            User.email == str(p.email).strip().lower(),
+            User.deleted_at.is_(None),
+            User.is_active.is_(True),
+        )
+    )
+    return {"available": available is not None}
 
 
 def credential(x_session_guest: str | None = Header(default=None)):

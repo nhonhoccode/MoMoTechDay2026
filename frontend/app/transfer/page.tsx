@@ -18,11 +18,11 @@
  */
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Banana from '@/components/Banana';
 import VoiceInput from '@/components/VoiceInput';
 import FullScreenPage from '@/components/FullScreenPage';
-import { apiPost, currentUser } from '@/lib/api';
+import { ApiError, apiPost, currentUser } from '@/lib/api';
 
 type Contact = {
   id: string;
@@ -88,13 +88,24 @@ export default function TransferPage() {
   const [relation, setRelation] = useState<RelationId | ''>('');
 
   const [askRelation, setAskRelation] = useState(false);
+  const verificationModal = useRef<HTMLDialogElement>(null);
   const [askPhase, setAskPhase] = useState<'relation' | 'question'>('relation');
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [question, setQuestion] = useState('');
+  const [preferredQuestion, setPreferredQuestion] = useState("");
+  const [recipientAvailable, setRecipientAvailable] = useState(false);
+  const [suggestionNote, setSuggestionNote] = useState("");
+  const [suggestedByAI, setSuggestedByAI] = useState(false);
+  const [durationMinutes, setDurationMinutes] = useState(10);
+  const [customDuration, setCustomDuration] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [confirmSkip, setConfirmSkip] = useState(false);
   const [sent, setSent] = useState<null | { name: string; amount: number }>(null);
+
+  useEffect(() => {
+    if (askRelation && verificationModal.current && !verificationModal.current.open) verificationModal.current.showModal();
+  }, [askRelation]);
 
   useEffect(() => {
     setUser(currentUser());
@@ -111,8 +122,20 @@ export default function TransferPage() {
         if (d.amount) setAmount(d.amount);
         if (d.note) setNote(d.note);
         if (d.relation) setRelation(d.relation);
-        if (typeof d.step === 'number') setStep(d.step);
+        if (d.durationMinutes) setDurationMinutes(d.durationMinutes);
+        if (d.customDuration) setCustomDuration(true);
+        if (typeof d.step === "number") setStep(d.step);
         sessionStorage.removeItem(DRAFT_KEY);
+      }
+      const rawQuestion = sessionStorage.getItem("antam_question_draft");
+      if (rawQuestion) {
+        const draft = JSON.parse(rawQuestion);
+        if (
+          draft.owner_id === currentUser()?.id &&
+          typeof draft.question === "string"
+        )
+          setPreferredQuestion(draft.question.slice(0, 500));
+        sessionStorage.removeItem("antam_question_draft");
       }
     } catch {
       /* sessionStorage unavailable — the form just starts empty */
@@ -164,17 +187,46 @@ export default function TransferPage() {
     return null;
   })();
 
-  function saveDraftAndLogin() {
+  function persistDraft() {
     try {
       sessionStorage.setItem(
         DRAFT_KEY,
-        JSON.stringify({ mode, picked, mBank, mAccount, mName, amount, note, relation, step }),
+        JSON.stringify({
+          mode,
+          picked,
+          mBank,
+          mAccount,
+          mName,
+          amount,
+          note,
+          relation,
+          step,
+          durationMinutes,
+          customDuration,
+        }),
       );
-      sessionStorage.setItem('antam_after_login', '/transfer');
     } catch {
       /* non-fatal: they will just retype */
     }
-    router.push('/login');
+  }
+
+  function saveDraftAndLogin() {
+    persistDraft();
+    try { sessionStorage.setItem("antam_after_login", "/transfer"); } catch { /* navigation still works */ }
+    router.push("/login");
+  }
+
+  function askAssistant() {
+    persistDraft();
+    try {
+      sessionStorage.setItem(
+        "antam_assistant_draft",
+        `Gợi ý câu hỏi xác thực ban đầu cho tình huống sau: ${questionContext()}`,
+      );
+    } catch {
+      /* navigation still works */
+    }
+    router.push("/assistant");
   }
 
   function cancelTransfer() {
@@ -186,6 +238,7 @@ export default function TransferPage() {
     setNote('');
     setRelation('');
     setQuestion('');
+    setPreferredQuestion('');
     setSuggestions([]);
     setError('');
     try {
@@ -215,6 +268,10 @@ export default function TransferPage() {
     );
   }
 
+  function questionContext() {
+    return `Chuẩn bị chuyển ${formatVnd(amountNum)} VND. Mục đích: ${note.trim() || "Người gửi chưa mô tả"}. Quan hệ: ${relationMeta?.label || "Chưa chọn"}.${recipient?.firstTime ? " Đây là lần đầu chuyển cho người nhận." : ""}`;
+  }
+
   const FALLBACK_QUESTIONS = [
     'Anh/chị có thể gọi video để xác nhận danh tính không?',
     'Tài khoản nhận tiền đứng tên ai, có trùng tên anh/chị không?',
@@ -222,23 +279,46 @@ export default function TransferPage() {
   ];
 
   /** Relationship chosen — fetch questions aimed at that relationship. */
-  async function loadQuestions() {
+  async function loadQuestions(keepSelection = false) {
     setBusy(true);
-    setError('');
+    setError("");
+    setRecipientAvailable(false);
     try {
-      const q = await apiPost<{ questions: string[] }>('/sessions/questions', {
-        purpose: buildPurpose(),
+      const [q, delivery] = await Promise.all([apiPost<{
+        questions: string[];
+        note?: string;
+        provider_status?: string;
+      }>("/sessions/questions", {
+        purpose: questionContext(),
         ...(relation ? { relation } : {}),
-      });
-      const list = (q.questions || []).slice(0, 3);
+      }), recipient?.email
+        ? apiPost<{ available: boolean }>("/sessions/recipient", { email: recipient.email }).catch(() => ({ available: false }))
+        : Promise.resolve({ available: false })]);
+      setRecipientAvailable(delivery.available);
+      const list = Array.from(
+        new Set([
+          ...(preferredQuestion ? [preferredQuestion] : []),
+          ...(q.questions || []),
+        ]),
+      ).slice(0, 3);
       setSuggestions(list.length ? list : FALLBACK_QUESTIONS);
-      setQuestion(list[0] || FALLBACK_QUESTIONS[0]);
-    } catch {
+      setQuestion(previous => keepSelection && previous.trim() ? previous : list[0] || FALLBACK_QUESTIONS[0]);
+      setSuggestedByAI(q.provider_status === "ok");
+      setSuggestionNote(q.note || "Chọn hoặc chỉnh một câu hỏi trước khi gửi.");
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        saveDraftAndLogin();
+        return;
+      }
       setSuggestions(FALLBACK_QUESTIONS);
-      setQuestion(FALLBACK_QUESTIONS[0]);
+      setQuestion(previous => keepSelection && previous.trim() ? previous : preferredQuestion || FALLBACK_QUESTIONS[0]);
+      setSuggestedByAI(false);
+      setSuggestionNote(
+        "Chưa kết nối được AI. Bạn có thể dùng câu mẫu, tự nhập hoặc thử gợi ý lại.",
+      );
     } finally {
       setBusy(false);
-      setAskPhase('question');
+      setAskPhase("question");
     }
   }
 
@@ -246,25 +326,37 @@ export default function TransferPage() {
   async function sendRequest() {
     if (!recipient) return;
     const q = question.trim();
-    if (!q) return setError('Hãy chọn hoặc nhập một câu hỏi.');
+    if (!q) return setError("Hãy chọn hoặc nhập một câu hỏi.");
+    if (
+      !Number.isInteger(durationMinutes) ||
+      durationMinutes < 1 ||
+      durationMinutes > 1440
+    )
+      return setError("Thời hạn từ 1 đến 1440 phút.");
+    if (amountNum > 100_000_000_000)
+      return setError("Số tiền tối đa trong phiên là 100 tỷ đồng.");
     setBusy(true);
-    setError('');
+    setError("");
     try {
-      const created = await apiPost<{ id: string }>('/sessions', {
+      const created = await apiPost<{ id: string }>("/sessions", {
         recipient_label: recipient.name.slice(0, 120),
         // Sending it to their account means no link to copy and share.
-        ...(recipient.email ? { recipient_email: recipient.email } : {}),
+        ...(recipient.email && recipientAvailable ? { recipient_email: recipient.email } : {}),
         amount_vnd: amountNum,
         purpose: buildPurpose().slice(0, 2000),
-        duration_minutes: 30,
+        duration_minutes: durationMinutes,
         questions: [q],
         two_way: false,
         remember_related: false,
       });
-      await apiPost(`/sessions/${created.id}/publish`, {});
+      const published = await apiPost<{ invitation_url?: string }>(`/sessions/${created.id}/publish`, {});
+      try {
+        if (published.invitation_url) sessionStorage.setItem('antam_invite_' + created.id, published.invitation_url);
+        if (!recipientAvailable) sessionStorage.setItem('antam_invite_show_' + created.id, '1');
+      } catch { /* invite can be regenerated from the room */ }
       router.push(`/verification/${created.id}`);
     } catch (e: any) {
-      setError(e.message || 'Không gửi được yêu cầu xác minh.');
+      setError(e.message || "Không gửi được yêu cầu xác minh.");
     } finally {
       setBusy(false);
     }
@@ -599,11 +691,20 @@ export default function TransferPage() {
 
       {/* ------------- relationship + question, in one dialog ------------- */}
       {askRelation && recipient && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-[rgb(var(--ink-950)/0.8)] p-5 backdrop-blur-sm">
-          <div className="panel w-full max-w-md animate-scale-in p-5 sm:p-6">
-            {askPhase === 'relation' ? (
+          <dialog
+            ref={verificationModal}
+            onCancel={event => { event.preventDefault(); if (!busy) setAskRelation(false); }}
+            aria-labelledby="verification-question-title"
+            className="panel m-auto max-h-[calc(100dvh-2.5rem)] w-[calc(100%-2.5rem)] max-w-md animate-scale-in overflow-y-auto p-5 backdrop:bg-ink-950/80 backdrop:backdrop-blur-sm sm:p-6"
+          >
+            {askPhase === "relation" ? (
               <>
-                <h2 className="text-base font-medium text-white">Người này là ai với bạn?</h2>
+                <h2
+                  id="verification-question-title"
+                  className="text-base font-medium text-white"
+                >
+                  Người này là ai với bạn?
+                </h2>
                 <p className="mt-1.5 text-2xs leading-snug text-slate-500">
                   Câu hỏi xác minh sẽ bám theo quan hệ anh/chị chọn.
                 </p>
@@ -624,11 +725,13 @@ export default function TransferPage() {
                         onClick={() => setRelation(r.id)}
                         className={`rounded-xl border px-3.5 py-3 text-left transition-all duration-200 ${
                           on
-                            ? 'border-[rgb(var(--banana-deep))] bg-banana-soft ring-2 ring-[rgb(var(--banana)/0.3)]'
-                            : 'border-[rgb(var(--line)/0.14)] hover:border-[rgb(var(--line)/0.35)]'
+                            ? "border-[rgb(var(--banana-deep))] bg-banana-soft ring-2 ring-[rgb(var(--banana)/0.3)]"
+                            : "border-[rgb(var(--line)/0.14)] hover:border-[rgb(var(--line)/0.35)]"
                         }`}
                       >
-                        <span className={`block text-sm ${on ? 'text-white' : 'text-slate-200'}`}>
+                        <span
+                          className={`block text-sm ${on ? "text-white" : "text-slate-200"}`}
+                        >
                           {r.label}
                         </span>
                         <span className="mt-0.5 block text-2xs leading-snug text-slate-500">
@@ -646,25 +749,57 @@ export default function TransferPage() {
                 )}
 
                 <div className="mt-5 flex gap-3">
-                  <button className="btn-ghost" disabled={busy} onClick={() => setAskRelation(false)}>
+                  <button
+                    className="btn-ghost"
+                    disabled={busy}
+                    onClick={() => setAskRelation(false)}
+                  >
                     Quay lại
                   </button>
                   <button
                     className="btn-primary flex-1"
                     disabled={!relation || busy}
-                    onClick={loadQuestions}
+                    onClick={() => loadQuestions()}
                   >
                     {busy && <span className="btn-spinner" />}
-                    {busy ? 'Đang gợi ý…' : 'Tiếp tục'}
+                    {busy ? "Đang gợi ý…" : "Tiếp tục"}
                   </button>
                 </div>
               </>
             ) : (
               <>
-                <h2 className="text-base font-medium text-white">Hỏi {recipient.name} một câu</h2>
+                <h2
+                  id="verification-question-title"
+                  className="text-base font-medium text-white"
+                >
+                  Hỏi {recipient.name} một câu
+                </h2>
                 <p className="mt-1.5 text-2xs leading-snug text-slate-500">
-                  Hãy hỏi điều chỉ hai người biết — thứ không nằm trong bất kỳ hệ thống nào.
+                  {relation === "nguoi_la" || relation === "khach_hang"
+                    ? "Đối chiếu mục đích, thỏa thuận và cách xác nhận qua kênh độc lập."
+                    : "Chọn một kỷ niệm hoặc chi tiết riêng mà bạn tự đối chiếu được."}
                 </p>
+                <div className="mt-3 flex items-center justify-between gap-2 text-xs">
+                  <span className="text-[rgb(var(--banana-text))]">
+                    {suggestedByAI ? "AI gợi ý theo tình huống" : "Câu hỏi mẫu"}
+                  </span>
+                  <button
+                    type="button"
+                    className="min-h-[44px] underline"
+                    disabled={busy}
+                    onClick={() => loadQuestions(true)}
+                  >
+                    {busy ? "Đang gợi ý…" : "Gợi ý lại"}
+                  </button>
+                </div>
+                {suggestionNote && (
+                  <p
+                    className="text-xs leading-relaxed text-slate-500"
+                    role="status"
+                  >
+                    {suggestionNote}
+                  </p>
+                )}
 
                 <ul className="mt-4 space-y-1.5">
                   {suggestions.map((sug, i) => {
@@ -676,11 +811,13 @@ export default function TransferPage() {
                           onClick={() => setQuestion(sug)}
                           className={`flex w-full items-start gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs leading-snug transition-all ${
                             on
-                              ? 'border-[rgb(var(--banana-deep))] bg-banana-soft text-white'
-                              : 'border-[rgb(var(--line)/0.14)] text-slate-400 hover:border-[rgb(var(--line)/0.35)]'
+                              ? "border-[rgb(var(--banana-deep))] bg-banana-soft text-white"
+                              : "border-[rgb(var(--line)/0.14)] text-slate-400 hover:border-[rgb(var(--line)/0.35)]"
                           }`}
                         >
-                          <span className="mt-[1px] shrink-0">{on ? '●' : '○'}</span>
+                          <span className="mt-[1px] shrink-0">
+                            {on ? "●" : "○"}
+                          </span>
                           <span className="min-w-0">{sug}</span>
                         </button>
                       </li>
@@ -701,19 +838,68 @@ export default function TransferPage() {
                     <VoiceInput
                       label="Đọc câu hỏi bằng giọng nói"
                       onError={setError}
-                      onText={(t) => setQuestion((q) => (q ? q + ' ' : '') + t)}
+                      onText={(t) => setQuestion((q) => (q ? q + " " : "") + t)}
                     />
                   </div>
                 </div>
                 <p className="mt-1.5 text-2xs leading-snug text-slate-500">
-                  Không hỏi mã OTP, mật khẩu, số thẻ hay giấy tờ — hệ thống sẽ từ chối.
+                  Không hỏi mã OTP, mật khẩu, số thẻ hay giấy tờ — hệ thống sẽ
+                  từ chối.
                 </p>
 
+                <div className="mt-3 flex items-center gap-3 text-sm">
+                  <label
+                    htmlFor="verification-duration"
+                    className="shrink-0 text-slate-500"
+                  >
+                    Thời hạn
+                  </label>
+                  <select
+                    id="verification-duration"
+                    className="input flex-1 !py-2"
+                    value={customDuration ? "custom" : String(durationMinutes)}
+                    onChange={(e) => {
+                      setCustomDuration(e.target.value === "custom");
+                      if (e.target.value !== "custom")
+                        setDurationMinutes(Number(e.target.value));
+                    }}
+                  >
+                    <option value="5">5 phút</option>
+                    <option value="10">10 phút</option>
+                    <option value="30">30 phút</option>
+                    <option value="60">1 giờ</option>
+                    <option value="1440">24 giờ</option>
+                    <option value="custom">Tùy chỉnh</option>
+                  </select>
+                  {customDuration && (
+                    <input
+                      aria-label="Thời hạn tùy chỉnh (phút)"
+                      className="input w-24 !py-2"
+                      type="number"
+                      min={1}
+                      max={1440}
+                      value={durationMinutes}
+                      onChange={(e) =>
+                        setDurationMinutes(Number(e.target.value))
+                      }
+                    />
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="mt-2 min-h-[44px] text-xs text-[rgb(var(--banana-text))] underline"
+                  disabled={busy}
+                  onClick={askAssistant}
+                >
+                  Nhờ trợ lý AI tư vấn thêm trước khi gửi
+                </button>
+
+                <p className="mt-2 text-xs leading-relaxed text-slate-500">{recipientAvailable ? 'Yêu cầu sẽ hiện trong tài khoản người nhận.' : 'Bạn sẽ nhận link mời để gửi riêng cho người nhận.'}</p>
                 <div className="mt-5 flex gap-3">
                   <button
                     className="btn-ghost"
                     disabled={busy}
-                    onClick={() => setAskPhase('relation')}
+                    onClick={() => setAskPhase("relation")}
                   >
                     Quay lại
                   </button>
@@ -723,7 +909,7 @@ export default function TransferPage() {
                     onClick={sendRequest}
                   >
                     {busy && <span className="btn-spinner" />}
-                    {busy ? 'Đang gửi…' : `Gửi cho ${recipient.name}`}
+                    {busy ? "Đang gửi…" : recipientAvailable ? `Gửi cho ${recipient.name}` : 'Tạo link mời'}
                   </button>
                 </div>
               </>
@@ -734,8 +920,7 @@ export default function TransferPage() {
                 {error}
               </p>
             )}
-          </div>
-        </div>
+          </dialog>
       )}
 
       {/* ---------------- skip confirmation ---------------- */}
