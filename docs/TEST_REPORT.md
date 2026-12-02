@@ -223,3 +223,12 @@ Frontend production build và TypeScript qua. Source backend giữ nguyên từ 
 Browser QA **18 mục PASS**, thử trực tiếp người gửi tại localhost:8080 qua WS và người nhận mobile qua proxy TLS local/WSS. Bao gồm một composer cho cả trả lời và chat, không nav/tab/sidebar trong phòng, mời/chi tiết chỉ mở khi cần, draft khi mở menu, phản hồi live, quyền người gửi, chat hai chiều, reconnect không lặp, khóa quyết định cũ khi có phản hồi mới, cả hai lựa chọn không cần AI, reload chỉ đọc, nhiều câu hỏi cùng ô nhập, dừng trước phản hồi, người ngoài, vừa viewport 390×844 và ô nhập vẫn nhìn thấy khi thu nhỏ xuống 390×530. 0 gọi AI, 0 GET polling, 0 page error. Ảnh/báo cáo mới ở `artifacts/conversation-ui/`.
 
 Đây là kiểm thử trình duyệt headless và viewport mô phỏng; chưa nghiệm thu bàn phím trên điện thoại vật lý hay HTTPS public. [Thiết kế hiện hành](CONVERSATION_UI.md).
+
+
+## Message xác thực một lượt — 02/12/2026
+
+**78/78 test backend PASS** trên PostgreSQL/Redis QA riêng. Thay các test chat nhiều lượt/review bằng test quy tắc yêu cầu và phản hồi bị khóa: gợi ý theo mục đích trước gửi, đủ câu hỏi, nguyên tử, retry cùng nội dung không thêm event/version, lần hai khác nội dung bị từ chối, chặn endpoint riêng/WS, quyền/hạn, phản hồi legacy, xóa nội dung và race hai lần trả lời hoặc trả lời đua với quyết định. Build frontend và TypeScript qua.
+
+Browser QA **16 mục PASS**: gợi ý hiện trước tạo/gửi, người gửi không có composer, người nhận gửi một lần, giữ draft khi mở chi tiết, phản hồi qua WSS, version cũ bị khóa khi phản hồi tới, mất ô nhập sau gửi/reload, retry không ghi thêm, sửa lần hai và gửi chat WS bị `409`, hai lựa chọn của người gửi không cần AI, người ngoài và viewport 390×844/390×530. 0 GET polling, 0 gọi AI phân tích bắt buộc, 0 page error. Ảnh/báo cáo tại `artifacts/single-exchange/`.
+
+Không thêm migration; dữ liệu trước được giữ. Hướng dẫn/slides/walkthrough cập nhật theo một lượt xác thực; HTTPS public vẫn chờ cấu hình chủ dự án. [Thiết kế hiện hành](VERIFICATION_MESSAGE.md).

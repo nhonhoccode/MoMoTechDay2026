@@ -1,8 +1,7 @@
 """Room messages are ordered and deduplicated while holding the session lock."""
 
-from datetime import timedelta
 from fastapi import HTTPException
-from sqlalchemy import select, func
+from sqlalchemy import select
 from app.models.verification import ChatMessage
 from app.services import verification as svc
 
@@ -37,67 +36,8 @@ def add_openers(db, s):
 
 def send(db, sid, p, user, guest):
     s = svc.get_locked(db, sid)
-    role = svc.access(db, s, user, guest)
-    duplicate = db.scalar(
-        select(ChatMessage).where(
-            ChatMessage.session_id == s.id,
-            ChatMessage.sender_role == role,
-            ChatMessage.client_message_id == p.client_message_id,
-        )
-    )
-    if duplicate:
-        if duplicate.content != p.content:
-            raise HTTPException(409, "Mã tin nhắn đã được dùng cho nội dung khác.")
-        return serialize(duplicate)
+    svc.access(db, s, user, guest)
     svc.fresh(db, s)
-    if s.status == "DRAFT" or s.status in svc.FINAL:
-        raise HTTPException(409, "Phòng chat đã đóng hoặc chưa được mở.")
-    if s.chat_sequence >= 2000:
-        raise HTTPException(409, "Phiên đạt giới hạn 2000 tin nhắn. Hãy tạo phiên mới.")
-    stamp = svc.now(db)
-    count = db.scalar(
-        select(func.count())
-        .select_from(ChatMessage)
-        .where(
-            ChatMessage.session_id == s.id,
-            ChatMessage.sender_role == role,
-            ChatMessage.created_at >= stamp - timedelta(minutes=1),
-        )
+    raise HTTPException(
+        409, "Đây là yêu cầu xác thực một lượt. Không gửi tin nhắn tự do trong phiên."
     )
-    if count >= 60:
-        raise HTTPException(429, "Anh/chị gửi quá nhanh. Vui lòng chờ một lát.")
-    s.chat_sequence += 1
-    row = ChatMessage(
-        session_id=s.id,
-        sequence=s.chat_sequence,
-        sender_role=role,
-        sender_id=user.id if user else None,
-        client_message_id=p.client_message_id,
-        content=p.content,
-        created_at=stamp,
-    )
-    db.add(row)
-    has_recipient = (
-        role == "recipient"
-        or bool(s.responses.get("recipient"))
-        or bool(
-            db.scalar(
-                select(ChatMessage.id)
-                .where(
-                    ChatMessage.session_id == s.id,
-                    ChatMessage.sender_role == "recipient",
-                )
-                .limit(1)
-            )
-        )
-    )
-    s.status = "SUBMITTED" if has_recipient else "OPEN"
-    s.analysis = {}
-    s.analysis_error = ""
-    s.analysis_running = False
-    s.analysis_started_at = None
-    s.version += 1
-    svc.event(db, s, user, role, "message_sent")
-    db.commit()
-    db.refresh(row)
-    return serialize(row)

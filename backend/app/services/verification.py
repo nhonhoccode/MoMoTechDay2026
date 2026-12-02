@@ -108,6 +108,7 @@ def snapshot(db, s, role):
 
     verification_questions = flow.questions(db, s.id)
     return {
+        "verification_exchange": flow.exchange(db, s, role, verification_questions),
         "verification_questions": verification_questions,
         "verification_progress": flow.summary(s, verification_questions),
         "participant_confirmations": s.participant_confirmations or {},
@@ -219,6 +220,8 @@ def publish(db, sid, user):
         raise HTTPException(409, "Người nhận đã tham gia; không cấp link mới.")
     stamp = now(db)
     if s.status == "DRAFT":
+        if not s.questions:
+            raise HTTPException(422, "Chọn ít nhất một câu hỏi xác thực trước khi gửi.")
         from app.services.chat import add_openers
 
         add_openers(db, s)
@@ -287,38 +290,9 @@ def redeem(db, token, user):
 
 
 def respond(db, sid, p, user, guest):
-    s = get_locked(db, sid)
-    role = access(db, s, user, guest)
-    fresh(db, s)
-    existing = s.responses.get(role)
-    if existing:
-        if existing == p.answers and (
-            role == "sender" or s.counter_questions == p.counter_questions
-        ):
-            return snapshot(db, s, role)
-        raise HTTPException(409, "Phản hồi đã gửi và đã khóa.")
-    if s.status != "OPEN":
-        raise HTTPException(409, "Phiên không nhận phản hồi ở trạng thái này.")
-    expected = s.questions if role == "recipient" else s.counter_questions
-    if role == "sender" and (not s.two_way or not s.responses.get("recipient")):
-        raise HTTPException(409, "Chưa có câu hỏi hai chiều để trả lời.")
-    if len(p.answers) != len(expected):
-        raise HTTPException(422, "Cần trả lời đủ các câu hỏi.")
-    if role == "recipient":
-        if s.two_way and not p.counter_questions:
-            raise HTTPException(
-                422, "Phiên hai chiều cần ít nhất một câu hỏi cho người gửi."
-            )
-        if not s.two_way and p.counter_questions:
-            raise HTTPException(422, "Phiên này không bật xác minh hai chiều.")
-        s.counter_questions = p.counter_questions
-    s.responses = {**s.responses, role: p.answers}
-    if not s.two_way or set(s.responses) == {"recipient", "sender"}:
-        s.status = "SUBMITTED"
-    s.version += 1
-    event(db, s, user, role, "responses_submitted")
-    db.commit()
-    return snapshot(db, s, role)
+    from app.services.verification_flow import submit_response
+
+    return submit_response(db, sid, p, user, guest)
 
 
 def analyze(db, sid, user):

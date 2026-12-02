@@ -160,9 +160,10 @@ flowchart LR
   Sender[Người gửi đăng nhập] --> Publish[Tạo phiên, khóa giao dịch]
   Publish --> Invite[Link fragment hoặc QR dùng một lần]
   Invite --> Recipient[Tài khoản được mời hoặc khách]
-  Sender <--> Questions[Câu hỏi và phản hồi realtime]
-  Recipient <--> Questions
-  Questions --> Decision[Người gửi đọc, chọn chuyển hoặc không chuyển]
+  Sender --> Questions[Yêu cầu xác thực cố định]
+  Questions --> Recipient
+  Recipient --> Response[Một bộ câu trả lời]
+  Response --> Decision[Người gửi đọc, chọn chuyển hoặc không chuyển]
   Questions -.-> AI[AI hỗ trợ tùy chọn]
   AI -.-> Decision
   Sender --> Decision
@@ -181,9 +182,11 @@ flowchart LR
     N <--> W[FastAPI room connections]
     W <--> P[(PostgreSQL: sessions + questions + messages)]
     W <-->|Commit invalidations, typing, presence| B[(Redis Pub/Sub)]
-    H[HTTP: hỏi / phản hồi / quyết định] --> P
+    H[HTTP: yêu cầu / một phản hồi / quyết định] --> P
     P --> C[After commit hook]
     C --> B
 ```
 
-Mỗi commit phát invalidation qua Redis/local broker; các kết nối đọc snapshot có phân quyền và đẩy tới đúng phiên. Chat, typing/presence đi qua socket; câu hỏi/phản hồi/quyết định dùng HTTP mutation rồi được đẩy qua socket. Không có polling REST trạng thái. Protocol, phục hồi kết nối và kiểm thử: [REALTIME_CHAT.md](REALTIME_CHAT.md).
+Mỗi commit phát invalidation qua Redis/local broker; các kết nối đọc snapshot có phân quyền và đẩy tới đúng phiên. Typing/presence và snapshot đi qua socket; yêu cầu/một phản hồi/quyết định dùng HTTP mutation rồi được đẩy qua socket. Không có polling REST trạng thái. Protocol, phục hồi kết nối và kiểm thử: [REALTIME_CHAT.md](REALTIME_CHAT.md).
+
+Luồng hiện hành khóa câu hỏi sau gửi và chỉ nhận một bộ phản hồi. Frame chat và các mutation hỏi thêm/đáp riêng bị chặn. Xem [VERIFICATION_MESSAGE.md](VERIFICATION_MESSAGE.md).

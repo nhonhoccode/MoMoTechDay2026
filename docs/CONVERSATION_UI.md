@@ -1,5 +1,7 @@
 # Giao diện phiên dạng cuộc trò chuyện
 
+**Phiên bản trước. Luồng hiện hành là [message xác thực một lượt](VERIFICATION_MESSAGE.md), đã bỏ chat tự do và mọi lượt gửi bổ sung.**
+
 Cập nhật theo phản hồi UI/UX ngày 02/12/2026: phiên xác minh là một màn chat, không phải bảng theo dõi quy trình.
 
 ## Màn hình chính

@@ -1,12 +1,12 @@
-# Hỏi–đáp trước khi chuyển khoản
+# Xác thực một lần trước khi chuyển khoản
 
-1. Người gửi nhập tên, số tiền, mục đích và câu hỏi, bấm **Tạo phiên**. Trong phòng chat, bấm **Gửi link mời** và chia sẻ riêng cho người nhận.
-2. Người nhận mở link, bấm **Vào trò chuyện**, nhập câu trả lời ở ô dưới cùng rồi bấm **Gửi**. Có thể nhắn qua lại ngay trong cùng luồng chat.
-3. Người gửi đọc phản hồi và chọn **Chuyển khoản** hoặc **Không chuyển**, rồi xác nhận lựa chọn.
+1. Người gửi nhập người nhận, số tiền và mục đích, bấm **Gợi ý câu hỏi**. Chọn/chỉnh một câu rồi **Gửi yêu cầu xác thực** và chia sẻ link mời.
+2. Người nhận mở yêu cầu, nhập câu trả lời rồi bấm **Gửi câu trả lời**. Chỉ gửi được một lần; gửi xong không sửa hoặc nhắn tiếp.
+3. Người gửi thấy phản hồi ngay, tự chọn **Chuyển khoản / Không chuyển** rồi xác nhận. Tiền được chuyển riêng tại ngân hàng/ví; AI không quyết định thay.
 
-Thông tin khoản tiền nằm ở dòng trên cùng. Menu **···** có link mời/QR, chi tiết và AI khi cần. Người gửi tự quyết định; tiền được chuyển riêng tại ngân hàng/ví.
+Màn phiên chỉ có yêu cầu và phản hồi. Thông tin/QR/AI ở menu **···**. Không có chat tự do, câu hỏi bổ sung hoặc bước đánh dấu khớp.
 
-**Local:** http://localhost:8080/login — `demo@trustlens.demo` / `TrustLens#2026`. Người nhận có thể mở link bằng cửa sổ ẩn danh. Tải lại phiên đang dùng để xem giao diện mới; phiên đã đóng chỉ đọc.
+**Local:** http://localhost:8080/login — `demo@trustlens.demo` / `TrustLens#2026`. Người nhận có thể mở link bằng cửa sổ ẩn danh. Sau một lượt, muốn thử nội dung khác thì tạo yêu cầu mới.
 
 ---
 

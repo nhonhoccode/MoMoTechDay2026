@@ -90,7 +90,7 @@ export default function TransferDecision({
           <p className="mt-3 text-sm text-slate-500">
             {choice === "APPROVED"
               ? "Bạn thực hiện chuyển tiền trong ứng dụng ngân hàng hoặc ví của mình."
-              : "Lựa chọn này sẽ kết thúc cuộc trò chuyện."}
+              : "Lựa chọn này sẽ kết thúc phiên xác thực."}
           </p>
           {version !== data.version && (
             <p className="mt-3 text-sm text-critical-400" role="alert">

@@ -7,16 +7,16 @@
 
 **Thông điệp:** Xác minh trước, chuyển tiền sau.
 
-## Luồng hiện hành — một cuộc trò chuyện
+## Luồng hiện hành — message xác thực một lượt
 
-Ưu tiên theo phản hồi UI/UX mới nhất của chủ dự án ngày 02/12/2026:
+Điều chỉnh mới nhất ngày 02/12/2026:
 
-1. Người gửi nhập thông tin khoản tiền và câu hỏi, bấm Tạo phiên và gửi link mời.
-2. Người nhận vào cuộc trò chuyện, gõ câu trả lời ở một ô nhập rồi bấm Gửi. Hai bên nhắn trực tiếp trong cùng luồng, không chia tab hoặc thẻ hỏi–đáp riêng.
-3. Người gửi đọc phản hồi, chọn Chuyển khoản hoặc Không chuyển và xác nhận. Quyết định cuối luôn thuộc người gửi. Không bắt buộc AI/đánh dấu khớp/xác nhận riêng hai phía.
-4. Màn chính chỉ có người đang trò chuyện, một dòng khoản tiền, tin nhắn, ô nhập và lựa chọn của người gửi. QR, link mời, chi tiết và AI mở qua menu khi cần. Không có sidebar hoặc phần tiến độ.
+1. Người gửi nhập thông tin khoản tiền, nhận gợi ý câu hỏi **trước** khi gửi; chọn/chỉnh câu hỏi rồi gửi yêu cầu xác thực một lần.
+2. Người nhận trả lời toàn bộ yêu cầu và gửi **một lần**. Gửi xong bị khóa, không sửa/bổ sung, hỏi ngược hoặc nhắn tiếp.
+3. Phản hồi/trạng thái push realtime qua WS/WSS. Người gửi đọc và tự chọn chuyển hay không; AI chỉ hỗ trợ tùy chọn.
+4. Phiên chỉ bao gồm yêu cầu và phản hồi, không có chat tự do. Server chặn cả gửi nhiều lần và các đường API/WS vượt giới hạn; retry giống hệt chỉ trả trạng thái đã lưu.
 
-Đặc tả giao diện hiện tại: [CONVERSATION_UI.md](CONVERSATION_UI.md). Ứng dụng ghi nhận lựa chọn; người gửi thực hiện chuyển tiền riêng tại ngân hàng/ví. Phiên đóng chuyển sang chỉ đọc. Bản PRD gốc bên dưới là bối cảnh; các bước UI nhiều tầng hoặc bắt buộc qua AI đã được thay bằng luồng trên.
+Đặc tả hiện hành: [VERIFICATION_MESSAGE.md](VERIFICATION_MESSAGE.md). Các phiên bản UI chat nhiều lượt, hỏi bổ sung/review hoặc bắt buộc AI bên dưới đã được thay bằng luồng này. Ứng dụng chỉ ghi nhận lựa chọn, không thực hiện chuyển tiền.
 
 ---
 
