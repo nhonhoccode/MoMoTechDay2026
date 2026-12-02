@@ -85,23 +85,23 @@ steps = [
     ),
     (
         "2. Đăng nhập và tạo phiên",
-        "Tài khoản demo: demo@trustlens.demo, mật khẩu TrustLens#2026. Chọn người nhận, số tiền, mục đích, thời hạn và câu hỏi. Có thể sửa gợi ý ban đầu.",
+        "Tài khoản demo: demo@trustlens.demo, mật khẩu TrustLens#2026. Chọn người nhận, số tiền, mục đích và hạn; có thể sửa câu hỏi mở đầu.",
     ),
     (
-        "3. Phát hành và chia sẻ",
-        "Kiểm tra bản nháp rồi phát hành. Sao chép link hoặc chia sẻ QR riêng cho người nhận. Giao dịch và câu hỏi được khóa.",
+        "3. Mời người nhận",
+        "Bấm Gợi ý câu hỏi, chọn/chỉnh một câu rồi Gửi yêu cầu xác thực. Chia sẻ riêng link mời. Người nhận mở link bằng cửa sổ ẩn danh hoặc trình duyệt khác.",
     ),
     (
-        "4. Người nhận trả lời",
-        "Mở link ở thiết bị/trình duyệt khác. Tham gia tài khoản được mời hoặc khách; trả lời đủ và gửi một lần. Phiên hai chiều cần cả người gửi trả lời.",
+        "4. Trả lời và gửi phản hồi",
+        "Người nhận trả lời và bấm Gửi câu trả lời đúng một lần. Gửi xong ô nhập biến mất; không sửa, hỏi bổ sung hoặc gửi chat tiếp. Người gửi thấy phản hồi ngay qua WS/WSS.",
     ),
     (
-        "5. Xem căn cứ và quyết định",
-        "Người gửi bấm Phân tích. Xem mâu thuẫn, trích dẫn, điều chưa xác minh và hướng dẫn. Xác nhận qua kênh độc lập trước khi chấp thuận hoặc từ chối.",
+        "5. Người gửi tự quyết định",
+        "Người gửi đọc phản hồi, tự chọn Chuyển khoản hoặc Không chuyển rồi Xác nhận. Chi tiết, QR và AI là tùy chọn trong menu. Thử nội dung khác bằng một yêu cầu mới.",
     ),
     (
-        "6. Kiểm tra và quản lý lịch sử",
-        "Scanner hỗ trợ tin nhắn/URL/ảnh/QR/PDF có chữ/TXT. URL không tự được mở. Lịch sử chỉ thuộc tài khoản; hủy phiên mở trước khi xóa nội dung.",
+        "6. Kết quả và lịch sử",
+        "Hai bên thấy lựa chọn cuối và phiên chuyển sang chỉ đọc. Ứng dụng không chuyển tiền; người gửi thao tác riêng tại ngân hàng/ví. Có thể xem lịch sử hoặc hủy phiên mở trước khi xóa nội dung.",
     ),
 ]
 for title, body in steps:
@@ -128,31 +128,35 @@ c.drawString(
 )
 c.save()
 slides = [
-    ("An Tâm AI", "Xác minh trước, chuyển tiền sau.", "01-home"),
+    (
+        "An Tâm AI",
+        "Người nhận gửi câu trả lời realtime; người gửi đọc và tự chọn chuyển hay không.",
+        "single-exchange/04-sender-response",
+    ),
     (
         "Vì sao cần xác minh theo ngữ cảnh?",
         "Người dùng có thể chuyển tiền do bị thao túng. Một câu trả lời đúng chưa đủ xác nhận danh tính. Công cụ đưa câu hỏi, bằng chứng và quyết định về cùng một phiên.",
         None,
     ),
     (
-        "Tạo phiên và khóa giao dịch",
-        "Người gửi nhập số tiền, mục đích, câu hỏi và hạn. Gợi ý chỉ là câu hỏi ban đầu để người gửi duyệt; không có hỏi thích ứng sau phản hồi.",
-        "02-create",
+        "Gợi ý trước khi gửi",
+        "Nhập thông tin khoản tiền để nhận gợi ý. Chọn hoặc chỉnh một câu hỏi trước khi bấm Gửi yêu cầu xác thực. Nội dung được khóa sau khi gửi.",
+        "single-exchange/01-suggested-questions",
     ),
     (
         "Link dùng một lần, hai thiết bị",
         "Link/QR có thời hạn. Người nhận dùng tài khoản được liên kết hoặc tham gia như khách chưa xác minh danh tính.",
-        "03-share",
+        "single-exchange/02-request-sent",
     ),
     (
-        "Phản hồi và phân tích có căn cứ",
-        "Bộ phản hồi được khóa. Phân tích đối chiếu mục đích và số tiền, trích dẫn đoạn có thật và chỉ rõ giới hạn.",
-        "05-analysis",
+        "Trả lời rồi gửi lại",
+        "Một message xác thực: người gửi chọn câu gợi ý trước, người nhận trả lời một lần. WS/WSS chỉ đẩy trạng thái; server chặn mọi lượt chat hoặc phản hồi bổ sung.",
+        "single-exchange/03-recipient-answer",
     ),
     (
         "Con người quyết định",
-        "Người gửi xem căn cứ và xác minh độc lập rồi chấp thuận, từ chối hoặc hủy. An Tâm AI không thực hiện thanh toán.",
-        "06-rejected",
+        "Người gửi đọc câu trả lời rồi chọn chuyển hoặc không chuyển. AI là tùy chọn; không có checklist xác minh bắt buộc. Ứng dụng ghi nhận lựa chọn, không thực hiện thanh toán.",
+        "single-exchange/06-sender-decision",
     ),
     (
         "Kiểm tra, học và ghi nhớ",
@@ -160,8 +164,8 @@ slides = [
         "08-scanner",
     ),
     (
-        "Đo thật, công bố giới hạn",
-        "30 tình huống giả lập offline: precision 0,75; recall 1,0; FPR 0,3333. Bộ quy tắc còn cảnh báo nhầm lời khuyên có từ khóa. Chưa đo LLM ngoài, HTTPS public và thiết bị thật cần môi trường triển khai.",
+        "Kiểm chứng và giới hạn",
+        "16 mục browser QA và 78 test backend PASS, gồm gửi lặp và đồng thời. Thử trực tiếp cổng 8080 và WSS/TLS local, mobile, reconnect và quyết định không gọi AI. Câu trả lời trong phiên không tự chứng minh danh tính. HTTPS public và LLM ngoài chưa nghiệm thu.",
         None,
     ),
 ]
@@ -191,15 +195,24 @@ for title, body, shot in slides:
 c.save()
 # An annotated walkthrough from real QA screens, 112 seconds, no external voice service.
 scenes = [
-    ("01-home", "Xác minh trước, chuyển tiền sau", 12),
-    ("02-create", "Người gửi tạo phiên và duyệt câu hỏi ban đầu", 16),
-    ("03-share", "Chia sẻ link dùng một lần hoặc QR có thời hạn", 12),
-    ("04-recipient", "Người nhận trả lời trên trình duyệt mobile độc lập", 16),
-    ("05-analysis", "Đối chiếu: phiên 500.000đ, phản hồi yêu cầu 2 triệu", 20),
-    ("06-rejected", "Người gửi xem căn cứ và quyết định từ chối", 12),
-    ("08-scanner", "Scanner kiểm tra nội dung, không tự mở URL", 12),
-    ("09-academy", "Học qua tình huống và quiz giả lập", 12),
+    ("single-exchange/01-suggested-questions", "Chọn câu hỏi gợi ý trước rồi gửi yêu cầu một lần", 12),
+    ("single-exchange/02-request-sent", "Người nhận vào phiên qua link hoặc QR riêng", 16),
+    (
+        "single-exchange/03-recipient-answer",
+        "Người nhận gửi câu trả lời một lần; phản hồi realtime",
+        16,
+    ),
+    ("single-exchange/05-response-locked", "Mobile: gửi xong bị khóa, không có ô chat tiếp", 16),
+    (
+        "single-exchange/04-sender-response",
+        "Người gửi đọc phản hồi và tự cân nhắc chuyển hay không",
+        20,
+    ),
+    ("single-exchange/06-sender-decision", "Chỉ người gửi quyết định chuyển hoặc không chuyển", 12),
+    ("single-exchange/07-decision-recorded", "Hai bên xem kết quả; ứng dụng không thực hiện chuyển tiền", 10),
+    ("08-scanner", "AI và Scanner hỗ trợ; quyết định cuối vẫn của người gửi", 10),
 ]
+
 font = ImageFont.truetype(FONT, 25)
 small = ImageFont.truetype(FONT, 18)
 writer = imageio_ffmpeg.write_frames(
@@ -233,30 +246,7 @@ for name, title, duration in scenes:
         )
         writer.send(frame.tobytes())
 writer.close()
-# Package tracked + untracked source, excluding local runtimes and handoff binaries.
-files = (
-    subprocess.check_output(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
-        cwd=ROOT,
-    )
-    .decode()
-    .split("\0")
-)
-with zipfile.ZipFile(
-    OUT / "An_Tam_AI_Source.zip", "w", compression=zipfile.ZIP_DEFLATED
-) as archive:
-    for name in files:
-        if (
-            not name
-            or name.startswith(
-                ("artifacts/", "node_modules/", "frontend/node_modules/", ".git/")
-            )
-            or Path(name).name == ".env"
-        ):
-            continue
-        path = ROOT / name
-        if path.is_file():
-            archive.write(path, name)
+source_archive()
 print(
-    "Handoff created: one A4 guide, eight slides, 112-second annotated walkthrough, source ZIP."
+    "Handoff updated for bilateral verification: guide, 8 slides, 112-second walkthrough, source ZIP."
 )

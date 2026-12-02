@@ -1,3 +1,4 @@
+import uuid
 from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 from app.services.normalize import fold
@@ -25,7 +26,7 @@ class SessionCreate(BaseModel):
     amount_vnd: int = Field(gt=0, le=100_000_000_000, strict=True)
     purpose: str = Field(min_length=3, max_length=2000)
     duration_minutes: int = Field(default=10, ge=1, le=1440)
-    questions: list[str] = Field(min_length=1, max_length=5)
+    questions: list[str] = Field(default_factory=list, max_length=5)
     two_way: bool = False
     remember_related: bool = False
 
@@ -65,6 +66,10 @@ class RedeemRequest(BaseModel):
 
 class DecisionRequest(BaseModel):
     decision: Literal["APPROVED", "REJECTED"]
+    expected_version: int | None = Field(default=None, ge=1)
+    acknowledge_incomplete: bool = False
+    human_confirmed: bool = False
+    note: str = Field(default="", max_length=500)
 
 
 class QuestionRequest(BaseModel):
@@ -96,3 +101,50 @@ class Questions(BaseModel):
     @classmethod
     def validate_questions(cls, values):
         return [check_question(v) for v in values]
+
+
+class ChatMessageCreate(BaseModel):
+    client_message_id: uuid.UUID
+    content: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("content")
+    @classmethod
+    def nonblank(cls, value):
+        if not value.strip():
+            raise ValueError("Tin nhắn không được để trống.")
+        return value.strip()
+
+
+class VerificationQuestionCreate(BaseModel):
+    client_question_id: uuid.UUID
+    question: str = Field(min_length=1, max_length=500)
+
+    @field_validator("question")
+    @classmethod
+    def question_safe(cls, value):
+        return check_question(value)
+
+
+class VerificationAnswerCreate(BaseModel):
+    client_message_id: uuid.UUID
+    answer: str = Field(min_length=1, max_length=2000)
+    expected_answer_revision: int = Field(ge=0)
+
+    @field_validator("answer")
+    @classmethod
+    def nonblank(cls, value):
+        if not value.strip():
+            raise ValueError("Hãy nhập câu trả lời.")
+        return value.strip()
+
+
+class VerificationAnswerReview(BaseModel):
+    client_message_id: uuid.UUID
+    status: Literal["accepted", "needs_clarification"]
+    expected_answer_revision: int = Field(ge=1)
+    note: str = Field(default="", max_length=500)
+
+
+class TransactionConfirmation(BaseModel):
+    client_message_id: uuid.UUID
+    confirmed: bool

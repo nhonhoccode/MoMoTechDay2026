@@ -227,8 +227,8 @@ export default function TransferPage() {
         ];
       }
 
-      // Create the draft only. The sender reviews / edits / dictates the
-      // questions on the session page and publishes from there.
+      // Create the draft only, then hand over to the question step, where the
+      // sender picks or rewrites the single question before publishing.
       const created = await apiPost<{ id: string }>('/sessions', {
         recipient_label: recipient.name.slice(0, 120),
         // Sending it to their account means no link to copy and share.
@@ -240,7 +240,7 @@ export default function TransferPage() {
         two_way: false,
         remember_related: false,
       });
-      router.push(`/verification/${created.id}`);
+      router.push(`/verification/new?draft=${created.id}`);
     } catch (e: any) {
       setError(e.message || 'Không tạo được phiên xác minh.');
       setAskRelation(false);

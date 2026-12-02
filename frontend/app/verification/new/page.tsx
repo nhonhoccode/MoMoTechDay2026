@@ -5,86 +5,108 @@ import Link from "next/link";
 import { apiPost, apiPatch, apiGet, currentUser } from "@/lib/api";
 
 export default function CreateSession() {
-  const [draftId, setDraftId] = useState("");
   const router = useRouter();
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  const [step, setStep] = useState<"details" | "question">("details");
+  const [draftId, setDraftId] = useState("");
   const [recipient, setRecipient] = useState("");
   const [email, setEmail] = useState("");
   const [amount, setAmount] = useState("");
   const [purpose, setPurpose] = useState("");
-  const [duration, setDuration] = useState("10");
-  const [questions, setQuestions] = useState([""]);
-  const [twoWay, setTwoWay] = useState(false);
+  const [duration, setDuration] = useState("30");
+  const [candidates, setCandidates] = useState<string[]>([]);
+  const [selected, setSelected] = useState(0);
+  const [question, setQuestion] = useState("");
+  const [editing, setEditing] = useState(false);
   const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [note, setNote] = useState("");
   useEffect(() => {
     setAuthenticated(!!currentUser());
     const id = new URLSearchParams(window.location.search).get("draft");
     if (id)
-      apiGet<any>(`/sessions/${id}`)
+      apiGet<any>("/sessions/" + id)
         .then((r) => {
-          if (r.status !== "DRAFT") throw new Error("Chỉ sửa được phiên nháp.");
+          if (r.status !== "DRAFT") {
+            router.replace("/verification/" + id);
+            return;
+          }
           setDraftId(id);
           setRecipient(r.recipient_label);
           setEmail(r.recipient_email || "");
           setAmount(String(r.amount_vnd));
           setPurpose(r.purpose);
           setDuration(String(r.duration_minutes));
-          setQuestions(r.questions);
-          setTwoWay(r.two_way);
           setRemember(r.remember_related);
         })
         .catch((e) => setError(e.message));
   }, []);
-  async function suggest() {
+  async function suggest(e: React.FormEvent) {
+    e.preventDefault();
     setBusy(true);
     setError("");
     try {
-      const r = await apiPost<{ questions: string[]; note?: string }>(
-        "/sessions/questions",
-        { purpose },
-      );
-      setQuestions(r.questions);
-      setNote(r.note || "Gợi ý AI: hãy duyệt và sửa trước khi phát hành.");
+      const r = await apiPost<{ questions: string[] }>("/sessions/questions", {
+        purpose,
+      });
+      setCandidates(r.questions);
+      setSelected(0);
+      setQuestion(r.questions[0]);
+      setEditing(false);
+      setStep("question");
     } catch (e: any) {
       setError(e.message);
     } finally {
       setBusy(false);
     }
   }
-  async function create(e: React.FormEvent) {
+  async function send(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError("");
+    let saved = draftId;
     try {
-      const r = await (draftId ? apiPatch : apiPost)<{ id: string }>(
-        draftId ? `/sessions/${draftId}` : "/sessions",
+      if (saved) {
+        const existing = await apiGet<{ status: string }>("/sessions/" + saved);
+        if (existing.status !== "DRAFT") {
+          router.replace("/verification/" + saved);
+          return;
+        }
+      }
+      const r = await (saved ? apiPatch : apiPost)<{ id: string }>(
+        saved ? "/sessions/" + saved : "/sessions",
         {
           recipient_label: recipient,
           recipient_email: email || null,
           amount_vnd: Number(amount),
           purpose,
           duration_minutes: Number(duration),
-          questions,
-          two_way: twoWay,
+          questions: [question.trim()],
+          two_way: false,
           remember_related: remember,
         },
       );
-      router.push(`/verification/${r.id}`);
+      saved = r.id;
+      setDraftId(r.id);
+      const published = await apiPost<{ invitation_url: string }>(
+        "/sessions/" + r.id + "/publish",
+        {},
+      );
+      sessionStorage.setItem("antam_invite_" + r.id, published.invitation_url);
+      router.replace("/verification/" + r.id);
     } catch (e: any) {
-      setError(e.message);
+      setError((saved ? "Yêu cầu đã được lưu. " : "") + e.message);
     } finally {
       setBusy(false);
     }
   }
-  if (authenticated === null) return <p>Đang kiểm tra tài khoản…</p>;
+  if (authenticated === null) return <p>Đang mở…</p>;
   if (!authenticated)
     return (
-      <div className="panel-pad space-y-4">
-        <h1 className="display text-3xl">Đăng nhập để tạo phiên</h1>
-        <p>Lịch sử và quyền quyết định gắn với tài khoản của anh/chị.</p>
+      <div className="space-y-5 py-8">
+        <h1 className="text-2xl font-semibold text-white">
+          Gửi yêu cầu xác thực
+        </h1>
         <Link
           className="btn-primary"
           href="/login"
@@ -97,163 +119,187 @@ export default function CreateSession() {
       </div>
     );
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <header>
-        <p className="eyebrow">Xác minh trước, chuyển tiền sau</p>
-        <h1 className="display mt-3 text-3xl">Tạo phiên xác minh</h1>
-        <p className="mt-3">
-          Đặt câu hỏi theo tình huống. Người nhận trả lời, anh/chị xem xét và
-          quyết định.
-        </p>
-      </header>
-      <form onSubmit={create} className="panel-pad space-y-5">
-        <label className="block">
-          Tên người nhận
-          <input
-            className="input mt-2"
-            required
-            maxLength={120}
-            value={recipient}
-            onChange={(e) => setRecipient(e.target.value)}
-          />
-        </label>
-        <label className="block">
-          Email tài khoản người nhận (tùy chọn)
-          <input
-            type="email"
-            className="input mt-2"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <span className="mt-2 block text-sm">
-            Để trống để mời khách qua link. Khách sẽ mang nhãn chưa xác minh
-            danh tính.
-          </span>
-        </label>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <label>
-            Số tiền VND
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold text-white">
+          {step === "details"
+            ? "Xác thực trước khi chuyển"
+            : "Chọn câu hỏi xác thực"}
+        </h1>
+        {step === "question" && (
+          <p className="mt-2 text-sm text-slate-500">
+            Chọn một câu. Yêu cầu chỉ gửi một lần.
+          </p>
+        )}
+      </div>
+      {step === "details" ? (
+        <form onSubmit={suggest} className="space-y-5">
+          <div className="grid grid-cols-2 gap-4">
+            <label className="block text-sm font-medium text-white">
+              Tên người nhận
+              <input
+                className="input mt-2"
+                required
+                maxLength={120}
+                value={recipient}
+                onChange={(e) => setRecipient(e.target.value)}
+                placeholder="Ví dụ: Mẹ Minh"
+              />
+            </label>
+            <label className="block text-sm font-medium text-white">
+              Số tiền (VND)
+              <input
+                className="input mt-2"
+                inputMode="numeric"
+                required
+                value={
+                  amount
+                    ? new Intl.NumberFormat("vi-VN").format(Number(amount))
+                    : ""
+                }
+                onChange={(e) =>
+                  setAmount(e.target.value.replace(/\D/g, "").slice(0, 12))
+                }
+                placeholder="1.000.000"
+              />
+            </label>
+          </div>
+          <label className="block text-sm font-medium text-white">
+            Mục đích
             <input
               className="input mt-2"
-              type="number"
-              min={1}
-              max={100000000000}
-              step={1}
               required
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              minLength={3}
+              maxLength={2000}
+              value={purpose}
+              onChange={(e) => setPurpose(e.target.value)}
+              placeholder="Ví dụ: Tiền chữa bệnh"
             />
           </label>
-          <label>
-            Thời hạn (phút)
-            <input
-              className="input mt-2"
-              type="number"
-              min={1}
-              max={1440}
-              required
-              value={duration}
-              onChange={(e) => setDuration(e.target.value)}
-            />
-            <span className="text-sm">
-              Từ 1 phút đến 24 giờ, bắt đầu khi phát hành.
-            </span>
-          </label>
-        </div>
-        <label className="block">
-          Mục đích chuyển tiền
-          <textarea
-            className="input mt-2"
-            required
-            minLength={3}
-            maxLength={2000}
-            value={purpose}
-            onChange={(e) => setPurpose(e.target.value)}
-          />
-        </label>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2>Câu hỏi ban đầu</h2>
+          <details className="text-sm">
+            <summary className="cursor-pointer py-2 text-slate-500">
+              Thời hạn & tùy chọn
+            </summary>
+            <div className="mt-3 space-y-4 rounded-xl bg-ink-850 p-4">
+              <label className="block">
+                Thời hạn (phút)
+                <input
+                  className="input mt-2"
+                  type="number"
+                  min={1}
+                  max={1440}
+                  required
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                />
+              </label>
+              <label className="block">
+                Email tài khoản người nhận (không bắt buộc)
+                <input
+                  className="input mt-2"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </label>
+              <label className="flex gap-3">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                />
+                Liên kết với lịch sử riêng của tôi.
+              </label>
+            </div>
+          </details>
+          <button className="btn-primary w-full" disabled={busy}>
+            {busy ? "Đang gợi ý…" : "Gợi ý câu hỏi"}
+          </button>
+        </form>
+      ) : (
+        <form onSubmit={send} className="space-y-4">
+          <fieldset className="space-y-3">
+            <legend className="sr-only">Câu hỏi được gợi ý</legend>
+            {candidates.map((text, i) => (
+              <label
+                key={i}
+                className={
+                  "flex cursor-pointer gap-3 rounded-2xl border p-4 " +
+                  (selected === i
+                    ? "border-[rgb(var(--momo))] bg-banana-soft"
+                    : "border-[rgb(var(--line)/0.12)]")
+                }
+              >
+                <input
+                  type="radio"
+                  name="suggested-question"
+                  checked={selected === i}
+                  disabled={busy}
+                  onChange={() => {
+                    setSelected(i);
+                    setQuestion(text);
+                    setEditing(false);
+                  }}
+                />
+                <span className="text-base text-slate-200">{text}</span>
+              </label>
+            ))}
+          </fieldset>
           <button
             type="button"
-            className="btn-ghost"
-            disabled={busy || purpose.trim().length < 3}
-            onClick={suggest}
+            className="min-h-11 text-sm underline"
+            onClick={() => setEditing(!editing)}
           >
-            Gợi ý câu hỏi
+            Chỉnh câu hỏi đã chọn
           </button>
-        </div>
-        <p className="text-sm">
-          Không hỏi OTP, mật khẩu, CCCD, thông tin thẻ hay bí mật. Tối đa 5 câu
-          hỏi.
-        </p>
-        {note && <p role="status">{note}</p>}
-        {questions.map((q, i) => (
-          <div key={i} className="flex items-start gap-2">
-            <label className="flex-1">
-              Câu {i + 1}
+          {editing && (
+            <div>
+              <label htmlFor="selected-question" className="text-sm">
+                Câu hỏi sẽ gửi
+              </label>
               <textarea
+                id="selected-question"
                 className="input mt-2"
                 required
                 maxLength={500}
-                value={q}
-                onChange={(e) =>
-                  setQuestions(
-                    questions.map((v, j) => (j === i ? e.target.value : v)),
-                  )
-                }
+                rows={3}
+                value={question}
+                disabled={busy}
+                onChange={(e) => setQuestion(e.target.value)}
               />
-            </label>
+            </div>
+          )}
+          <div className="flex gap-3">
             <button
               type="button"
-              aria-label={`Xóa câu ${i + 1}`}
-              className="btn-ghost mt-8"
-              disabled={questions.length === 1}
-              onClick={() => setQuestions(questions.filter((_, j) => j !== i))}
+              className="btn-ghost"
+              disabled={busy}
+              onClick={() => setStep("details")}
             >
-              Xóa
+              Quay lại
+            </button>
+            <button
+              className="btn-primary flex-1"
+              disabled={busy || !question.trim()}
+            >
+              {busy ? "Đang gửi…" : "Gửi yêu cầu xác thực"}
             </button>
           </div>
-        ))}
-        {questions.length < 5 && (
-          <button
-            className="btn-ghost"
-            type="button"
-            onClick={() => setQuestions([...questions, ""])}
-          >
-            Thêm câu hỏi
-          </button>
-        )}
-        <label className="flex gap-3">
-          <input
-            type="checkbox"
-            checked={twoWay}
-            onChange={(e) => setTwoWay(e.target.checked)}
-          />
-          Xác minh hai chiều: người nhận cũng đặt câu hỏi, anh/chị trả lời trước
-          khi phân tích.
-        </label>
-        <label className="flex gap-3">
-          <input
-            type="checkbox"
-            checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
-          />
-          Cho phép liên kết phiên này với các tình huống tương tự trong lịch sử
-          riêng của tôi.
-        </label>
-        <p className="text-sm">
-          Dữ liệu đang là bản nháp. Sau khi phát hành, thay đổi giao dịch hoặc
-          câu hỏi cần tạo phiên mới.
+        </form>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-critical-400">
+          {error}
+          {draftId && (
+            <>
+              {" "}
+              <Link className="underline" href={"/verification/" + draftId}>
+                Mở yêu cầu đã lưu
+              </Link>
+            </>
+          )}
         </p>
-        {error && (
-          <p role="alert" className="text-critical-400">
-            {error}
-          </p>
-        )}
-        <button className="btn-primary w-full" disabled={busy}>
-          {busy ? "Đang xử lý…" : "Lưu bản nháp và xem lại"}
-        </button>
-      </form>
+      )}
     </div>
   );
 }

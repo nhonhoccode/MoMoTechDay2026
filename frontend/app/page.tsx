@@ -21,8 +21,8 @@ const STEPS = [
   },
   {
     n: '02',
-    title: 'Nhận phản hồi và xem căn cứ',
-    body: 'Người nhận trả lời qua link hoặc QR. Hệ thống phân tích điểm đáng ngờ và thông tin còn thiếu.',
+    title: 'Trò chuyện và xem căn cứ',
+    body: 'Hai bên vào phòng chat qua link hoặc QR, trao đổi trực tiếp và xem phân tích cuộc trò chuyện.',
   },
   {
     n: '03',
