@@ -11,6 +11,7 @@ import {
   date,
 } from "@/lib/verification";
 import { useSessionRoom } from "@/lib/useSessionRoom";
+import FullScreenPage from "@/components/FullScreenPage";
 import VerificationExchange from "@/components/verification/VerificationExchange";
 import TransferDecision from "@/components/verification/TransferDecision";
 import styles from "@/components/verification/room.module.css";
@@ -131,17 +132,20 @@ export default function Session({ params }: { params: { id: string } }) {
     !!data && data.status !== "DRAFT" && !ended && connection === "connected";
   if (!data)
     return (
-      <div ref={frame} className={styles.room}>
-        <div className="m-auto space-y-3 px-6 text-center">
-          <h1 className="text-xl">An Tâm AI</h1>
-          <p role={room.error ? "alert" : "status"}>
-            {room.error || "Đang kết nối…"}
-          </p>
-          <Link href="/history" className="text-sm underline">
-            Về lịch sử
-          </Link>
+      <>
+        <FullScreenPage />
+        <div ref={frame} className={styles.room}>
+          <div className="m-auto space-y-3 px-6 text-center">
+            <h1 className="text-base font-medium text-white">An Tâm AI</h1>
+            <p className="text-sm text-slate-500" role={room.error ? "alert" : "status"}>
+              {room.error || "Đang kết nối…"}
+            </p>
+            <Link href="/history" className="btn-ghost !px-4 !py-2 !text-xs">
+              Về lịch sử
+            </Link>
+          </div>
         </div>
-      </div>
+      </>
     );
   const sender = data.role === "sender";
   const hasReply = data.verification_exchange.submitted;
@@ -158,6 +162,8 @@ export default function Session({ params }: { params: { id: string } }) {
             ? "Chưa trực tuyến"
             : "Đang chờ tham gia";
   return (
+    <>
+    <FullScreenPage />
     <div
       ref={frame}
       className={styles.room}
@@ -203,7 +209,10 @@ export default function Session({ params }: { params: { id: string } }) {
       {sender &&
         !data.recipient_joined &&
         !ended &&
-        data.status !== "DRAFT" && (
+        data.status !== "DRAFT" &&
+        // A linked recipient already has the request in their account; an
+        // invite link here would be noise.
+        data.identity_status !== "linked_account" && (
           <div className={styles.invite}>
             <p>Mời người nhận trả lời một lần</p>
             <button onClick={invite} disabled={busy}>
@@ -258,7 +267,7 @@ export default function Session({ params }: { params: { id: string } }) {
                 : "Người gửi thực hiện chuyển tiền ngoài ứng dụng này."}
             </p>
           )}
-          {sender && <Link href="/verification/new">Tạo phiên mới</Link>}
+          {sender && <Link href="/transfer">Tạo phiên mới</Link>}
         </section>
       )}
       <dialog
@@ -418,7 +427,7 @@ export default function Session({ params }: { params: { id: string } }) {
             )}
             {sender && data.status === "DRAFT" && (
               <Link
-                href={"/verification/new?draft=" + data.id}
+                href="/transfer"
                 className="underline"
               >
                 Sửa thông tin
@@ -473,5 +482,6 @@ export default function Session({ params }: { params: { id: string } }) {
         )}
       </dialog>
     </div>
+    </>
   );
 }

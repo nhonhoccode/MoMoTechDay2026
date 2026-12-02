@@ -64,7 +64,7 @@ export default function History() {
         </Link>
       ) : (
         <>
-          <Link className="btn-primary" href="/verification/new">
+          <Link className="btn-primary" href="/transfer">
             Tạo phiên
           </Link>
           {error && (
