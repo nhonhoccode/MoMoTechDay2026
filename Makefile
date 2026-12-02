@@ -65,6 +65,9 @@ model: ## Chỉ số mô hình
 
 deploy-production: ## Pull nhánh prod/v1 và deploy stack production trên VPS
 	@set -eu; \
+	mkdir -p "$$HOME/.cache/momotechday"; \
+	exec 9>"$$HOME/.cache/momotechday/deploy.lock"; \
+	flock --wait 1800 9; \
 	if [ -n "$$(git status --porcelain)" ]; then \
 		echo 'Refusing to deploy with local source changes.' >&2; \
 		exit 1; \
