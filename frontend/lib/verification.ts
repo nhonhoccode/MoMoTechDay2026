@@ -3,8 +3,8 @@ export const STATUS: Record<string, string> = {
   OPEN: "Phòng chat đang mở",
   SUBMITTED: "Đang trò chuyện",
   REVIEW_READY: "Sẵn sàng xem xét",
-  APPROVED: "Đã chấp thuận",
-  REJECTED: "Đã từ chối",
+  APPROVED: "Người gửi chọn chuyển khoản",
+  REJECTED: "Người gửi chọn không chuyển",
   EXPIRED: "Đã hết hạn",
   CANCELLED: "Đã hủy",
 };
@@ -33,6 +33,17 @@ export type Verification = {
   chat_sequence: number;
   has_more_messages: boolean;
   recipient_joined: boolean;
+  verification_questions: VerificationQuestion[];
+  verification_progress: VerificationProgress;
+  participant_confirmations: Record<string, { confirmed: boolean; at: string }>;
+  transfer_decision: "will_transfer" | "will_not_transfer" | null;
+  decision_context: {
+    human_confirmed?: boolean;
+    acknowledged_incomplete?: boolean;
+    unresolved_issues?: { code: string; label: string }[];
+    note?: string;
+    ai_used?: boolean;
+  };
   role: "sender" | "recipient";
   recipient_label: string;
   amount_vnd: number;
@@ -67,6 +78,9 @@ export type ChatMessage = {
   client_message_id: string;
   sender_role: "sender" | "recipient";
   content: string;
+  kind: "text" | "question" | "answer" | "review" | "confirmation";
+  question_id: string | null;
+  details: Record<string, unknown>;
   created_at: string;
 };
 export type PendingMessage = {
@@ -75,3 +89,58 @@ export type PendingMessage = {
   failed: boolean;
   error?: string;
 };
+
+export type VerificationQuestion = {
+  id: string;
+  asker_role: "sender" | "recipient";
+  question: string;
+  answer: string | null;
+  answer_revision: number;
+  answered_at: string | null;
+  review_status:
+    | "unanswered"
+    | "awaiting_review"
+    | "accepted"
+    | "needs_clarification";
+  review_note: string;
+  reviewed_at: string | null;
+  created_at: string;
+};
+export type VerificationProgress = {
+  ready: boolean;
+  total_questions: number;
+  accepted_questions: number;
+  issues: { code: string; label: string }[];
+  roles: Record<
+    "sender" | "recipient",
+    {
+      asked: number;
+      to_answer: number;
+      to_review: number;
+      accepted: number;
+      confirmed_transaction: boolean;
+    }
+  >;
+  next_actions: Record<
+    "sender" | "recipient",
+    {
+      kind: "ask" | "answer" | "review" | "confirm" | "wait" | "decide";
+      title: string;
+      detail: string;
+      question_id?: string;
+    }
+  >;
+};
+export type RoomMutation = (
+  path: string,
+  body: unknown,
+) => Promise<Verification>;
+export function newRequestId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
+    (
+      Number(c) ^
+      (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))
+    ).toString(16),
+  );
+}

@@ -30,7 +30,7 @@ def now(db):
 
 
 def event(db, s, actor, role, action):
-    from app.services import room_broker  # registers commit hooks
+    from app.services import room_broker  # noqa: F401 - registers commit hooks
 
     db.info.setdefault("room_changes", set()).add(str(s.id))
     db.add(
@@ -104,7 +104,19 @@ def snapshot(db, s, role):
     from app.services.chat import recent
 
     messages = recent(db, s.id)
+    from app.services import verification_flow as flow
+
+    verification_questions = flow.questions(db, s.id)
     return {
+        "verification_questions": verification_questions,
+        "verification_progress": flow.summary(s, verification_questions),
+        "participant_confirmations": s.participant_confirmations or {},
+        "decision_context": s.decision_context or {},
+        "transfer_decision": "will_transfer"
+        if s.status == "APPROVED"
+        else "will_not_transfer"
+        if s.status == "REJECTED"
+        else None,
         "messages": messages,
         "chat_sequence": s.chat_sequence,
         "has_more_messages": bool(messages and messages[0]["sequence"] > 1),
@@ -155,7 +167,7 @@ def snapshot(db, s, role):
             }
             for e in rows
         ],
-        "notice": "Chấp thuận chỉ ghi nhận quyết định trong An Tâm AI; bạn tự quyết định thanh toán bên ngoài.",
+        "notice": "Người gửi tự quyết định có chuyển khoản hay không. Ứng dụng ghi nhận lựa chọn; tiền được chuyển tại ngân hàng/ví do người gửi sử dụng.",
     }
 
 
@@ -337,6 +349,9 @@ def analyze(db, sid, user):
     from app.services.chat import recent
 
     s.chat_messages = recent(db, s.id, limit=100)
+    from app.services.verification_flow import questions
+
+    s.verification_questions = questions(db, s.id)
     try:
         result = analyze_session(s)
         result["chat_sequence"] = s.chat_sequence
@@ -366,7 +381,17 @@ def analyze(db, sid, user):
     return snapshot(db, s, role)
 
 
-def decide(db, sid, decision, user):
+def decide(
+    db,
+    sid,
+    decision,
+    user,
+    *,
+    expected_version=None,
+    acknowledge_incomplete=False,
+    human_confirmed=False,
+    note="",
+):
     s = get_locked(db, sid)
     role = access(db, s, user, None)
     if role != "sender":
@@ -374,13 +399,36 @@ def decide(db, sid, decision, user):
     fresh(db, s)
     if s.status == decision:
         return snapshot(db, s, role)
-    allowed = (
-        {"REVIEW_READY"}
-        if decision == "APPROVED"
-        else {"OPEN", "SUBMITTED", "REVIEW_READY"}
-    )
-    if s.status not in allowed:
+    if s.status not in {"OPEN", "SUBMITTED", "REVIEW_READY"}:
         raise HTTPException(409, "Không thể quyết định ở trạng thái hiện tại.")
+    if expected_version is not None and expected_version != s.version:
+        raise HTTPException(
+            409,
+            "Phiên vừa có cập nhật. Hãy xem lại câu trả lời và xác nhận quyết định một lần nữa.",
+        )
+    from app.services import verification_flow as flow
+
+    progress = flow.summary(s, flow.questions(db, s.id))
+    if decision == "APPROVED":
+        if not human_confirmed or expected_version is None:
+            raise HTTPException(
+                409, "Người gửi cần xem lại và tự xác nhận quyết định chuyển khoản."
+            )
+        if not progress["ready"] and not acknowledge_incomplete:
+            raise HTTPException(
+                409,
+                "Còn mục chưa xác minh. Hãy xem lại hoặc xác nhận đã biết các mục chưa hoàn tất.",
+            )
+    s.decision_context = {
+        "human_confirmed": bool(human_confirmed),
+        "verification_version": s.version,
+        "acknowledged_incomplete": bool(
+            acknowledge_incomplete and not progress["ready"]
+        ),
+        "unresolved_issues": progress["issues"],
+        "note": note.strip(),
+        "ai_used": bool(s.analysis),
+    }
     s.status = decision
     s.decided_at = now(db)
     s.decided_by = user.id

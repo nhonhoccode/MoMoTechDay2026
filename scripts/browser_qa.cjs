@@ -3,15 +3,16 @@ const { chromium } = require(
 );
 const fs = require("fs");
 const path = require("path");
+let runningBrowser;
 (async () => {
   const base = process.env.QA_WEB_URL || "http://localhost:8080";
-  const out = path.join(__dirname, "..", "artifacts", "realtime");
+  const out = path.join(__dirname, "..", "artifacts", "verification-flow");
   fs.mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch({
+  const browser = (runningBrowser = await chromium.launch({
     executablePath: process.env.CHROME_EXECUTABLE || "/usr/bin/google-chrome",
     headless: true,
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
-  });
+  }));
   const sender = await browser.newContext({
     viewport: { width: 1360, height: 980 },
     ignoreHTTPSErrors: true,
@@ -45,134 +46,272 @@ const path = require("path");
   const mobile = await recipient.newPage();
   const errors = [];
   const sockets = [];
-  let roomGets = 0;
+  let roomGets = 0,
+    analyses = 0;
   for (const p of [page, mobile]) {
     p.on("pageerror", (e) => errors.push(e.message));
-    p.on("websocket", (ws) => sockets.push(ws.url()));
+    p.on("websocket", (ws) => {
+      if (/\/sessions\/[^/]+\/ws$/.test(new URL(ws.url()).pathname))
+        sockets.push(ws.url());
+    });
     p.on("request", (r) => {
       if (
         r.method() === "GET" &&
         /\/api\/v1\/sessions\/[0-9a-f-]+$/.test(new URL(r.url()).pathname)
       )
         roomGets++;
+      if (/\/sessions\/[^/]+\/analyze$/.test(new URL(r.url()).pathname))
+        analyses++;
     });
   }
   async function shot(p, name) {
+    await p.evaluate(() => window.scrollTo(0, 0));
     await p.screenshot({ path: path.join(out, name + ".png"), fullPage: true });
+  }
+  function card(p, q) {
+    return p.getByRole("article", { name: "Câu hỏi: " + q, exact: true });
+  }
+  async function create(name) {
+    await page.goto(base + "/verification/new");
+    await page.getByLabel("Tên người nhận", { exact: true }).fill(name);
+    await page
+      .getByLabel("Số tiền dự định chuyển (VND)", { exact: true })
+      .fill("500000");
+    await page
+      .getByLabel("Mục đích chuyển tiền", { exact: true })
+      .fill("Mua sách đã thỏa thuận — dữ liệu giả lập");
+    await page
+      .getByRole("button", { name: "Tạo phiên & lấy link mời", exact: true })
+      .click();
+    await page.waitForURL(/\/verification\/[0-9a-f-]+$/);
+    await page.getByText("Đã kết nối", { exact: true }).waitFor();
+    await page.getByLabel("Link mời người nhận", { exact: true }).waitFor();
+    return page.url().split("/").pop();
+  }
+  async function decide(value, incomplete = false) {
+    await page
+      .getByRole("button", {
+        name:
+          value === "yes" ? "Tôi sẽ chuyển khoản" : "Tôi không chuyển khoản",
+        exact: true,
+      })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await dialog.waitFor();
+    if (value === "yes" && incomplete) {
+      if (
+        !(await dialog
+          .getByRole("button", {
+            name: "Ghi nhận: tôi sẽ chuyển khoản",
+            exact: true,
+          })
+          .isDisabled())
+      )
+        throw Error("incomplete decision not acknowledged");
+      await dialog
+        .getByRole("checkbox", { name: /Tôi đã xem các mục chưa hoàn tất/ })
+        .check();
+    }
+    await dialog
+      .getByRole("checkbox", { name: /Tôi hiểu đây là quyết định của tôi/ })
+      .check();
+    await dialog
+      .getByRole("button", {
+        name:
+          value === "yes"
+            ? "Ghi nhận: tôi sẽ chuyển khoản"
+            : "Ghi nhận: tôi không chuyển khoản",
+        exact: true,
+      })
+      .click();
+    await page
+      .getByRole("heading", {
+        name:
+          value === "yes"
+            ? "Người gửi đã chọn chuyển khoản"
+            : "Người gửi đã chọn không chuyển khoản",
+        exact: true,
+      })
+      .waitFor();
   }
   await page.goto(base + "/login");
   await page.locator("input").nth(0).fill("demo@trustlens.demo");
   await page.locator("input[type=password]").fill("TrustLens#2026");
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
   await page.waitForURL("**/history");
-  await page.goto(base + "/verification/new");
-  await page
-    .getByLabel("Tên người nhận", { exact: true })
-    .fill("Minh — chat demo");
-  await page.getByLabel("Số tiền VND", { exact: true }).fill("500000");
-  await page
-    .getByLabel("Mục đích chuyển tiền", { exact: true })
-    .fill("Mua sách theo thỏa thuận");
-  await page
-    .getByRole("button", { name: "Lưu bản nháp và xem lại", exact: true })
-    .click();
-  await page.waitForURL(/\/verification\/[0-9a-f-]+$/);
-  const sid = page.url().split("/").pop();
-  page.on("dialog", (d) => d.accept());
-  await page.getByText("Đã kết nối", { exact: true }).waitFor();
-  await page
-    .getByRole("button", { name: "Mở phòng và lấy link mời", exact: true })
-    .click();
-  const invitation = await page.locator("input[readonly]").inputValue();
-  const inviteUrl = new URL(invitation);
+  const sid = await create("Minh — phiên xác minh demo");
+  await shot(page, "01-invitation");
+  const invitation = await page
+    .getByLabel("Link mời người nhận", { exact: true })
+    .inputValue();
+  const url = new URL(invitation);
   const origin = new URL(base);
-  inviteUrl.protocol = origin.protocol;
-  inviteUrl.host = origin.host;
-  await page.getByAltText("QR mời vào phòng chat").waitFor();
-  await shot(page, "01-room-open");
-  await mobile.goto(inviteUrl.href);
+  url.protocol = origin.protocol;
+  url.host = origin.host;
+  await mobile.goto(url.href);
   await mobile
-    .getByRole("button", { name: "Vào phòng chat", exact: true })
+    .getByRole("button", { name: "Vào phiên xác minh", exact: true })
     .click();
   await mobile.waitForURL(/\/verification\/[0-9a-f-]+$/);
   await mobile.getByText("Đã kết nối", { exact: true }).waitFor();
-  const first = "Tôi cần 2 triệu, chuyển tiền ngay để nhận sách.";
-  await mobile
-    .getByRole("textbox", { name: "Tin nhắn", exact: true })
-    .fill(first);
-  await page
-    .getByText("Người kia đang nhập tin nhắn…", { exact: true })
+  const sq = "Bạn có thể xác nhận mục đích nhận khoản tiền này không?";
+  const answerOne = "Mua sách đã thống nhất, 500.000 đồng và nhận trực tiếp.";
+  await card(mobile, sq)
+    .getByRole("textbox", { name: "Câu trả lời của bạn", exact: true })
+    .fill(answerOne);
+  await mobile.getByRole("tab", { name: /Tôi đã hỏi/ }).click();
+  await mobile.getByRole("tab", { name: /Cần tôi trả lời/ }).click();
+  await mobile.getByRole("button", { name: /^Trao đổi thêm/ }).click();
+  await mobile.getByRole("button", { name: /^Câu hỏi xác minh/ }).click();
+  if (
+    (await card(mobile, sq)
+      .getByRole("textbox", { name: "Câu trả lời của bạn", exact: true })
+      .inputValue()) !== answerOne
+  )
+    throw Error("draft lost on tab change");
+  await card(mobile, sq)
+    .getByRole("button", { name: "Gửi câu trả lời", exact: true })
+    .click();
+  await card(page, sq).getByText(answerOne, { exact: true }).waitFor();
+  await shot(mobile, "02-answer");
+  await card(page, sq)
+    .getByRole("button", { name: "Khớp thông tin tôi biết", exact: true })
+    .click();
+  await card(mobile, sq)
+    .getByText("Người hỏi đã đánh dấu khớp", { exact: true })
     .waitFor();
-  await mobile.getByRole("button", { name: "Gửi", exact: true }).click();
-  await page.getByRole("log").getByText(first, { exact: true }).waitFor();
-  const reply = "Phiên của mình là 500.000 đồng. Vì sao bạn cần số tiền khác?";
+  const rq = "Bạn chuyển khoản theo thỏa thuận nào giữa chúng ta?";
+  await mobile
+    .getByRole("textbox", { name: "Đặt câu hỏi cho người gửi", exact: true })
+    .fill(rq);
+  await mobile
+    .getByRole("button", { name: "Gửi câu hỏi", exact: true })
+    .click();
+  await page.getByRole("tab", { name: /Cần tôi trả lời/ }).click();
+  await card(page, rq)
+    .getByRole("textbox", { name: "Câu trả lời của bạn", exact: true })
+    .fill("Thanh toán sách đã xem, nhận trực tiếp.");
+  await card(page, rq)
+    .getByRole("button", { name: "Gửi câu trả lời", exact: true })
+    .click();
+  await card(mobile, rq)
+    .getByText("Thanh toán sách đã xem, nhận trực tiếp.", { exact: true })
+    .waitFor();
+  await card(mobile, rq)
+    .getByRole("button", { name: "Cần làm rõ", exact: true })
+    .click();
+  await card(mobile, rq)
+    .getByLabel("Bạn muốn bên kia làm rõ điều gì?", { exact: true })
+    .fill("Bạn xác nhận lại thời điểm giao sách giúp tôi.");
+  await card(mobile, rq)
+    .getByRole("button", { name: "Gửi yêu cầu làm rõ", exact: true })
+    .click();
+  await card(page, rq)
+    .getByText("Bạn xác nhận lại thời điểm giao sách giúp tôi.", {
+      exact: false,
+    })
+    .waitFor();
+  await card(page, rq)
+    .getByRole("textbox", { name: "Câu trả lời của bạn", exact: true })
+    .fill("Thanh toán sách đã xem, nhận trực tiếp chiều nay.");
+  await card(page, rq)
+    .getByRole("button", { name: "Gửi câu trả lời bổ sung", exact: true })
+    .click();
+  await card(mobile, rq)
+    .getByText("Thanh toán sách đã xem, nhận trực tiếp chiều nay.", {
+      exact: true,
+    })
+    .waitFor();
+  await card(mobile, rq)
+    .getByRole("button", { name: "Khớp thông tin tôi biết", exact: true })
+    .click();
   await page
-    .getByRole("textbox", { name: "Tin nhắn", exact: true })
-    .fill(reply);
-  await page.getByRole("button", { name: "Gửi", exact: true }).click();
-  await mobile.getByRole("log").getByText(reply, { exact: true }).waitFor();
-  await shot(page, "02-two-way-chat");
-  await shot(mobile, "03-mobile-chat");
+    .getByRole("button", { name: "Thông tin đúng với tôi", exact: true })
+    .click();
+  await mobile
+    .getByRole("button", { name: "Thông tin đúng với tôi", exact: true })
+    .click();
+  await page
+    .getByText("Đã hoàn tất các mục đối chiếu", { exact: true })
+    .waitFor();
+  await mobile
+    .getByRole("heading", { name: "Chờ người gửi quyết định", exact: true })
+    .waitFor();
+  if (
+    await mobile
+      .getByRole("button", { name: "Tôi sẽ chuyển khoản", exact: true })
+      .count()
+  )
+    throw Error("recipient can decide");
+  await shot(page, "03-verified");
+  await shot(mobile, "04-mobile-verified");
+  await page.getByRole("button", { name: /^Trao đổi thêm/ }).click();
+  await mobile.getByRole("button", { name: /^Trao đổi thêm/ }).click();
   await mobile.evaluate(() => (window.__qaDropNext = true));
-  const retried = "Tin nhắn kiểm tra kết nối lại, chỉ gửi một lần.";
+  const text = "Tin nhắn thử nối lại, chỉ lưu một lần.";
   await mobile
     .getByRole("textbox", { name: "Tin nhắn", exact: true })
-    .fill(retried);
+    .fill(text);
   await mobile.getByRole("button", { name: "Gửi", exact: true }).click();
-  await mobile
-    .getByText("Đã kết nối", { exact: true })
-    .waitFor({ timeout: 20000 });
-  await page.getByRole("log").getByText(retried, { exact: true }).waitFor();
+  await page.getByRole("log").getByText(text, { exact: true }).waitFor();
   await mobile.reload();
   await mobile.getByText("Đã kết nối", { exact: true }).waitFor();
-  await mobile.getByRole("log").getByText(first, { exact: true }).waitFor();
+  await mobile.getByRole("button", { name: /^Trao đổi thêm/ }).click();
+  await mobile.getByRole("log").getByText(text, { exact: true }).waitFor();
   if (
-    (await mobile
-      .getByRole("log")
-      .getByText(retried, { exact: true })
-      .count()) !== 1
+    (await mobile.getByRole("log").getByText(text, { exact: true }).count()) !==
+    1
   )
-    throw Error("duplicate on reconnect");
+    throw Error("duplicate after reconnect");
   await page
-    .getByRole("button", { name: "Phân tích cuộc trò chuyện", exact: true })
+    .getByRole("button", { name: "Tôi sẽ chuyển khoản", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.waitFor();
+  if (await dialog.getByText("Còn mục chưa hoàn tất", { exact: true }).count())
+    throw Error("completed checks lost");
+  await shot(page, "05-sender-decision");
+  await dialog
+    .getByRole("checkbox", { name: /Tôi hiểu đây là quyết định của tôi/ })
+    .check();
+  await dialog
+    .getByRole("button", { name: "Ghi nhận: tôi sẽ chuyển khoản", exact: true })
     .click();
   await page
-    .getByRole("heading", { name: "Mâu thuẫn cần làm rõ", exact: true })
-    .waitFor();
-  await shot(page, "04-analysis");
-  const changed = "Mình muốn làm rõ thêm trước khi quyết định.";
-  await mobile
-    .getByRole("textbox", { name: "Tin nhắn", exact: true })
-    .fill(changed);
-  await mobile.getByRole("button", { name: "Gửi", exact: true }).click();
-  await page.getByRole("log").getByText(changed, { exact: true }).waitFor();
-  await page
-    .getByRole("button", { name: "Chấp thuận phiên", exact: true })
-    .waitFor({ state: "detached" });
-  await page
-    .getByRole("button", { name: "Phân tích cuộc trò chuyện", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Chấp thuận phiên", exact: true })
-    .waitFor();
-  await page.getByRole("button", { name: "Từ chối", exact: true }).click();
-  await page
-    .getByRole("heading", { name: "Phiên đã kết thúc", exact: true })
+    .getByRole("heading", {
+      name: "Người gửi đã chọn chuyển khoản",
+      exact: true,
+    })
     .waitFor();
   await mobile
-    .getByRole("heading", { name: "Phiên đã kết thúc", exact: true })
+    .getByRole("heading", {
+      name: "Người gửi đã chọn chuyển khoản",
+      exact: true,
+    })
     .waitFor();
-  if (
-    !(await mobile
-      .getByRole("textbox", { name: "Tin nhắn", exact: true })
-      .isDisabled())
-  )
-    throw Error("terminal composer still enabled");
-  await shot(page, "05-closed");
+  await shot(page, "06-decision-recorded");
+  await mobile.reload();
+  await mobile
+    .getByRole("heading", {
+      name: "Người gửi đã chọn chuyển khoản",
+      exact: true,
+    })
+    .waitFor();
+  await card(mobile, sq).getByText(answerOne, { exact: true }).waitFor();
   const overflow = await mobile.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
   );
-  if (overflow) throw Error("mobile overflow");
+  if (overflow) throw Error("mobile horizontal overflow");
+  await create("Demo dừng chuyển khoản sớm");
+  await decide("no");
+  await create("Demo quyết định sau khi tự xác minh");
+  await decide("yes", true);
+  await page
+    .getByText(
+      "Người gửi đã xem và chấp nhận rằng vẫn còn mục chưa đối chiếu xong.",
+      { exact: true },
+    )
+    .waitFor();
   const outsider = await browser.newContext({ ignoreHTTPSErrors: true });
   const other = await outsider.newPage();
   await other.goto(base + `/verification/${sid}`);
@@ -180,13 +319,14 @@ const path = require("path");
     .getByText("Cần đăng nhập hoặc quyền tham gia phòng.", { exact: true })
     .waitFor();
   if (errors.length) throw Error(JSON.stringify(errors));
-  if (roomGets !== 0) throw Error("room is still polling");
+  if (analyses !== 0) throw Error("decision unexpectedly requires AI");
+  if (roomGets !== 0) throw Error("room is polling REST");
   const expected = base.startsWith("https:") ? "wss:" : "ws:";
   if (
     !sockets.length ||
-    sockets.some((url) => !url.startsWith(expected) || new URL(url).search)
+    sockets.some((u) => !u.startsWith(expected) || new URL(u).search)
   )
-    throw Error("invalid WebSocket transport");
+    throw Error("invalid socket transport");
   fs.writeFileSync(
     path.join(out, "browser-qa.json"),
     JSON.stringify(
@@ -195,29 +335,36 @@ const path = require("path");
         transport: expected,
         websocket_connections: sockets.length,
         room_rest_gets: roomGets,
+        ai_calls: analyses,
         mobile: "390x844",
         page_errors: errors,
         checks: [
-          "zero-question room",
-          "guest invite",
-          "two-way live messages",
-          "typing",
-          "reconnect with deduplication",
-          "reload history",
-          "chat-based AI",
-          "new message invalidates analysis",
-          "sender closes both clients",
+          "one-submit creation and invitation",
+          "linked question from sender",
+          "answer draft survives tab changes",
+          "recipient answers live",
+          "recipient asks sender",
+          "clarification and revised answer",
+          "question author reviews answer",
+          "independent transaction confirmations",
+          "reconnect without duplicate",
+          "persisted verification on reload",
+          "sender chooses transfer without AI",
+          "recipient sees decision read-only",
+          "early decline",
+          "explicit incomplete-check override",
           "outsider denied",
-          "no horizontal overflow",
+          "mobile no overflow",
         ],
       },
       null,
       2,
     ),
   );
-  console.log("Realtime browser QA passed: " + expected);
+  console.log("Guided verification QA passed: " + expected);
   await browser.close();
-})().catch((error) => {
-  console.error(error);
+})().catch(async (e) => {
+  console.error(e);
+  if (runningBrowser) await runningBrowser.close();
   process.exitCode = 1;
 });

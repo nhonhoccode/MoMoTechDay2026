@@ -195,3 +195,13 @@ Bộ bàn giao nằm trong `artifacts/` (không đưa vào Git): hướng dẫn 
 **58/58 test PASS**, gồm 9 test chat bổ sung trên PostgreSQL/Redis thật. Đã kiểm tra tin hai chiều, typing, lịch sử, mã chống lặp, quyền/Origin, hết hạn/hủy, tin mới vô hiệu hóa phân tích, chống kết quả AI cũ ghi đè, thứ tự gửi đồng thời, phân trang và invalidation qua Redis.
 
 Migration cài mới 0001→0004 và nâng cấp 0003→0004 đều thành công; build frontend và TypeScript qua. Browser QA qua WSS/TLS local kiểm tra hai browser context, mobile, socket bị ngắt khi đang gửi, reload/history, AI trên transcript, đóng cả hai bên, không polling REST và không tràn ngang. Chưa deploy domain public; báo cáo/ảnh mới tại `artifacts/realtime/`. [Chi tiết kỹ thuật](REALTIME_CHAT.md).
+
+## Xác minh hai bên, người gửi quyết định — 02/12/2026
+
+**76/76 test PASS** trên bộ backend đầy đủ với PostgreSQL và Redis thử nghiệm riêng. Bổ sung 14 test quy trình hai bên và 4 test realtime/đồng thời: quyền hỏi/trả lời/đánh giá, yêu cầu làm rõ, revision cũ, chống lặp, giới hạn, hết hạn, xóa nội dung, hai xác nhận không ghi đè nhau, câu trả lời mới không bị đánh dấu khớp bởi đánh giá cũ, câu hỏi mới đua với quyết định. Chọn chuyển không dùng AI, chọn chuyển khi còn thiếu có xác nhận, từ chối sớm và chặn người nhận quyết định đều qua.
+
+Migration `0004`→`0005_bilateral_verification` đã áp dụng trên DB demo và hai DB kiểm thử. Build production Next.js 14.2.35 và TypeScript thành công.
+
+Browser QA qua **WSS/TLS local** đã qua 16 mục kiểm tra bằng hai context độc lập, gồm người nhận mobile 390×844. Quy trình thực tế: tạo/mời một bước; giữ câu trả lời đang soạn khi đổi tab; hỏi–đáp hai chiều; yêu cầu làm rõ và bổ sung; người hỏi đánh giá; từng bên xác nhận giao dịch; ngắt socket giữa lúc gửi và reconnect không lặp; reload còn dữ liệu; người gửi chọn và người nhận chỉ đọc kết quả; từ chối sớm; xác nhận lựa chọn khi còn mục thiếu; người ngoài bị chặn. Đo được **0 lần gọi AI**, **0 GET polling trạng thái**, **0 page error**, không tràn ngang trên mobile. Báo cáo và ảnh: `artifacts/verification-flow/browser-qa.json` cùng thư mục.
+
+Hướng dẫn A4, 8 slide và walkthrough 112 giây được cập nhật theo giao diện hỏi–đáp mới. Video là ảnh QA có chú thích, chưa có thuyết minh. HTTPS public vẫn chờ chủ dự án cấu hình VPS/DNS. [Thiết kế và giới hạn](BILATERAL_VERIFICATION.md).

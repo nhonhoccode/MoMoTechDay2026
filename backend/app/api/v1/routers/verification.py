@@ -13,6 +13,14 @@ from app.schemas.verification import (
     QuestionRequest,
 )
 from app.services import verification as svc
+from app.schemas.verification import (
+    VerificationQuestionCreate,
+    VerificationAnswerCreate,
+    VerificationAnswerReview,
+    TransactionConfirmation,
+)
+from app.services import verification_flow as flow
+
 from app.services.verification_ai import suggest_questions, AnalysisUnavailable
 
 router = APIRouter(tags=["verification"])
@@ -109,7 +117,7 @@ def decision(
     db: Session = Depends(get_db),
     user=Depends(get_current_user),
 ):
-    return svc.decide(db, sid, p.decision, user)
+    return svc.decide(db, sid, p.decision, user, **p.model_dump(exclude={"decision"}))
 
 
 @router.post("/sessions/{sid}/cancel")
@@ -165,3 +173,53 @@ def edit_draft(
     user=Depends(get_current_user),
 ):
     return svc.edit_draft(db, sid, p, user)
+
+
+@router.post("/sessions/{sid}/questions")
+def ask_in_room(
+    sid: uuid.UUID,
+    p: VerificationQuestionCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user_optional),
+    guest=Depends(credential),
+):
+    enforce(request, "30/minute", "verification_questions")
+    return flow.ask(db, sid, p, user, guest)
+
+
+@router.post("/sessions/{sid}/questions/{qid}/answer")
+def answer_in_room(
+    sid: uuid.UUID,
+    qid: uuid.UUID,
+    p: VerificationAnswerCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user_optional),
+    guest=Depends(credential),
+):
+    enforce(request, "60/minute", "verification_answers")
+    return flow.answer(db, sid, qid, p, user, guest)
+
+
+@router.post("/sessions/{sid}/questions/{qid}/review")
+def review_in_room(
+    sid: uuid.UUID,
+    qid: uuid.UUID,
+    p: VerificationAnswerReview,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user_optional),
+    guest=Depends(credential),
+):
+    return flow.review(db, sid, qid, p, user, guest)
+
+
+@router.post("/sessions/{sid}/confirm-transaction")
+def confirm_transaction(
+    sid: uuid.UUID,
+    p: TransactionConfirmation,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user_optional),
+    guest=Depends(credential),
+):
+    return flow.confirm(db, sid, p, user, guest)

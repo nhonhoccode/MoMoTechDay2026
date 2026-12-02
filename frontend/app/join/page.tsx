@@ -49,7 +49,7 @@ export default function Join() {
 
   return (
     <div className="panel-pad mx-auto max-w-xl">
-      <h1 className="display text-3xl">Vào phòng xác minh</h1>
+      <h1 className="display text-3xl">Tham gia phiên xác minh</h1>
 
       {/* One warning, stated once. The three stacked paragraphs this replaced
           said the same thing at the same weight, so none of them got read. */}
@@ -92,7 +92,7 @@ export default function Join() {
           onClick={join}
         >
           {busy && <span className="btn-spinner" />}
-          {busy ? "Đang tham gia" : "Vào phòng chat"}
+          {busy ? "Đang tham gia" : "Vào phiên xác minh"}
         </button>
         <Link
           className="btn-ghost"
