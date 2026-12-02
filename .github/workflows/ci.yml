@@ -42,3 +42,4 @@ jobs:
           -o StrictHostKeyChecking=yes
           -o ConnectTimeout=15
           bbsw@124.158.13.117
+          'make deploy-production'
