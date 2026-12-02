@@ -3,7 +3,8 @@
 Tạo phiên xác minh có thời hạn, mời người nhận qua link/QR, người nhận trả lời và gửi phản hồi ngay trong phiên realtime. Người gửi tự chọn chuyển hoặc không chuyển; AI hỗ trợ tùy chọn. Bao gồm scanner thụ động cho tin nhắn/URL/ảnh/QR/tài liệu, lịch sử riêng, kho kiến thức và Academy.
 
 - [Hướng dẫn triển khai, API mới và đối chiếu PRD](docs/AN_TAM_IMPLEMENTATION.md)
-- [Luồng hỏi–đáp đơn giản và quyền quyết định của người gửi](docs/BILATERAL_VERIFICATION.md)
+- [Giao diện một màn chat, một ô nhập](docs/CONVERSATION_UI.md)
+- [Dữ liệu hỏi–đáp và quyền quyết định của người gửi](docs/BILATERAL_VERIFICATION.md)
 - [Phòng chat realtime: protocol, vận hành và kiểm thử](docs/REALTIME_CHAT.md)
 - [PRD](docs/An_Tam_AI_PRD.md)
 - [Kết quả đánh giá offline 30 tình huống giả lập](docs/verification_evaluation.json)

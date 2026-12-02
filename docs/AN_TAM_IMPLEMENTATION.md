@@ -2,7 +2,11 @@
 
 Đối chiếu với `An_Tam_AI_PRD.md` ngày 02/12/2026. Stack tiếp tục dùng Next.js, FastAPI, PostgreSQL/pgvector, Redis. Không cần Supabase hoặc API thanh toán.
 
-## Xác minh hai bên — luồng mới nhất
+## Giao diện mới nhất
+
+Một màn chat vừa viewport, một ô nhập/nút Gửi, hai nút quyết định riêng của người gửi sau phản hồi; các thông tin phụ mở trong menu. Đã dựng lại frontend ở cổng 8080 với cache/dependencies mới. Chi tiết và kiểm thử: [CONVERSATION_UI.md](CONVERSATION_UI.md).
+
+## Dữ liệu hỏi–đáp
 
 Hiện dùng một danh sách câu hỏi–phản hồi. Người nhận trả lời rồi gửi lại; người gửi đọc và chọn chuyển hoặc không chuyển. Đã bỏ đánh dấu khớp, xác nhận hai phía và yêu cầu phải hỏi lại. Tạo/mở phiên chỉ cần một lần gửi; người gửi chọn chuyển/không chuyển bằng hộp xác nhận, không phụ thuộc AI. Xem [BILATERAL_VERIFICATION.md](BILATERAL_VERIFICATION.md).
 
@@ -73,7 +77,7 @@ HTTPS public/domain, cấu hình provider và kiểm tra điều khoản/quota, 
 
 ## Kiểm tra trình duyệt và file dự thi
 
-`scripts/browser_qa.cjs` dùng Playwright Core và Chrome có sẵn. Có thể cài công cụ vào thư mục riêng, không đưa trình duyệt vào source. Đặt `PLAYWRIGHT_MODULE` tới package Playwright Core, `CHROME_EXECUTABLE` nếu Chrome khác đường dẫn mặc định và `QA_WEB_URL` khớp `PUBLIC_WEB_URL`; chạy `node scripts/browser_qa.cjs`. Script tự tạo tài khoản QA riêng và dùng hai browser context độc lập, có một context mobile 390×844; lưu ảnh và `browser-qa.json` vào `artifacts/simple-verification/`. Tài khoản QA riêng giúp không trộn các phiên thử nghiệm vào lịch sử của tài khoản demo dùng chung.
+`scripts/browser_qa.cjs` dùng Playwright Core và Chrome có sẵn. Có thể cài công cụ vào thư mục riêng, không đưa trình duyệt vào source. Đặt `PLAYWRIGHT_MODULE` tới package Playwright Core, `CHROME_EXECUTABLE` nếu Chrome khác đường dẫn mặc định và `QA_WEB_URL` khớp `PUBLIC_WEB_URL`; chạy `node scripts/browser_qa.cjs`. Script tự tạo tài khoản QA riêng và dùng hai browser context độc lập, có một context mobile 390×844; lưu ảnh và `browser-qa.json` vào `artifacts/conversation-ui/`. Tài khoản QA riêng giúp không trộn các phiên thử nghiệm vào lịch sử của tài khoản demo dùng chung.
 
 Sau đó chạy `python scripts/package_handoff.py` (cần reportlab, Pillow, imageio-ffmpeg). Tạo hướng dẫn một trang A4, slide tám trang, walkthrough MP4 112 giây dựng từ màn hình QA thật có chú thích, và source ZIP bỏ `.env`/Git/dependencies/cache. Video không có thuyết minh và chưa phải video ghi thao tác liên tục; review/cá nhân hóa trước khi nộp. Các công cụ đóng gói này không phải dependency để chạy ứng dụng.
 
