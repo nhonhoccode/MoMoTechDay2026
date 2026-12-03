@@ -48,12 +48,29 @@ def test_scanner_llm_rejects_malformed_fields_and_redacts_credentials(monkeypatc
     result = llm.explain(
         {
             "subject": "OTP: 123456, mật khẩu: secretvalue",
-            "risk": {"evidence_sufficiency": "insufficient"},
+            # "weak", not "insufficient": with no evidence at all the model is
+            # never called (see the test below), so there would be nothing to check.
+            "risk": {"evidence_sufficiency": "weak"},
         }
     )
     assert result["provider_status"] == "fallback"
     assert "secretvalue" not in payloads[0] and "123456" not in payloads[0]
     assert isinstance(result["indicators"], list)
+
+
+def test_no_evidence_answers_without_calling_the_model(monkeypatch):
+    """Nothing found means nothing to rephrase — answer at once, don't wait ~16 s."""
+    from app.services import llm
+
+    monkeypatch.setattr(llm.settings, "llm_provider", "openai")
+    monkeypatch.setattr(llm.settings, "llm_api_key", "fake-test-key")
+
+    def must_not_run(payload):
+        raise AssertionError("LLM called for an empty evidence bundle")
+
+    monkeypatch.setattr(llm, "_call_openai", must_not_run)
+    result = llm.explain({"subject": "0912345678", "risk": {"evidence_sufficiency": "insufficient"}})
+    assert "KHÔNG ĐỦ BẰNG CHỨNG" in result["summary"]
 
 
 def test_action_guidance_is_limited_to_three_actions():

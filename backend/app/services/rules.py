@@ -25,12 +25,42 @@ class Signal:
         return asdict(self)
 
 
+# An OTP mentioned is not an OTP requested: every bank SMS that DELIVERS a code
+# says "OTP". The rule fires only on a request verb near the code, and the code
+# itself is matched in its usual disguises ("O.T.P", "o t p", "0TP").
+_OTP = r"(?:o[\s.\-_*]*t[\s.\-_*]*p|0tp|ma\s+xac\s+(?:thuc|minh)|ma\s+kich\s+hoat|ma\s+bao\s+mat)"
+_ASK = (
+    r"(?:doc|gui|cung\s+cap|cho\s+(?:xin|minh|em|toi|anh|chi|chau|ben)|xin|nhap|bao\s+lai"
+    r"|dua|chup|chia\s+se|nhan\s+lai|forward|dien|soan)"
+)
+
 # code, label(vi), category, severity, patterns (accent-folded, lowercase)
 RULES: list[tuple[str, str, str, int, list[str], str]] = [
     (
         "OTP_REQUEST", "Yêu cầu cung cấp mã OTP", "otp_scam", 40,
-        [r"\botp\b", r"ma xac (thuc|minh)", r"ma otp", r"gui ma", r"doc ma"],
+        [
+            rf"\b{_ASK}\b\W+(?:\w+\W+){{0,8}}?{_OTP}",
+            rf"{_OTP}\W+(?:\w+\W+){{0,6}}?(?:cho\s+(?:em|anh|chi|minh|toi|nhan\s+vien|ben\s+(?:em|minh|toi))"
+            r"|de\s+(?:huy|xac\s+nhan|kich\s+hoat|nhan|hoan|rut))",
+            rf"\b{_ASK}\b\W+(?:\w+\W+){{0,4}}?(?:ma\s+)?(?:gom\s+)?\d\s*(?:chu\s+)?so\s+(?:vua|ma|gui|nhan)",
+        ],
         "Không tổ chức hợp pháp nào yêu cầu bạn đọc/gửi mã OTP. Đây là dấu hiệu chiếm đoạt tài khoản.",
+    ),
+    (
+        # The script behind most "Mẹ ơi…" messages: a hacked or cloned account of
+        # someone you know, a broken phone as the excuse, a new account number.
+        "RELATIVE_IMPERSONATION", "Mạo danh người thân / người quen nhờ chuyển tiền",
+        "relative_impersonation", 38,
+        [
+            r"(dien thoai|\bdt\b|\bmay\b|\bsim\b)\s+(cua\s+\w+\s+)?(bi\s+|dang\s+)?(hong|mat|roi|vo|het pin|bi khoa|bi hack)",
+            r"(nhan|nhan tin|goi|lien lac)\s+(bang|qua|tu)\s+(zalo|so|may|nick|facebook|fb|tai khoan)\s+(cua\s+)?(ban|nguoi khac|moi|nay)",
+            r"\b(so|nick|zalo|facebook)\s+moi\b",
+            r"\b(me|bo|ba|ma|anh|chi|em|con|chau|co|chu|bac|di|cau|ong)\s+oi\b[^.?!]{0,80}\b(chuyen|gui)\s+(giup|ho|dum|gium|cho)\s+(con|em|chau|minh|tao|to)\b",
+            r"\bcho\s+(con|em|anh|chi|minh|chau)\s+muon\b",
+            r"\b(chuyen|gui)\s+(tien\s+)?(vao|qua|sang)\s+(tk|stk|so tai khoan|tai khoan)\s+(nay|ban|nguoi khac|cua ban|moi)\b",
+        ],
+        "Kẻ gian chiếm hoặc giả tài khoản người quen, viện cớ hỏng điện thoại và đưa số tài khoản lạ. "
+        "Hãy gọi lại vào số bạn đã lưu từ trước để xác nhận.",
     ),
     (
         "CREDENTIAL_HARVEST", "Yêu cầu đăng nhập / cung cấp mật khẩu", "banking_phishing", 35,
@@ -44,13 +74,19 @@ RULES: list[tuple[str, str, str, int, list[str], str]] = [
          r"(tai khoan|the|thue bao|dich vu)[^.]{0,30}?(se |sap )?bi (khoa|tam khoa|dinh chi|phong toa)",
          r"bi khoa trong \d+", r"tam (khoa|ngung) (tai khoan|dich vu)",
          r"(se bi )?(dung|ngung) giao dich", r"account (will be )?(locked|suspended)",
-         r"ngung cung cap dich vu", r"phong toa tai khoan"],
+         r"ngung cung cap dich vu", r"phong toa tai khoan",
+         # utility / telecom cut-off threats ("EVN sẽ cắt điện hôm nay…")
+         r"(se |sap )?bi (cat|ngat|ngung cap|ngung cung cap) (dien|nuoc|mang|internet|song|sim)",
+         r"(tranh|de khong) bi (cat|ngat) (dien|nuoc|mang)",
+         r"\bno (tien|cuoc) (dien|nuoc|vien thong|internet|dien thoai)",
+         r"(khoa|thu hoi) (sim|so thue bao)"],
         "Gây sợ hãi để bạn hành động vội — thủ đoạn fear-based manipulation.",
     ),
     (
         "URGENCY", "Tạo áp lực thời gian", "urgency", 18,
         [r"trong vong \d+ (phut|gio|ngay)", r"ngay lap tuc", r"khan cap", r"gap",
-         r"truoc \d{1,2}h", r"het han hom nay", r"immediately", r"within 24 hours", r"ngay hom nay"],
+         r"truoc \d{1,2}h", r"het han hom nay", r"immediately", r"within 24 hours", r"ngay hom nay",
+         r"trong hom nay", r"\btrong \d+ ?(h|gio|phut)\b"],
         "Ép thời hạn ngắn để bạn không kịp kiểm chứng.",
     ),
     (
@@ -77,7 +113,11 @@ RULES: list[tuple[str, str, str, int, list[str], str]] = [
     (
         "MONEY_TRANSFER", "Yêu cầu chuyển tiền / đặt cọc", "payment_request", 36,
         [r"chuyen (tien|khoan)", r"dat coc", r"nop (tien|phi|le phi)", r"thanh toan truoc",
-         r"phi (ho so|van chuyen|bao hiem|rut tien)", r"so tai khoan", r"stk\b", r"transfer money"],
+         r"phi (ho so|van chuyen|bao hiem|rut tien)", r"so tai khoan", r"stk\b", r"transfer money",
+         r"\bchuyen\s+(giup|ho|dum|gium|gap)\b", r"\b(vao|qua)\s+(tk|stk)\b",
+         r"\d+\s*(trieu|tr)\b[^.]{0,20}\b(vao|qua)\s+(tk|stk|tai khoan|so tai khoan)\b",
+         r"thanh toan (phi|le phi|ngay)\b",
+         r"lien he[^.]{0,40}\d{9,11}[^.]{0,40}(thanh toan|nop|chuyen)"],
         "Yêu cầu chuyển tiền trước là mẫu số chung của hầu hết kịch bản lừa đảo.",
     ),
     (
@@ -102,7 +142,9 @@ RULES: list[tuple[str, str, str, int, list[str], str]] = [
     (
         "FAKE_ECOMMERCE", "Giao dịch thương mại điện tử đáng ngờ", "fake_ecommerce", 24,
         [r"don hang (cua ban )?(bi|dang) (loi|treo)", r"hoan tien don hang", r"nhan hang khong can",
-         r"shipper", r"ma van don (loi|sai)"],
+         r"shipper", r"ma van don (loi|sai)",
+         r"giao (hang )?khong thanh cong", r"(cap nhat|xac nhan) (lai )?dia chi( giao hang)?",
+         r"(sai|thieu) dia chi", r"phi (giao hang|giao lai|ship|luu kho)"],
         "Mạo danh sàn TMĐT/đơn vị vận chuyển để dẫn dụ nhập thông tin.",
     ),
     (
@@ -141,6 +183,27 @@ _COMPILED = [
     for code, label, cat, sev, pats, expl in RULES
 ]
 
+# Rules whose phrases also appear in WARNINGS ("Tuyệt đối KHÔNG chia sẻ mã OTP",
+# "Ngân hàng không bao giờ yêu cầu mật khẩu", "kể cả nhân viên ngân hàng").
+# A legitimate bank SMS is full of these; counting them flags the bank itself.
+_NEGATABLE = {
+    "OTP_REQUEST", "CREDENTIAL_HARVEST", "PERSONAL_DATA", "MONEY_TRANSFER",
+    "SUSPICIOUS_LINK_CTA", "BANK_ALERT_IMPERSONATION",
+}
+_NEGATION = re.compile(r"\b(khong|dung|chua|cam|never|do not|dont|don t|ke ca|ngay ca)\b")
+# A negation does not reach past a clause boundary: "không nói cho ai VÀ đọc mã OTP"
+# is still a request.
+_CLAUSE_BREAK = re.compile(r"[.!?;,:\n]|\b(va|roi|sau do|nhung|hay|vui long|xin|thi)\b")
+
+
+def _negated(folded: str, start: int) -> bool:
+    window = folded[max(0, start - 80):start]
+    breaks = list(_CLAUSE_BREAK.finditer(window))
+    if breaks:
+        window = window[breaks[-1].end():]
+    window = " ".join(window.split()[-10:])
+    return bool(_NEGATION.search(window))
+
 
 def detect_signals(text: str) -> List[Signal]:
     folded = fold(text)
@@ -150,6 +213,8 @@ def detect_signals(text: str) -> List[Signal]:
         hits: list[str] = []
         for pattern in patterns:
             for m in pattern.finditer(folded):
+                if code in _NEGATABLE and _negated(folded, m.start()):
+                    continue
                 snippet = _original_span(original, folded, m.start(), m.end())
                 if snippet and snippet not in hits:
                     hits.append(snippet)

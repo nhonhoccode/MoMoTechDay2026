@@ -73,19 +73,14 @@ export default function CommunityPage() {
             <div className="mt-5 space-y-5">
               <div>
                 <label className="label">Loại</label>
-                <div className="flex flex-wrap gap-2">
+                <div role="tablist" aria-label="Loại báo cáo" className="flex flex-wrap gap-2">
                   {TYPES.map((t) => (
                     <button
                       key={t.key}
+                      role="tab"
+                      aria-selected={entityType === t.key}
                       onClick={() => setEntityType(t.key)}
-                      className={`rounded-full px-3.5 py-1.5 text-xs transition-colors ${
-                        entityType === t.key
-                          ? 'bg-[rgb(var(--c-contrast))] text-[rgb(var(--on-accent))]'
-                          : 'text-slate-500 hover:text-white'
-                      }`}
-                      style={
-                        entityType === t.key ? undefined : { background: 'rgb(var(--line) / 0.06)' }
-                      }
+                      className="pill !min-h-[38px]"
                     >
                       {t.label}
                     </button>

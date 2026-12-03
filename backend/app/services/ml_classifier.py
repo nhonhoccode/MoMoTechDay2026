@@ -47,9 +47,19 @@ SCAM_LABELS = {
     "investment_scam",
     "otp_scam",
     "fake_ecommerce",
+    "relative_impersonation",
 }
 
 LABEL_VI = {
+    "relative_impersonation": "Mạo danh người thân / người quen",
+    # rule categories also reach the dashboard through scans.category
+    "payment_request": "Yêu cầu chuyển tiền / đặt cọc",
+    "fear_pressure": "Đe dọa, gây sợ hãi",
+    "urgency": "Tạo áp lực thời gian",
+    "suspicious_link": "Đường dẫn đáng ngờ",
+    "data_harvest": "Thu thập thông tin cá nhân",
+    "offplatform": "Kéo sang kênh nhắn tin riêng",
+    "manipulation": "Thao túng tâm lý",
     "banking_phishing": "Lừa đảo giả mạo ngân hàng",
     "government_impersonation": "Giả danh cơ quan chức năng",
     "job_scam": "Lừa đảo tuyển dụng / việc nhẹ lương cao",

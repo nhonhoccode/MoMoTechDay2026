@@ -15,6 +15,7 @@ import re
 import socket
 from datetime import datetime, timezone
 from typing import Optional
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -58,30 +59,117 @@ BRAND_TOKENS = {
     "google": ["google"],
     "viettel": ["viettel"],
     "vneid": ["vneid", "dinhdanh"],
+    # delivery & utilities: the "giao hàng thất bại" and "cắt điện" scripts
+    "ghn": ["ghn", "giaohangnhanh"],
+    "ghtk": ["ghtk", "giaohangtietkiem"],
+    "viettelpost": ["viettelpost"],
+    "vnpost": ["vnpost"],
+    "jtexpress": ["jtexpress"],
+    "evn": ["evn"],
 }
 
 OFFICIAL_DOMAINS = {
-    "vietcombank": {"vietcombank.com.vn"},
-    "techcombank": {"techcombank.com.vn"},
-    "bidv": {"bidv.com.vn"},
-    "vietinbank": {"vietinbank.vn"},
+    "vietcombank": {"vietcombank.com.vn", "vietcombank.com"},
+    "techcombank": {"techcombank.com.vn", "techcombank.com"},
+    "bidv": {"bidv.com.vn", "bidv.vn"},
+    "vietinbank": {"vietinbank.vn", "vietinbank.com.vn"},
     "agribank": {"agribank.com.vn"},
     "mbbank": {"mbbank.com.vn"},
     "acb": {"acb.com.vn"},
-    "sacombank": {"sacombank.com.vn"},
-    "tpbank": {"tpbank.vn"},
+    "sacombank": {"sacombank.com.vn", "sacombank.com"},
+    "tpbank": {"tpbank.vn", "tpbank.com.vn"},
     "vpbank": {"vpbank.com.vn"},
-    "momo": {"momo.vn"},
+    "momo": {"momo.vn", "mservice.com.vn"},
     "zalopay": {"zalopay.vn"},
     "vnpay": {"vnpay.vn"},
-    "shopee": {"shopee.vn"},
-    "lazada": {"lazada.vn"},
-    "tiki": {"tiki.vn"},
-    "facebook": {"facebook.com", "fb.com"},
-    "google": {"google.com", "google.com.vn"},
-    "viettel": {"viettel.vn", "viettel.com.vn"},
+    "shopee": {"shopee.vn", "shopee.com", "shp.ee", "shopeemobile.com"},
+    "lazada": {"lazada.vn", "lazada.com", "slatic.net"},
+    "tiki": {"tiki.vn", "tikicdn.com"},
+    "facebook": {"facebook.com", "fb.com", "fb.me", "fbcdn.net", "messenger.com", "facebook.net"},
+    "google": {"google.com", "google.com.vn", "googleapis.com", "googleusercontent.com",
+               "gstatic.com", "youtube.com", "goo.gl", "g.co"},
+    "viettel": {"viettel.vn", "viettel.com.vn", "viettelpost.com.vn", "viettelpay.vn"},
     "vneid": {"vneid.gov.vn"},
+    "ghn": {"ghn.vn", "ghn.dev", "giaohangnhanh.vn"},
+    "ghtk": {"ghtk.vn", "giaohangtietkiem.vn"},
+    "viettelpost": {"viettelpost.com.vn", "viettelpost.vn"},
+    "vnpost": {"vnpost.vn"},
+    "jtexpress": {"jtexpress.vn"},
+    "evn": {"evn.com.vn", "evnhcmc.vn", "evnhanoi.vn", "evncpc.vn", "evnspc.vn", "evnnpc.vn"},
 }
+ALL_OFFICIAL = set().union(*OFFICIAL_DOMAINS.values())
+
+# Words that phishing hosts bolt onto a brand: "momo-xacthuc", "vcb-capnhat".
+LURE_HOST_WORDS = (
+    "dangnhap", "login", "signin", "xacthuc", "xacminh", "capnhat", "update", "verify",
+    "secure", "account", "taikhoan", "hoantien", "khuyenmai", "nhanqua", "trungthuong",
+    "mokhoa", "unlock", "hotro", "support", "baomat", "giaohang", "thanhtoan",
+)
+
+# Look-alike substitutions undone before comparing with brand names.
+_CONFUSABLES = (("rn", "m"), ("vv", "w"), ("0", "o"), ("1", "l"), ("3", "e"), ("5", "s"), ("@", "a"))
+
+
+def _deconfuse(label: str) -> str:
+    for a, b in _CONFUSABLES:
+        label = label.replace(a, b)
+    return label
+
+
+def _decode_idn(label: str) -> str:
+    if not label.startswith("xn--"):
+        return label
+    try:
+        return fold(label.encode("ascii").decode("idna"))
+    except Exception:
+        return label
+
+
+def _edit_distance(a: str, b: str) -> int:
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
+def brand_matches(host: str, registered: str) -> list[dict]:
+    """Brands a non-official host impersonates, and how plainly.
+
+    strong     the brand is a whole word of the host ("momo-xacthuc.vip"), or a
+               long brand opens/closes a word ("vietcombank24h")
+    lookalike  the host spells the brand with swapped characters
+               ("vietcornbank", "faceb00k") or one typo ("vietcombnk")
+    weak       the brand only hides inside a longer word ("momoko") — context only
+    """
+    if registered in ALL_OFFICIAL:
+        return []
+    segments = [s for s in re.split(r"[.\-]", fold(host)) if s]
+    decoded = [_decode_idn(s) for s in segments]
+    flat = fold(host).replace("-", "").replace(".", "")
+    out: list[dict] = []
+    for brand, tokens in BRAND_TOKENS.items():
+        if registered in OFFICIAL_DOMAINS.get(brand, set()):
+            continue
+        kind = None
+        for tok in tokens:
+            for seg in decoded:
+                if seg == tok or (len(tok) >= 6 and (seg.startswith(tok) or seg.endswith(tok))):
+                    kind = "strong"
+                    break
+                if len(tok) >= 5 and seg != tok and (
+                    _deconfuse(seg) == tok or (len(tok) >= 7 and _edit_distance(seg, tok) == 1)
+                ):
+                    kind = kind or "lookalike"
+            if kind == "strong":
+                break
+            if not kind and tok in flat:
+                kind = "weak"
+        if kind:
+            out.append({"brand": brand, "kind": kind})
+    return out
 
 
 def is_public_ip(ip_str: str) -> bool:
@@ -201,7 +289,7 @@ def domain_heuristics(url_info: dict, live: Optional[dict] = None) -> IntelResul
     if url_info["is_ip_host"]:
         findings.append({"code": "IP_HOST", "weight": 30, "text": "URL dùng địa chỉ IP thay vì tên miền."})
     if registered in SHORTENERS:
-        findings.append({"code": "SHORTENER", "weight": 22,
+        findings.append({"code": "SHORTENER", "weight": 30,
                          "text": f"Dùng dịch vụ rút gọn link ({registered}) — che giấu tên miền đích."})
     if suffix and suffix.split(".")[-1] in SUSPICIOUS_TLDS:
         findings.append({"code": "RISKY_TLD", "weight": 18,
@@ -219,18 +307,47 @@ def domain_heuristics(url_info: dict, live: Optional[dict] = None) -> IntelResul
                          "text": "Tên miền dùng punycode (xn--) — có thể giả mạo ký tự nhìn giống nhau."})
     if url_info["scheme"] == "http":
         findings.append({"code": "NO_TLS", "weight": 10, "text": "URL không dùng HTTPS."})
+    lure_words = [w for w in LURE_HOST_WORDS if w in folded_host.replace("-", "").replace(".", "")]
+    if lure_words and registered not in ALL_OFFICIAL:
+        findings.append({"code": "LURE_WORD_IN_HOST", "weight": 15,
+                         "text": "Tên miền chứa từ dẫn dụ (" + ", ".join(lure_words[:3]) + ")."})
 
-    impersonated: list[str] = []
-    for brand, tokens in BRAND_TOKENS.items():
-        if any(tok in folded_host.replace("-", "").replace(".", "") for tok in tokens):
-            if registered not in OFFICIAL_DOMAINS.get(brand, set()):
-                impersonated.append(brand)
-    if impersonated:
+    matches = brand_matches(host, registered)
+    impersonated = [m["brand"] for m in matches]
+    strong = [m["brand"] for m in matches if m["kind"] == "strong"]
+    lookalike = [m["brand"] for m in matches if m["kind"] == "lookalike"]
+    weak = [m["brand"] for m in matches if m["kind"] == "weak"]
+    if strong:
         findings.append({
-            "code": "BRAND_IMPERSONATION", "weight": 40,
-            "text": "Tên miền chứa tên thương hiệu (" + ", ".join(impersonated)
+            "code": "BRAND_IMPERSONATION", "weight": 40, "family": "brand",
+            "text": "Tên miền chứa tên thương hiệu (" + ", ".join(strong)
                     + ") nhưng KHÔNG phải tên miền chính thức.",
         })
+    if lookalike:
+        findings.append({
+            "code": "LOOKALIKE_DOMAIN", "weight": 45, "family": "brand",
+            "text": "Tên miền viết nhái thương hiệu (" + ", ".join(lookalike)
+                    + ") bằng ký tự gần giống — kiểu giả mạo khó nhận ra bằng mắt.",
+        })
+    if weak and not (strong or lookalike):
+        findings.append({
+            "code": "BRAND_SUBSTRING", "weight": 20,
+            "text": "Tên miền có chứa chuỗi giống tên thương hiệu (" + ", ".join(weak)
+                    + "); có thể chỉ là trùng hợp.",
+        })
+    # A brand named in the PATH of a link that hides its real host (IP, shortener)
+    # or lives on an unrelated domain: "103.45.67.89/momo/login.php".
+    path = fold(url_info.get("path") or urlsplit(url_info.get("normalized", "")).path or "")
+    if not matches and registered not in ALL_OFFICIAL and path:
+        path_words = set(re.split(r"[^a-z0-9]+", path))
+        named = [b for b, toks in BRAND_TOKENS.items() if any(t in path_words for t in toks)]
+        if named:
+            impersonated.extend(named)
+            findings.append({
+                "code": "BRAND_IN_PATH", "weight": 35, "family": "brand",
+                "text": "Đường dẫn nhắc tên thương hiệu (" + ", ".join(named)
+                        + ") nhưng nằm trên tên miền không chính thức.",
+            })
 
     if live:
         if live.get("cross_host_redirect"):
@@ -253,20 +370,34 @@ def domain_heuristics(url_info: dict, live: Optional[dict] = None) -> IntelResul
     else:
         verdict, confidence = "no_record", 0
 
+    # Two independent kinds of evidence, scored apart so the risk engine can tell
+    # "this host pretends to be a bank" from "this host is merely odd-looking".
+    brand_points = 0
+    if lookalike:
+        brand_points = 55
+    elif strong:
+        brand_points = 45
+    elif any(f["code"] == "BRAND_IN_PATH" for f in findings):
+        brand_points = 35
+    structure = sum(f["weight"] for f in findings if f.get("family") != "brand")
+    structure_points = min(60, 25 + structure) if structure >= 25 else (structure if structure >= 15 else 0)
+
     return IntelResult(
         source="trustlens_heuristics",
-        source_name="TrustLens Domain Heuristics",
+        source_name="An Tâm AI · phân tích tên miền",
         status="available",
         verdict=verdict,
         confidence=confidence,
         detail=(
-            "Phân tích cấu trúc tên miền do TrustLens tự tính. Đây là tín hiệu rủi ro, "
+            "Phân tích cấu trúc tên miền do An Tâm AI tự tính. Đây là tín hiệu rủi ro, "
             "không phải bằng chứng URL đã bị báo cáo."
         ),
         evidence={
             "findings": findings,
             "registered_domain": registered,
             "impersonated_brands": impersonated,
+            "brand_points": brand_points,
+            "structure_points": structure_points,
             "live_check": live or {},
             "checked_at": datetime.now(timezone.utc).isoformat(),
         },

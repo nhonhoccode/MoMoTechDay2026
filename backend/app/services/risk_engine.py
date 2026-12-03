@@ -37,6 +37,7 @@ RULE_FAMILY = {
     "SECRECY": "pressure",
     "AUTHORITY_IMPERSONATION": "impersonation",
     "BANK_ALERT_IMPERSONATION": "impersonation",
+    "RELATIVE_IMPERSONATION": "impersonation",
     "BANK_BRAND_MENTION": "brand_context",
     "MONEY_TRANSFER": "payment_request",
     "PRIZE_SCAM": "lure",
@@ -142,6 +143,37 @@ def build_contributions(
     for r in intel:
         if r.status != "available":
             continue
+        evidence = r.evidence or {}
+        if r.source == "trustlens_heuristics" and "brand_points" in evidence:
+            # Domain heuristics carry two independent kinds of evidence. A host
+            # that impersonates a brand is not the same finding as a host that
+            # merely looks odd, so they are billed as separate families.
+            findings = evidence.get("findings", [])
+            brand = [f for f in findings if f.get("family") == "brand"]
+            other = [f for f in findings if f.get("family") != "brand"]
+            if evidence["brand_points"] > 0:
+                out.append(
+                    Contribution(
+                        family="brand_impersonation",
+                        source=r.source,
+                        label="Tên miền giả mạo thương hiệu",
+                        points=int(evidence["brand_points"]),
+                        basis=" ".join(f["text"] for f in brand),
+                        detail={"findings": brand, "registered_domain": evidence.get("registered_domain")},
+                    )
+                )
+            if evidence.get("structure_points", 0) > 0:
+                out.append(
+                    Contribution(
+                        family="domain_heuristics",
+                        source=r.source,
+                        label=f"{r.source_name}: cấu trúc tên miền đáng ngờ",
+                        points=int(evidence["structure_points"]),
+                        basis=" ".join(f["text"] for f in other) or r.detail,
+                        detail={"findings": other, "registered_domain": evidence.get("registered_domain")},
+                    )
+                )
+            continue
         if r.verdict in ("phishing", "malware"):
             pts = max(r.confidence, 70)
             out.append(
@@ -187,7 +219,7 @@ def build_contributions(
                 Contribution(
                     family="community_reports",
                     source="trustlens_community",
-                    label="Báo cáo từ cộng đồng TrustLens",
+                    label="Báo cáo từ cộng đồng An Tâm",
                     points=pts,
                     basis=basis,
                     detail={
@@ -257,6 +289,10 @@ def score(
         c.source == "trustlens_community" and (c.detail or {}).get("verified_report_count", 0) > 0
         for c in kept
     )
+    # A host that names a brand it does not belong to, or spells it with swapped
+    # characters, is structural evidence about the link itself — not a language
+    # guess — so it is not held at the "weak" cap.
+    has_brand_impersonation = any(c.family == "brand_impersonation" and c.points >= 45 for c in kept)
 
     if has_external_match:
         sufficiency = "confirmed"
@@ -264,7 +300,7 @@ def score(
         sufficiency = "strong"
     elif strong_families >= 2:
         sufficiency = "moderate"
-    elif has_verified_community:
+    elif has_verified_community or has_brand_impersonation:
         sufficiency = "moderate"
     elif kept:
         sufficiency = "weak"
@@ -290,7 +326,7 @@ def score(
         level, level_vi = "insufficient_evidence", "Không đủ bằng chứng"
         statement = (
             "Chưa phát hiện dấu hiệu rõ ràng và cũng chưa có nguồn dữ liệu nào xác nhận. "
-            "Điều này KHÔNG khẳng định đối tượng kiểm tra là an toàn — chỉ nghĩa là TrustLens "
+            "Điều này KHÔNG khẳng định đối tượng kiểm tra là an toàn — chỉ nghĩa là An Tâm AI "
             "không có bằng chứng tại thời điểm kiểm tra."
         )
         if not any_source_answered and checked:

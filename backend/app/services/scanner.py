@@ -109,7 +109,7 @@ def _response(scan, analysis, risk, explanation, extra: dict | None = None) -> d
         "explanation": explanation,
         "duration_ms": scan.duration_ms,
         "disclaimer": (
-            "TrustLens hỗ trợ cảnh báo, không thay thế kênh xác minh chính thức của ngân hàng "
+            "An Tâm AI hỗ trợ cảnh báo, không thay thế kênh xác minh chính thức của ngân hàng "
             "hoặc cơ quan chức năng. Điểm rủi ro là chỉ số nội bộ, chưa hiệu chuẩn thống kê."
         ),
     }
@@ -298,7 +298,7 @@ def scan_phone(db: Session, raw_phone: str, *, user_id=None, fingerprint: str = 
     contributions = risk_engine.build_contributions(community=summary)
     community_source = IntelResult(
         source="trustlens_community",
-        source_name="TrustLens Community Reports",
+        source_name="Báo cáo cộng đồng An Tâm",
         status="available",
         verdict="suspicious" if summary["report_count"] else "no_record",
         confidence=summary["community_confidence"],
@@ -306,7 +306,7 @@ def scan_phone(db: Session, raw_phone: str, *, user_id=None, fingerprint: str = 
             f"{summary['report_count']} báo cáo cộng đồng "
             f"({summary['verified_report_count']} đã xác minh)."
             if summary["report_count"]
-            else "Chưa có báo cáo nào trong cơ sở dữ liệu TrustLens."
+            else "Chưa có báo cáo nào trong cơ sở dữ liệu An Tâm."
         ),
         evidence={"categories": summary["categories"], "caveat": phone_service.SPOOFING_CAVEAT},
     )
@@ -349,8 +349,8 @@ def scan_phone(db: Session, raw_phone: str, *, user_id=None, fingerprint: str = 
             {"name": "Hệ thống tiếp nhận phản ánh tin nhắn rác (VNCERT)", "value": "https://nospam.vncert.vn/"},
         ],
         "data_note": (
-            "TrustLens KHÔNG truy cập hay sao chép cơ sở dữ liệu của VNCERT/NCSC. "
-            "Phần kết quả cộng đồng chỉ dựa trên báo cáo do người dùng TrustLens gửi lên."
+            "An Tâm AI KHÔNG truy cập hay sao chép cơ sở dữ liệu của VNCERT/NCSC. "
+            "Phần kết quả cộng đồng chỉ dựa trên báo cáo do người dùng An Tâm gửi lên."
         ),
     })
 
@@ -428,7 +428,7 @@ def scan_image(
         "confidence": ocr.confidence,
         "text": ocr.text[:5000],
         "note": (
-            "Văn bản do OCR trích xuất có thể sai sót. TrustLens chỉ phân tích nội dung chữ, "
+            "Văn bản do OCR trích xuất có thể sai sót. An Tâm AI chỉ phân tích nội dung chữ, "
             "KHÔNG kết luận ảnh là giả dựa trên bố cục hay chất lượng ảnh."
         ),
     }
