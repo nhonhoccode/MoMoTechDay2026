@@ -343,3 +343,91 @@
 .info > div:last-of-type { border-bottom: 0; }
 .info dt { font-size: 12px; color: rgb(var(--s-500)); }
 .info dd { margin-top: 1px; color: rgb(var(--s-200)); font-weight: 500; }
+
+/* ---------------- transfer succeeded ---------------- */
+.done { padding: 28px 20px 20px; text-align: center; }
+.doneIcon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto;
+  border-radius: 9999px;
+  background: rgb(var(--green) / 0.16);
+  color: rgb(var(--green-text));
+  animation: done-pop 0.42s var(--ease-out) both;
+}
+.doneIcon svg { stroke-dasharray: 30; animation: done-draw 0.4s 0.18s ease-out both; }
+@keyframes done-pop {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes done-draw {
+  from { stroke-dashoffset: 30; }
+  to { stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doneIcon, .doneIcon svg { animation: none; }
+}
+.doneTitle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 17px;
+  font-weight: 700;
+  color: rgb(var(--c-contrast));
+}
+.chip {
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgb(var(--momo-soft));
+  color: rgb(var(--momo-text));
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.doneAmount {
+  margin-top: 10px;
+  font-family: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: rgb(var(--c-contrast));
+  font-variant-numeric: tabular-nums;
+}
+.doneTo { margin-top: 4px; font-size: 13px; color: rgb(var(--s-500)); }
+
+.receipt {
+  margin: 20px 16px 0;
+  padding: 4px 14px;
+  border-radius: 0.875rem;
+  background: rgb(var(--line) / 0.04);
+  text-align: left;
+}
+.receipt > div {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid rgb(var(--line) / 0.06);
+}
+.receipt > div:last-child { border-bottom: 0; }
+.receipt dt { flex-shrink: 0; font-size: 12px; color: rgb(var(--s-500)); }
+.receipt dd {
+  margin-left: auto;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: rgb(var(--s-200));
+  overflow-wrap: anywhere;
+}
+.doneNote {
+  margin: 16px 16px 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: rgb(var(--s-500));
+}

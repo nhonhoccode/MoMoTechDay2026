@@ -14,6 +14,7 @@ import { useSessionRoom } from "@/lib/useSessionRoom";
 import VerificationExchange from "@/components/verification/VerificationExchange";
 import AssessmentResult from "@/components/verification/AssessmentResult";
 import TransferDecision from "@/components/verification/TransferDecision";
+import TransferSuccess from "@/components/verification/TransferSuccess";
 import Icon from "@/components/Icon";
 import styles from "@/components/verification/room.module.css";
 
@@ -160,6 +161,12 @@ export default function Session({ params }: { params: { id: string } }) {
     );
 
   const sender = data.role === "sender";
+
+  /* A settled "yes" gets its own screen: the status card is built to show what
+     is still undecided, and nothing is. */
+  if (data.transfer_decision === "will_transfer")
+    return <TransferSuccess data={data} />;
+
   const hasReply = data.verification_exchange.submitted;
   const canAnswer = !sender && !ended && data.verification_exchange.can_respond;
   const title = sender ? data.recipient_label : "Người gửi";
@@ -167,15 +174,13 @@ export default function Session({ params }: { params: { id: string } }) {
   /* One status line, one meaning. */
   const state = ended
     ? {
-        tone: data.transfer_decision === "will_transfer" ? styles.statusDone : styles.statusStop,
+        tone: styles.statusStop,
         text:
-          data.transfer_decision === "will_transfer"
-            ? "Người gửi đã chọn chuyển khoản"
-            : data.transfer_decision === "will_not_transfer"
-              ? "Người gửi đã chọn không chuyển"
-              : seconds === 0
-                ? "Phiên đã hết hạn"
-                : STATUS[data.status] || "Phiên đã kết thúc",
+          data.transfer_decision === "will_not_transfer"
+            ? "Người gửi đã chọn không chuyển"
+            : seconds === 0
+              ? "Phiên đã hết hạn"
+              : STATUS[data.status] || "Phiên đã kết thúc",
         live: false,
       }
     : connection !== "connected"
@@ -301,13 +306,6 @@ export default function Session({ params }: { params: { id: string } }) {
                   <p className="mb-3 text-center text-xs leading-snug text-slate-500">
                     Không cần ngồi đợi ở đây. Khi có phản hồi, thanh trên cùng
                     sẽ báo “Có phản hồi”.
-                  </p>
-                )}
-                {ended && data.transfer_decision === "will_transfer" && (
-                  <p className="mb-3 text-center text-xs leading-snug text-slate-500">
-                    {sender
-                      ? "Thực hiện chuyển tiền trong ứng dụng ngân hàng hoặc ví của bạn."
-                      : "Người gửi thực hiện chuyển tiền ngoài ứng dụng này."}
                   </p>
                 )}
                 <div className={styles.actions}>
