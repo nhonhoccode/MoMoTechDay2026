@@ -3,138 +3,138 @@
 @tailwind utilities;
 
 /* ============================================================
-   TOKENS — MoMo palette: white paper, MoMo Pink ink, plum shadow.
+   TOKENS — MoMo app language.
+   Grey app canvas, white cards, MoMo Pink for brand + primary action.
    Light is the default; `html.dark` swaps the same names.
 
-   Source of truth for every hex below:
-   https://momopartners.m-n.associates/en/colors/momo-color-palette/
+   Brand:   MoMo Pink #A50064 · bright pink #C81A7F (gradient end only)
+   Canvas:  #F4F5F7 — the neutral grey every MoMo screen sits on
+   Text:    near-black #1E1E22 → grey #6B6E75 (all text steps >= 4.5:1)
 
-     MoMo Pink   #A50064   Pink +1 #F95396   Pink  #FF9DBE
-     Pink -1     #FEC8DC   Pink -2 #FFEFF4
-     Turquoise +2 #007F6F  Yellow #FBDE33   Orange +2 #A82E14   Red +2 #AC000E
+   Risk ramp stays OFF the brand colour on purpose — a danger signal must never
+   read as "this is just the brand pink". Every risk colour ships with a label.
 
-   Every colour that carries TEXT is contrast-checked against its own surface
-   (WCAG AA, >= 4.5:1). Checked values are noted inline — keep them if you retune.
-
-   NOTE: `--banana-*` are kept as aliases of `--momo-*` so the existing utility
-   classes (`bg-banana`, `btn-banana`, …) keep working during the migration.
-   New code should use `--momo-*` / the `momo-*` Tailwind colours.
+   `--banana-*` / `--ink-*` / `--s-*` names are kept so every page keeps
+   compiling; only their values changed.
    ============================================================ */
 
 :root,
 html.light {
   color-scheme: light;
 
-  --ink-950: 255 255 255;   /* page — MoMo white */
+  --ink-950: 244 245 247;   /* app canvas #F4F5F7 */
   --ink-900: 255 255 255;   /* card */
-  --ink-850: 255 239 244;   /* alt surface — Pink -2 #FFEFF4 */
-  --ink-800: 254 232 240;
-  --ink-750: 254 224 234;
-  --ink-700: 254 200 220;   /* Pink -1 #FEC8DC */
-  --ink-600: 255 157 190;   /* Pink    #FF9DBE */
+  --ink-850: 246 246 248;   /* inset / input fill */
+  --ink-800: 238 239 242;
+  --ink-750: 230 231 235;
+  --ink-700: 252 216 234;
+  --ink-600: 255 157 190;
 
-  --c-contrast: 26 10 20;   /* headings — plum-black */
-  --on-accent: 255 255 255; /* text on a pink fill — 7.54:1 on #A50064 */
+  --c-contrast: 30 30 34;   /* headings #1E1E22 */
+  --on-accent: 255 255 255; /* text on pink — 7.54:1 on #A50064 */
 
-  --s-100: 26 10 20;
-  --s-200: 45 22 37;
-  --s-300: 74 45 62;
-  --s-400: 106 76 93;
-  --s-500: 138 108 125;
-  --s-600: 163 136 152;
-  --s-700: 206 186 197;
-  --s-800: 232 218 226;
-  --s-900: 246 238 242;
+  --s-100: 30 30 34;
+  --s-200: 48 50 51;        /* #303233 */
+  --s-300: 66 68 72;
+  --s-400: 87 89 94;        /* body — 7.0:1 on white */
+  --s-500: 107 110 117;     /* secondary — 5.2:1 on white, 4.8:1 on canvas */
+  --s-600: 140 143 150;     /* placeholder / decorative only */
+  --s-700: 196 198 204;
+  --s-800: 226 228 232;
+  --s-900: 242 243 245;
 
-  --momo: 165 0 100;        /* #A50064 MoMo Pink — primary fill AND text (7.54:1) */
-  --momo-soft: 255 239 244; /* #FFEFF4 Pink -2 */
-  --momo-deep: 249 83 150;  /* #F95396 Pink +1 — bright fill only, NOT text (3.13:1) */
-  --momo-text: 165 0 100;   /* #A50064 — 7.54:1 on white, 6.79:1 on Pink -2 */
-  /* Hover goes DARKER on light so white button labels keep their contrast. */
-  --momo-hover: 135 0 79;   /* #87004F */
+  --momo: 165 0 100;        /* #A50064 MoMo Pink */
+  --momo-bright: 200 26 127;/* #C81A7F — gradient end, 5.3:1 under white text */
+  --momo-soft: 253 236 245; /* #FDECF5 selected / tonal fills */
+  --momo-deep: 216 45 139;  /* #D82D8B — focus rings & borders, not text */
+  --momo-text: 165 0 100;
+  --momo-hover: 140 0 85;   /* darker on hover keeps white labels readable */
 
   --banana: var(--momo);
   --banana-soft: var(--momo-soft);
   --banana-deep: var(--momo-deep);
   --banana-text: var(--momo-text);
 
-  /* Risk ramp — MoMo multi-colour palette. `*-text` steps are the readable ones. */
-  --green: 110 207 183;     /* #6ECFB7 Turquoise */
-  --green-text: 0 127 111;  /* #007F6F Turquoise +2 — 4.92:1 */
-  --warn: 251 222 51;       /* #FBDE33 Yellow */
-  --warn-text: 138 98 0;    /* darkened Yellow +2 — 5.49:1 (MoMo's own #D79B00 is 2.45:1) */
-  --alert: 255 144 100;     /* #FF9064 Orange */
-  --alert-text: 168 46 20;  /* #A82E14 Orange +2 — 6.85:1 */
-  --critical: 229 48 63;    /* #E5303F Red +1 */
-  --critical-text: 172 0 14;/* #AC000E Red +2 — 7.61:1, deliberately far from brand pink */
+  --green: 110 207 183;
+  --green-text: 0 127 111;  /* 4.92:1 */
+  --warn: 251 222 51;
+  --warn-text: 138 98 0;    /* 5.49:1 */
+  --alert: 255 144 100;
+  --alert-text: 168 46 20;  /* 6.85:1 */
+  --critical: 229 48 63;
+  --critical-text: 172 0 14;/* 7.61:1 */
 
-  --line: 26 10 20;
-  --shadow-soft: 0 1px 2px rgb(74 10 45 / 0.05);
-  --shadow-lift: 0 1px 2px rgb(74 10 45 / 0.05), 0 10px 24px -16px rgb(74 10 45 / 0.20);
-  --shadow-float: 0 24px 56px -28px rgb(74 10 45 / 0.26);
+  --line: 17 17 26;
+  --shadow-soft: 0 1px 2px rgb(17 17 26 / 0.05);
+  --shadow-card: 0 1px 2px rgb(17 17 26 / 0.04), 0 6px 20px -12px rgb(17 17 26 / 0.10);
+  --shadow-lift: 0 2px 4px rgb(17 17 26 / 0.04), 0 16px 32px -16px rgb(17 17 26 / 0.18);
+  --shadow-float: 0 30px 60px -28px rgb(74 10 45 / 0.35);
+  --shadow-pink: 0 10px 24px -10px rgb(165 0 100 / 0.55);
 
-  --glow-a: 0.09;                   /* page background glows — keep under 0.12 */
-  --glow-b: 0.05;
-  --highlight: 255 157 190 / 0.85;  /* Pink #FF9DBE behind plum-black text */
-  --selection: rgb(255 157 190 / 0.5);
-  --scrollbar: rgb(165 0 100 / 0.22);
+  --hero: linear-gradient(135deg, #8f0057 0%, #a50064 42%, #c81a7f 100%);
+  --highlight: 255 157 190 / 0.85;
+  --selection: rgb(216 45 139 / 0.22);
+  --scrollbar: rgb(17 17 26 / 0.16);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html.dark {
   color-scheme: dark;
 
-  --ink-950: 23 6 16;       /* page — deep plum */
-  --ink-900: 32 11 23;      /* card */
-  --ink-850: 41 16 30;
-  --ink-800: 52 22 38;
-  --ink-750: 66 30 48;
+  --ink-950: 17 12 16;      /* canvas */
+  --ink-900: 29 21 27;      /* card */
+  --ink-850: 39 29 36;
+  --ink-800: 49 37 45;
+  --ink-750: 61 46 56;
   --ink-700: 82 40 60;
   --ink-600: 104 55 78;
 
-  --c-contrast: 255 240 246;
-  --on-accent: 26 10 20;
+  --c-contrast: 250 244 247;
+  --on-accent: 255 255 255;
 
-  --s-100: 255 240 246;
-  --s-200: 243 226 234;
-  --s-300: 222 201 212;
-  --s-400: 206 186 197;     /* body — 10.71:1 on #170610 */
-  --s-500: 170 143 158;
-  --s-600: 140 113 129;
-  --s-700: 104 78 94;
-  --s-800: 72 46 62;
-  --s-900: 52 26 42;
+  --s-100: 250 244 247;
+  --s-200: 238 230 235;
+  --s-300: 220 209 216;
+  --s-400: 201 189 197;     /* body — 10:1 on canvas */
+  --s-500: 168 155 163;
+  --s-600: 132 120 128;
+  --s-700: 96 84 92;
+  --s-800: 66 55 62;
+  --s-900: 44 35 41;
 
-  --momo: 249 83 150;       /* #F95396 Pink +1 */
-  --momo-soft: 74 12 44;
-  --momo-deep: 255 157 190; /* #FF9DBE Pink */
-  --momo-text: 255 157 190; /* 10.11:1 on the dark page */
-  /* Hover goes LIGHTER on dark — the plum-black label gains contrast. */
-  --momo-hover: 255 157 190;
+  --momo: 214 32 132;       /* lifted pink — white label still 4.6:1 */
+  --momo-bright: 236 72 153;
+  --momo-soft: 70 18 46;
+  --momo-deep: 255 157 190;
+  --momo-text: 255 157 190; /* 10:1 on the dark canvas */
+  --momo-hover: 236 72 153;
 
   --banana: var(--momo);
   --banana-soft: var(--momo-soft);
   --banana-deep: var(--momo-deep);
   --banana-text: var(--momo-text);
 
-  /* Dark steps are SELECTED against the dark surface, not flipped from light. */
   --green: 110 207 183;
-  --green-text: 162 230 206; /* #A2E6CE — 13.78:1 */
+  --green-text: 162 230 206;
   --warn: 246 195 21;
-  --warn-text: 255 235 118;  /* #FFEB76 — 16.26:1 */
+  --warn-text: 255 235 118;
   --alert: 255 144 100;
-  --alert-text: 255 201 143; /* #FFC98F — 13.09:1 */
+  --alert-text: 255 201 143;
   --critical: 242 112 123;
-  --critical-text: 249 175 181; /* #F9AFB5 — 11.05:1 */
+  --critical-text: 249 175 181;
 
   --line: 255 240 246;
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 28px -18px rgb(0 0 0 / 0.8);
   --shadow-float: 0 24px 56px -28px rgb(0 0 0 / 0.85);
+  --shadow-pink: 0 10px 24px -12px rgb(0 0 0 / 0.7);
 
-  /* Dark needs more: a glow this faint disappears entirely on a plum page. */
-  --glow-a: 0.16;
-  --glow-b: 0.10;
-  --highlight: 165 0 100 / 0.8;     /* deep pink behind near-white text */
+  --hero: linear-gradient(135deg, #4a0030 0%, #75004a 50%, #8f0f5e 100%);
+  --highlight: 165 0 100 / 0.8;
   --selection: rgb(249 83 150 / 0.35);
   --scrollbar: rgb(255 240 246 / 0.18);
 }
@@ -143,17 +143,9 @@ html.dark {
 html { scroll-behavior: smooth; }
 html, body { height: 100%; }
 
-/* Two very wide, very faint brand glows. They give the page depth without
-   becoming a pattern: at these opacities nothing reads as a shape, the flat
-   surface just stops looking like printer paper. `fixed` keeps them from
-   sliding past the content as you scroll. */
 body {
   @apply bg-ink-950 text-slate-400 antialiased;
-  background-image:
-    radial-gradient(58rem 34rem at 82% -8rem, rgb(var(--momo) / var(--glow-a)), transparent 62%),
-    radial-gradient(42rem 28rem at 4% 16rem, rgb(var(--momo-deep) / var(--glow-b)), transparent 60%);
-  background-attachment: fixed;
-  background-repeat: no-repeat;
+  font-size: 1rem;
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
@@ -161,160 +153,262 @@ body {
 
 @layer base {
   h1, h2, h3, h4 { @apply font-semibold tracking-tight text-white; }
-  p, li { line-height: 1.75; }
+  p, li { line-height: 1.7; }
 }
 
 @layer components {
-  /* ---------- Surfaces: flat cards, hairline borders ---------- */
+  /* ---------- Surfaces: white cards on the grey canvas ---------- */
   .panel {
-    @apply relative rounded-2xl border;
-    border-color: rgb(var(--line) / 0.1);
+    @apply relative rounded-2xl;
     background-color: rgb(var(--ink-900));
-    transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.25s ease,
-      transform 0.25s ease;
+    border: 1px solid rgb(var(--line) / 0.05);
+    box-shadow: var(--shadow-card);
+    transition: background-color 0.3s ease, border-color 0.2s ease, box-shadow 0.2s ease,
+      transform 0.2s var(--ease-out);
   }
-  .panel-pad { @apply panel p-6 sm:p-7; }
-  .panel-hover {
-    @apply transition-all duration-300;
-  }
-  .panel-hover:hover {
-    border-color: rgb(var(--line) / 0.22);
-    box-shadow: var(--shadow-lift);
-    transform: translateY(-2px);
+  html.dark .panel { border-color: rgb(var(--line) / 0.08); }
+  .panel-pad { @apply panel p-5 sm:p-6; }
+  @media (hover: hover) and (pointer: fine) {
+    .panel-hover:hover {
+      box-shadow: var(--shadow-lift);
+      transform: translateY(-2px);
+    }
   }
 
-  /* ---------- Buttons: ink-filled primary, quiet secondary ---------- */
-  .btn {
-    @apply relative inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5
-           text-sm font-medium transition-all duration-200 outline-none
-           focus-visible:ring-2 focus-visible:ring-offset-2
-           disabled:cursor-not-allowed disabled:opacity-40;
-    --tw-ring-color: rgb(var(--banana));
-    --tw-ring-offset-color: rgb(var(--ink-950));
+  /* MoMo-style pink header band. Text on it is white: 5.3:1 at the bright end. */
+  .hero-band {
+    background: var(--hero);
+    color: #fff;
   }
-  /* The primary action is the brand action, so it wears MoMo Pink. */
-  .btn-primary {
+
+  /* ---------- Buttons ----------
+     Rounded-rect, not pill — the shape MoMo uses for its full-width CTAs.
+     Press feedback is a 0.97 scale on transform only, so it never reflows. */
+  .btn {
+    @apply relative inline-flex select-none items-center justify-center gap-2 rounded-xl px-5
+           text-[15px] font-semibold outline-none
+           disabled:cursor-not-allowed disabled:opacity-40;
+    min-height: 48px;
+    transition: transform 160ms var(--ease-out), background-color 150ms ease,
+      border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+
+  .btn-primary, .btn-momo, .btn-banana {
     @apply btn;
     background-color: rgb(var(--momo));
     color: rgb(var(--on-accent));
   }
-  .btn-primary:hover:not(:disabled) { background-color: rgb(var(--momo-hover)); }
-  .btn-primary:active:not(:disabled) { transform: scale(0.985); }
-
-  /* Plum-black fill, for when a second solid button must not compete with it. */
   .btn-ink {
     @apply btn;
     background-color: rgb(var(--c-contrast));
-    color: rgb(var(--on-accent));
+    color: rgb(var(--ink-900));
   }
-  .btn-ink:hover:not(:disabled) { opacity: 0.86; }
-  .btn-ink:active:not(:disabled) { transform: scale(0.985); }
-
-  /* Solid MoMo Pink CTA. `.btn-banana` is the legacy alias of `.btn-momo`. */
-  .btn-momo, .btn-banana {
+  /* Tonal: pink text on a pink tint — the secondary action next to a primary. */
+  .btn-soft {
     @apply btn;
-    background-color: rgb(var(--momo));
-    color: rgb(var(--on-accent));
+    background-color: rgb(var(--momo-soft));
+    color: rgb(var(--momo-text));
   }
-  .btn-momo:hover:not(:disabled), .btn-banana:hover:not(:disabled) {
-    background-color: rgb(var(--momo-hover));
-    color: rgb(var(--on-accent));
-  }
-
   .btn-ghost {
-    @apply btn border text-slate-300;
-    border-color: rgb(var(--line) / 0.16);
-    background-color: transparent;
-  }
-  .btn-ghost:hover:not(:disabled) {
-    border-color: rgb(var(--line) / 0.32);
-    color: rgb(var(--c-contrast));
+    @apply btn border text-slate-200;
+    border-color: rgb(var(--line) / 0.12);
+    background-color: rgb(var(--ink-900));
   }
   .btn-danger {
     @apply btn border text-critical-400;
     border-color: rgb(var(--critical) / 0.35);
+    background-color: rgb(var(--ink-900));
+  }
+  /* On the pink hero band */
+  .btn-white {
+    @apply btn;
+    background-color: #fff;
+    color: #a50064;
+  }
+  .btn-on-pink {
+    @apply btn border;
+    border-color: rgb(255 255 255 / 0.45);
+    color: #fff;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover:not(:disabled),
+    .btn-momo:hover:not(:disabled),
+    .btn-banana:hover:not(:disabled) { background-color: rgb(var(--momo-hover)); }
+    .btn-ink:hover:not(:disabled) { opacity: 0.86; }
+    .btn-soft:hover:not(:disabled) { background-color: rgb(var(--momo) / 0.16); }
+    .btn-ghost:hover:not(:disabled) {
+      border-color: rgb(var(--line) / 0.24);
+      color: rgb(var(--c-contrast));
+    }
+    .btn-danger:hover:not(:disabled) { background-color: rgb(var(--critical) / 0.06); }
+    .btn-white:hover:not(:disabled) { background-color: #fdecf5; }
+    .btn-on-pink:hover:not(:disabled) { background-color: rgb(255 255 255 / 0.12); }
   }
 
   .btn-spinner {
-    @apply h-3.5 w-3.5 animate-spin rounded-full border-2;
-    border-color: rgb(var(--on-accent) / 0.3);
-    border-top-color: rgb(var(--on-accent));
+    @apply h-4 w-4 animate-spin rounded-full border-2;
+    border-color: currentColor;
+    border-top-color: transparent;
+    opacity: 0.85;
   }
 
-  /* text/icons sitting on an ink-filled surface */
   .on-accent { color: rgb(var(--on-accent)); }
 
-  /* ---------- Inputs ---------- */
+  /* ---------- Inputs: grey fill, pink focus ---------- */
   .input {
-    @apply w-full rounded-xl border px-4 py-3 text-sm text-slate-200
-           placeholder:text-slate-600 outline-none transition-all duration-200;
-    border-color: rgb(var(--line) / 0.14);
+    @apply w-full rounded-xl border px-4 py-3 text-base text-slate-100
+           placeholder:text-slate-600 outline-none;
+    border-color: rgb(var(--line) / 0.08);
     background-color: rgb(var(--ink-850));
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
   }
   .input:focus {
-    border-color: rgb(var(--banana-deep));
+    border-color: rgb(var(--momo-deep));
     background-color: rgb(var(--ink-900));
-    box-shadow: 0 0 0 3px rgb(var(--banana) / 0.25);
+    box-shadow: 0 0 0 3px rgb(var(--momo) / 0.14);
   }
   textarea.input { @apply leading-relaxed; }
-  .label { @apply mb-2 block text-2xs font-semibold uppercase tracking-[.12em] text-slate-500; }
+  .label { @apply mb-2 block text-sm font-medium text-slate-300; }
   select.input option { background-color: rgb(var(--ink-900)); color: rgb(var(--s-200)); }
+
+  /* ---------- Segmented control (MoMo tab switch) ---------- */
+  .seg {
+    @apply inline-flex w-full gap-1 rounded-xl p-1;
+    background-color: rgb(var(--ink-850));
+  }
+  .seg-item {
+    @apply flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-sm
+           font-medium text-slate-500;
+    transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  }
+  .seg-item[aria-selected='true'] {
+    background-color: rgb(var(--ink-900));
+    color: rgb(var(--c-contrast));
+    box-shadow: var(--shadow-soft);
+  }
+
+  /* Scrollable pill row (scanner tabs, filters). */
+  .pill {
+    @apply inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-full border px-4 text-sm
+           font-medium text-slate-400;
+    border-color: rgb(var(--line) / 0.1);
+    background-color: rgb(var(--ink-900));
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease,
+      transform 160ms var(--ease-out);
+  }
+  .pill:active { transform: scale(0.97); }
+  .pill[aria-selected='true'] {
+    border-color: transparent;
+    background-color: rgb(var(--momo-soft));
+    color: rgb(var(--momo-text));
+  }
+
+  /* Service tile icon — the MoMo home-grid glyph. */
+  .tile-icon {
+    @apply grid h-12 w-12 place-items-center rounded-2xl;
+    background-color: rgb(var(--momo-soft));
+    color: rgb(var(--momo-text));
+    transition: transform 160ms var(--ease-out);
+  }
+
+  /* Selectable option card (relationship, suggested question). */
+  .option {
+    @apply flex w-full items-start gap-3 rounded-xl border px-3.5 py-3 text-left;
+    border-color: rgb(var(--line) / 0.1);
+    background-color: rgb(var(--ink-900));
+    transition: border-color 150ms ease, background-color 150ms ease, transform 160ms var(--ease-out);
+  }
+  .option:active { transform: scale(0.985); }
+  .option[aria-checked='true'] {
+    border-color: rgb(var(--momo-deep));
+    background-color: rgb(var(--momo-soft));
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .option:hover:not([aria-checked='true']) { border-color: rgb(var(--line) / 0.22); }
+  }
+  .radio-dot {
+    @apply mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2;
+    border-color: rgb(var(--s-700));
+    transition: border-color 150ms ease;
+  }
+  .radio-dot::after {
+    content: '';
+    @apply h-2.5 w-2.5 rounded-full;
+    background-color: rgb(var(--momo));
+    transform: scale(0.4);
+    opacity: 0;
+    transition: transform 160ms var(--ease-out), opacity 120ms ease;
+  }
+  [aria-checked='true'] > .radio-dot { border-color: rgb(var(--momo)); }
+  [aria-checked='true'] > .radio-dot::after { transform: scale(1); opacity: 1; }
+
+  /* ---------- Callouts ---------- */
+  .note {
+    @apply flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-sm leading-relaxed text-slate-300;
+    /* a tint of the ink, so it reads on both the grey canvas and a white card */
+    background-color: rgb(var(--line) / 0.045);
+  }
+  .note-caution {
+    @apply note;
+    background-color: rgb(var(--warn) / 0.16);
+    color: rgb(var(--s-200));
+  }
+  .note-critical {
+    @apply note;
+    background-color: rgb(var(--critical) / 0.09);
+    color: rgb(var(--critical-text));
+  }
 
   /* ---------- Chips ---------- */
   .chip {
     @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1
-           text-2xs font-medium;
+           text-[13px] font-medium leading-none;
   }
   .chip-neutral {
     @apply chip text-slate-500;
     background-color: rgb(var(--line) / 0.06);
   }
-  /* Brand-tinted chips (neutral meaning: a tag, a demo badge, a source name). */
   .chip-momo, .chip-azure, .chip-banana, .chip-demo {
     @apply chip;
-    background-color: rgb(var(--momo) / 0.12);
+    background-color: rgb(var(--momo-soft));
     color: rgb(var(--momo-text));
   }
-  /* Risk chips — these carry meaning, so they come off the risk ramp, not pink. */
   .chip-aqua, .chip-safe {
     @apply chip;
-    background-color: rgb(var(--green) / 0.18);
+    background-color: rgb(var(--green) / 0.2);
     color: rgb(var(--green-text));
   }
   .chip-caution {
     @apply chip;
-    background-color: rgb(var(--warn) / 0.22);
+    background-color: rgb(var(--warn) / 0.24);
     color: rgb(var(--warn-text));
   }
   .chip-alert {
     @apply chip;
-    background-color: rgb(var(--alert) / 0.18);
+    background-color: rgb(var(--alert) / 0.2);
     color: rgb(var(--alert-text));
   }
   .chip-critical {
     @apply chip;
-    background-color: rgb(var(--critical) / 0.14);
+    background-color: rgb(var(--critical) / 0.12);
     color: rgb(var(--critical-text));
   }
 
   /* ---------- Type ---------- */
-  .eyebrow { @apply text-2xs font-semibold uppercase tracking-[.18em] text-momo-text; }
-  /* Geometric sans at 800 — the serif's `font-normal` would read limp here. */
+  .eyebrow { @apply text-[13px] font-semibold text-momo-text; }
   .section-title {
-    @apply font-display text-2xl font-extrabold tracking-[-0.02em] text-white sm:text-3xl;
+    @apply font-display text-2xl font-bold tracking-[-0.02em] text-white sm:text-[28px];
   }
   .display {
-    @apply font-display font-extrabold tracking-[-0.03em] text-white;
+    @apply font-display font-bold tracking-[-0.025em] text-white;
   }
   .tablehead {
-    @apply text-left text-2xs font-semibold uppercase tracking-[.1em] text-slate-500;
+    @apply text-left text-xs font-semibold text-slate-500;
   }
   .gradient-text { color: rgb(var(--banana-text)); }
 
-  /* MoMo Pink highlighter behind a word — the step is theme-specific so the
-     text on top keeps its contrast in both modes.
-     The band is CLOSED at 94%: an open-ended gradient fills the descender space
-     below the baseline, which reads as a detached bar under heavy display text. */
   .mark {
     background: linear-gradient(
       transparent 48%,
@@ -325,19 +419,8 @@ body {
     padding: 0 0.12em;
   }
 
-  /* ---------- Photography ----------
-     The stock photos are warm yellow, which fights MoMo Pink head-on, so they
-     are remapped onto the brand with a true duotone (see components/DuotoneDefs).
-     The filter rewrites hue while KEEPING the tonal range, so blacks stay black
-     and highlights stay bright.
-
-     Do NOT go back to stacked `mix-blend-mode: multiply` overlays: multiply can
-     only darken, so layering them crushes every tone toward the middle and the
-     result looks muddy. Drop `.photo` and the originals come back untouched. */
+  /* ---------- Photography (duotone, see components/DuotoneDefs) ---------- */
   .photo { @apply relative overflow-hidden; }
-  /* `saturate()` is the intensity knob. At 1.0 a photo with lots of midtones
-     (the laptop shot) goes almost fluorescent; 0.82 keeps the hue but lets the
-     photos sit behind the text instead of shouting over it. */
   .photo > img {
     @apply block h-full w-full object-cover;
     filter: url(#duotone-light) contrast(1.06) saturate(0.82);
@@ -348,36 +431,71 @@ body {
 
   .hairline {
     @apply h-px w-full border-0;
-    background-color: rgb(var(--line) / 0.1);
+    background-color: rgb(var(--line) / 0.07);
   }
 
   .skeleton {
-    @apply rounded-xl;
+    @apply rounded-2xl;
     background-color: rgb(var(--line) / 0.05);
     background-image: linear-gradient(
       90deg,
       rgb(var(--line) / 0) 0%,
-      rgb(var(--line) / 0.06) 50%,
+      rgb(var(--line) / 0.05) 50%,
       rgb(var(--line) / 0) 100%
     );
     background-size: 200% 100%;
     @apply animate-shimmer;
   }
 
-  /* collapsible detail block used across result pages */
   .disclosure > summary {
     @apply flex cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm
            font-medium text-slate-300 transition-colors;
   }
   .disclosure > summary:hover { color: rgb(var(--c-contrast)); }
   .disclosure > summary::-webkit-details-marker { display: none; }
-  .disclosure > summary .caret { transition: transform 0.25s ease; }
+  .disclosure > summary .caret { transition: transform 0.2s var(--ease-out); }
   .disclosure[open] > summary .caret { transform: rotate(90deg); }
   .disclosure[open] > summary { color: rgb(var(--c-contrast)); }
 
-  /* retired decorative classes — kept as inert so nothing breaks */
+  /* ---------- Dialog / bottom sheet ----------
+     Centred card on desktop; on phones it is a bottom sheet like every MoMo
+     confirmation. Entry only — native <dialog> closes instantly, which is right
+     for a dismissal the user asked for. */
+  .sheet {
+    @apply m-auto w-[calc(100%-2.5rem)] max-w-md overflow-y-auto rounded-3xl p-5 sm:p-6;
+    max-height: calc(100dvh - 2.5rem);
+    background-color: rgb(var(--ink-900));
+    color: rgb(var(--s-400));
+    box-shadow: var(--shadow-float);
+  }
+  .sheet::backdrop { background: rgb(17 17 26 / 0.48); }
+  .sheet[open] { animation: sheet-pop 220ms var(--ease-out); }
+  .sheet[open]::backdrop { animation: fade-in 200ms ease; }
+  @media (max-width: 639px) {
+    .sheet {
+      @apply mb-0 w-full max-w-none rounded-b-none;
+      max-height: calc(100dvh - 3rem);
+      padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    }
+    .sheet[open] { animation: sheet-up 300ms var(--ease-drawer); }
+  }
+  .sheet-grip {
+    @apply mx-auto -mt-1 mb-4 block h-1 w-10 rounded-full sm:hidden;
+    background-color: rgb(var(--line) / 0.14);
+  }
+
   .aurora-blob, .grid-bg { display: none; }
 }
+
+@keyframes sheet-pop {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 
 @layer utilities {
   .delay-50 { animation-delay: 50ms; }
@@ -389,16 +507,17 @@ body {
   .delay-500 { animation-delay: 500ms; }
   .delay-700 { animation-delay: 700ms; }
 
-  .reveal { opacity: 0; transform: translateY(16px); }
-  .reveal.is-visible { animation: fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .reveal { opacity: 0; transform: translateY(12px); }
+  .reveal.is-visible { animation: fade-up 0.5s var(--ease-out) forwards; }
   .text-balance { text-wrap: balance; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 }
 
 /* ---------- Single-screen pages ----------
    A page opts in with <FullScreenPage/>, which sets body[data-screen="full"].
-   The shell then fills exactly one viewport: header pinned, footer hidden,
-   content centred. `overflow:auto` on main is a deliberate safety valve — on a
-   short window the content stays reachable instead of being clipped. */
+   The shell then fills exactly one viewport: header pinned, footer hidden. */
 body[data-screen='full'] {
   height: 100svh;
   display: flex;
@@ -412,16 +531,17 @@ body[data-screen='full'] > main {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  padding-top: 0.875rem;
-  padding-bottom: 0.875rem;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
 }
 body[data-screen='full'] > footer { display: none; }
+body[data-screen='full'] > .tabbar-spacer { flex: none; }
 
 /* ---------- Theme toggle ---------- */
-.theme-icon { transition: opacity 0.35s ease, transform 0.35s ease; }
+.theme-icon { transition: opacity 0.25s ease, transform 0.25s var(--ease-out); }
 html.light .theme-icon-sun { opacity: 1; transform: rotate(0) scale(1); }
-html.light .theme-icon-moon { opacity: 0; transform: rotate(-90deg) scale(0.5); }
-html.dark .theme-icon-sun { opacity: 0; transform: rotate(90deg) scale(0.5); }
+html.light .theme-icon-moon { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+html.dark .theme-icon-sun { opacity: 0; transform: rotate(90deg) scale(0.6); }
 html.dark .theme-icon-moon { opacity: 1; transform: rotate(0) scale(1); }
 
 html.theme-animating,
@@ -439,6 +559,7 @@ html.theme-animating * {
   background-clip: content-box;
 }
 
+/* Reduced motion keeps fades (they aid comprehension) and drops movement. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -449,12 +570,10 @@ html.theme-animating * {
   .reveal { opacity: 1; transform: none; }
 }
 
-/* Readable controls across verification and existing scanner screens. */
-body { font-size: 1rem; }
-.input { font-size: 1rem; }
-.label { font-size: .875rem; letter-spacing: normal; text-transform: none; }
-.btn { min-height: 44px; font-size: 1rem; }
-.chip { font-size: .875rem; }
 button, a, input, textarea, select, summary { touch-action: manipulation; }
-:focus-visible { outline: 3px solid rgb(var(--momo-deep)); outline-offset: 3px; }
-input[type="checkbox"],input[type="radio"] { width: 20px; height: 20px; flex-shrink: 0; margin-top: 3px; }
+:focus-visible { outline: 3px solid rgb(var(--momo-deep) / 0.7); outline-offset: 2px; }
+/* Text fields already show focus with their own pink border + ring. */
+.input:focus-visible, .amount-input:focus-visible { outline: none; }
+input[type="checkbox"], input[type="radio"] {
+  width: 20px; height: 20px; flex-shrink: 0; margin-top: 3px; accent-color: rgb(var(--momo));
+}

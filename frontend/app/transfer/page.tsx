@@ -14,12 +14,14 @@
  * One step is on screen at a time and the page fills exactly one viewport, so
  * nobody has to scroll past fields that are not their turn yet.
  *
- * It is deliberately NOT styled to look like any real bank or wallet app.
+ * Styled after the MoMo app's transfer screen on purpose: this is a feature
+ * proposal for MoMo, so it shows where An Tâm would sit inside that flow. The
+ * "Mô phỏng" chip and notice keep it from passing as a real payment screen.
  */
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Banana from '@/components/Banana';
+import Icon from '@/components/Icon';
 import VoiceInput from '@/components/VoiceInput';
 import FullScreenPage from '@/components/FullScreenPage';
 import { ApiError, apiPost, currentUser } from '@/lib/api';
@@ -103,9 +105,15 @@ export default function TransferPage() {
   const [confirmSkip, setConfirmSkip] = useState(false);
   const [sent, setSent] = useState<null | { name: string; amount: number }>(null);
 
+  const skipModal = useRef<HTMLDialogElement>(null);
+
   useEffect(() => {
     if (askRelation && verificationModal.current && !verificationModal.current.open) verificationModal.current.showModal();
   }, [askRelation]);
+
+  useEffect(() => {
+    if (confirmSkip && skipModal.current && !skipModal.current.open) skipModal.current.showModal();
+  }, [confirmSkip]);
 
   useEffect(() => {
     setUser(currentUser());
@@ -362,40 +370,37 @@ export default function TransferPage() {
     }
   }
 
-  if (!ready) return <div className="skeleton h-64" />;
+  if (!ready) return <div className="skeleton mx-auto h-64 w-full max-w-lg" />;
 
-  // ---------------- fake receipt ----------------
+  // ---------------- demo receipt ----------------
   if (sent) {
     return (
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center text-center">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
         <FullScreenPage />
-        <Banana size={40} className="mx-auto -rotate-12" />
-        <h1 className="display mt-5 text-2xl">Đã ghi nhận trong bản demo</h1>
-        <p className="mt-3 text-sm leading-relaxed text-slate-500">
-          Màn hình này chỉ mô phỏng. <span className="text-slate-300">Không có đồng nào được chuyển</span> và
-          TrustLens không kết nối tới bất kỳ ngân hàng hay ví điện tử nào.
-        </p>
-        <div className="panel mt-7 p-5 text-left">
-          <dl className="space-y-3 text-sm">
-            <div className="flex justify-between gap-4">
-              <dt className="text-slate-500">Người nhận</dt>
-              <dd className="text-right text-slate-200">{sent.name}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-slate-500">Số tiền</dt>
-              <dd className="text-right font-medium tabular-nums text-slate-200">{formatVnd(sent.amount)} VND</dd>
-            </div>
-          </dl>
+        <div className="panel animate-scale-in p-6 text-center sm:p-8">
+          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-momo-soft text-momo-text">
+            <Icon name="check" size={30} strokeWidth={2.2} />
+          </span>
+          <h1 className="display mt-4 text-xl">Đã ghi nhận trong bản demo</h1>
+          <p className="mt-2 text-sm leading-relaxed text-slate-500">
+            Màn hình này chỉ mô phỏng. <span className="font-semibold text-slate-300">Không có đồng nào được chuyển</span>{' '}
+            và An Tâm AI không kết nối tới bất kỳ ngân hàng hay ví điện tử nào.
+          </p>
+          <p className="mt-6 font-display text-[2rem] font-bold tabular-nums text-white">
+            {formatVnd(sent.amount)}
+            <span className="ml-1 text-xl text-slate-500">đ</span>
+          </p>
+          <p className="mt-0.5 text-sm text-slate-500">tới {sent.name}</p>
+          <button
+            className="btn-ghost mt-7 w-full"
+            onClick={() => {
+              setSent(null);
+              cancelTransfer();
+            }}
+          >
+            Thử luồng khác
+          </button>
         </div>
-        <button
-          className="btn-ghost mx-auto mt-6"
-          onClick={() => {
-            setSent(null);
-            cancelTransfer();
-          }}
-        >
-          Thử luồng khác
-        </button>
       </div>
     );
   }
@@ -404,128 +409,125 @@ export default function TransferPage() {
     recipient ? (
       <button
         onClick={() => setStep(0)}
-        className="flex w-full items-center gap-3.5 rounded-xl bg-[rgb(var(--line)/0.04)] px-3.5 py-3 text-left transition-colors hover:bg-[rgb(var(--line)/0.07)]"
+        className="panel flex w-full items-center gap-3 p-3.5 text-left transition-transform duration-150 active:scale-[0.99]"
       >
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-banana text-sm font-medium text-[#fff]">
-          {initials(recipient.name)}
-        </span>
+        <Avatar name={recipient.name} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm text-slate-200">{recipient.name}</span>
-          <span className="block truncate text-2xs text-slate-500">
+          <span className="block truncate text-[15px] font-semibold text-white">{recipient.name}</span>
+          <span className="block truncate text-[13px] text-slate-500">
             {recipient.bank} · {recipient.account}
           </span>
         </span>
-        <span className="shrink-0 text-2xs text-[rgb(var(--banana-text))]">Đổi</span>
+        <span className="shrink-0 text-sm font-semibold text-momo-text">Đổi</span>
       </button>
     ) : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-4">
+    <div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-3.5">
       <FullScreenPage />
 
-      {/* DEMO banner — compact, but must stay impossible to miss */}
-      <div className="flex items-center gap-2.5 rounded-xl bg-banana-soft px-3.5 py-2.5">
-        <Banana size={16} className="shrink-0" />
-        <p className="text-2xs leading-snug text-slate-400">
-          <span className="font-semibold text-slate-200">Màn hình mô phỏng</span> — không phải ứng dụng ngân
-          hàng, không có giao dịch thật. Tên người và số tài khoản đều hư cấu.
-        </p>
-      </div>
-
-      <header className="animate-fade-up">
-        <h1 className="display text-2xl">Chuyển tiền</h1>
-
-        <ol className="mt-3 flex items-center gap-2">
-          {STEPS.map((label, i) => {
-            const done = i < step;
-            const active = i === step;
-            return (
-              <li key={label} className="flex flex-1 items-center gap-2">
-                <button
-                  disabled={i > step}
-                  onClick={() => i < step && setStep(i)}
-                  title={i < step ? `Quay lại bước ${i + 1}: ${label}` : undefined}
-                  className={`group flex min-w-0 items-center gap-2 text-left ${
-                    i < step ? 'cursor-pointer' : 'cursor-default'
-                  }`}
-                >
-                  <span
-                    className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-2xs font-medium transition-colors ${
-                      active || done ? 'bg-banana text-[#fff]' : 'bg-[rgb(var(--line)/0.08)] text-slate-500'
-                    }`}
-                  >
-                    {done ? '✓' : i + 1}
-                  </span>
-                  <span
-                    className={`hidden truncate text-xs transition-colors sm:block ${
-                      active ? 'text-slate-200' : 'text-slate-500'
-                    } ${done ? 'group-hover:text-white group-hover:underline' : ''}`}
-                  >
-                    {label}
-                  </span>
-                </button>
-                {i < STEPS.length - 1 && (
-                  <span className={`h-px flex-1 transition-colors ${done ? 'bg-banana' : 'bg-[rgb(var(--line)/0.12)]'}`} />
-                )}
-              </li>
-            );
-          })}
-        </ol>
+      <header>
+        <div className="flex items-center gap-3">
+          {step > 0 && (
+            <button
+              onClick={() => setStep(step - 1)}
+              aria-label="Quay lại bước trước"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink-900 text-slate-300 shadow-card transition-transform duration-150 active:scale-95"
+            >
+              <Icon name="chevronLeft" size={20} strokeWidth={2} />
+            </button>
+          )}
+          <div className="min-w-0 flex-1">
+            <h1 className="display text-[1.6rem] leading-tight">Chuyển tiền</h1>
+            <p className="text-sm text-slate-500">
+              Bước {step + 1}/{STEPS.length} · {STEPS[step]}
+            </p>
+          </div>
+          <span className="chip-momo">Mô phỏng</span>
+        </div>
+        <div className="mt-3.5 grid grid-cols-3 gap-1.5" aria-hidden>
+          {STEPS.map((label, i) => (
+            <span
+              key={label}
+              className={`h-1 rounded-full transition-colors duration-200 ${
+                i <= step ? 'bg-momo' : 'bg-[rgb(var(--line)/0.1)]'
+              }`}
+            />
+          ))}
+        </div>
       </header>
+
+      {/* DEMO notice — spelled out on the first step; the "Mô phỏng" chip in the
+          header carries it on every step after, so the confirm screen keeps its
+          main action above the fold on a phone. */}
+      {step === 0 && (
+      <p className="note !py-2.5 text-xs">
+        <Icon name="info" size={16} className="mt-0.5 shrink-0 text-momo-text" />
+        <span>
+          <span className="font-semibold text-slate-200">Màn hình mô phỏng</span> — không phải ứng dụng ngân hàng,
+          không có giao dịch thật. Tên người và số tài khoản đều hư cấu.
+        </span>
+      </p>
+      )}
 
       {/* ---------------- STEP 1 — recipient ---------------- */}
       {step === 0 && (
-        <section className="panel animate-fade-up p-4 sm:p-5">
-          <div className="mb-4 flex gap-6 border-b border-[rgb(var(--line)/0.1)]">
+        <section className="panel animate-step p-4 sm:p-5">
+          <div role="tablist" aria-label="Cách chọn người nhận" className="seg">
             {[
               { k: 'contacts', label: 'Danh bạ' },
-              { k: 'manual', label: 'Nhập số tài khoản' },
+              { k: 'manual', label: 'Số tài khoản' },
             ].map((t) => (
               <button
                 key={t.k}
+                role="tab"
+                aria-selected={mode === t.k}
                 onClick={() => setMode(t.k as any)}
-                className={`relative -mb-px pb-3 text-sm transition-colors ${
-                  mode === t.k ? 'text-white' : 'text-slate-500 hover:text-slate-300'
-                }`}
+                className="seg-item"
               >
                 {t.label}
-                {mode === t.k && <span className="absolute bottom-0 left-0 h-[2px] w-full bg-banana" />}
               </button>
             ))}
           </div>
 
           {mode === 'contacts' ? (
-            <ul className="space-y-0.5">
-              {CONTACTS.map((c) => (
-                <li key={c.id}>
-                  <button
-                    onClick={() => {
-                      setPicked(c.id);
-                      setStep(1); // picking someone is the whole step — move on
-                    }}
-                    className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors hover:bg-[rgb(var(--line)/0.05)]"
-                  >
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[rgb(var(--line)/0.07)] text-xs font-medium text-slate-400">
-                      {initials(c.name)}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-slate-200">{c.name}</span>
-                      <span className="block truncate text-2xs text-slate-500">
-                        {c.bank} · {c.account}
+            <>
+              <p className="mt-4 px-1 text-[13px] font-semibold text-slate-500">Người nhận gần đây</p>
+              <ul className="-mx-1.5 mt-1">
+                {CONTACTS.map((c) => (
+                  <li key={c.id}>
+                    <button
+                      onClick={() => {
+                        setPicked(c.id);
+                        setStep(1); // picking someone is the whole step — move on
+                      }}
+                      className="flex w-full items-center gap-3 rounded-xl px-1.5 py-2.5 text-left transition-[background-color,transform] duration-150 hover:bg-ink-850 active:scale-[0.99]"
+                    >
+                      <Avatar name={c.name} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-semibold text-white">{c.name}</span>
+                        <span className="block truncate text-[13px] text-slate-500">
+                          {c.bank} · {c.account}
+                        </span>
                       </span>
-                    </span>
-                    <span className={`shrink-0 text-2xs ${c.firstTime ? 'text-[rgb(var(--banana-text))]' : 'text-slate-500'}`}>
-                      {c.history}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+                      {c.firstTime ? (
+                        <span className="chip-momo shrink-0">Lần đầu</span>
+                      ) : (
+                        <span className="shrink-0 text-xs text-slate-500" title={c.history}>
+                          {c.history.replace('Đã chuyển ', '')}
+                        </span>
+                      )}
+                      <Icon name="chevronRight" size={18} className="shrink-0 text-slate-600" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
           ) : (
-            <div className="space-y-3">
+            <div className="mt-4 space-y-3.5">
               <div>
-                <label className="label">Ngân hàng / ví</label>
-                <select className="input cursor-pointer" value={mBank} onChange={(e) => setMBank(e.target.value)}>
+                <label className="label" htmlFor="transfer-bank">Ngân hàng / ví</label>
+                <select id="transfer-bank" className="input cursor-pointer" value={mBank} onChange={(e) => setMBank(e.target.value)}>
                   {BANKS.map((b) => (
                     <option key={b} value={b}>
                       {b}
@@ -534,9 +536,10 @@ export default function TransferPage() {
                 </select>
               </div>
               <div>
-                <label className="label">Số tài khoản</label>
+                <label className="label" htmlFor="transfer-account">Số tài khoản</label>
                 <input
-                  className="input font-mono"
+                  id="transfer-account"
+                  className="input tabular-nums"
                   inputMode="numeric"
                   placeholder="0123456789"
                   value={mAccount}
@@ -545,11 +548,11 @@ export default function TransferPage() {
                 />
               </div>
               <div>
-                <label className="label">Tên người nhận (nếu biết)</label>
-                <input className="input" placeholder="Để trống nếu chưa rõ" value={mName} onChange={(e) => setMName(e.target.value)} />
+                <label className="label" htmlFor="transfer-name">Tên người nhận (nếu biết)</label>
+                <input id="transfer-name" className="input" placeholder="Để trống nếu chưa rõ" value={mName} onChange={(e) => setMName(e.target.value)} />
               </div>
-              <p className="text-2xs leading-relaxed text-slate-500">
-                Số tài khoản bạn nhập chỉ nằm trong trình duyệt và trong nội dung phiên xác minh. TrustLens
+              <p className="text-xs leading-relaxed text-slate-500">
+                Số tài khoản bạn nhập chỉ nằm trong trình duyệt và trong nội dung phiên xác minh. An Tâm AI
                 không tra cứu tài khoản ngân hàng thật.
               </p>
               <button className="btn-primary w-full" disabled={!mAccount.trim()} onClick={() => setStep(1)}>
@@ -562,31 +565,41 @@ export default function TransferPage() {
 
       {/* ---------------- STEP 2 — amount ---------------- */}
       {step === 1 && (
-        <section className="animate-fade-up space-y-3">
+        <section className="animate-step space-y-3">
           <RecipientSummary />
 
           <div className="panel p-4 sm:p-5">
-            <label className="label">Số tiền (VND)</label>
-            <input
-              autoFocus
-              className="input text-lg tabular-nums"
-              inputMode="numeric"
-              placeholder="0"
-              value={amountNum ? formatVnd(amountNum) : ''}
-              onChange={(e) => setAmount(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && amountNum > 0 && setStep(2)}
-            />
-            <div className="mt-2.5 flex flex-wrap gap-2">
+            <label className="label" htmlFor="transfer-amount">Số tiền chuyển</label>
+            <div className="relative">
+              <input
+                id="transfer-amount"
+                autoFocus
+                className="amount-input w-full border-b-2 border-[rgb(var(--line)/0.1)] bg-transparent pb-2 pr-8 font-display text-[2rem] font-bold tabular-nums text-white outline-none transition-colors duration-150 placeholder:text-slate-700 focus:border-[rgb(var(--momo))]"
+                inputMode="numeric"
+                placeholder="0"
+                value={amountNum ? formatVnd(amountNum) : ''}
+                onChange={(e) => setAmount(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && amountNum > 0 && setStep(2)}
+              />
+              <span className="pointer-events-none absolute bottom-3.5 right-0 text-xl font-semibold text-slate-500">đ</span>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
               {QUICK_AMOUNTS.map((a) => (
-                <button key={a} onClick={() => setAmount(String(a))} className="chip-neutral transition-opacity hover:opacity-70">
+                <button
+                  key={a}
+                  onClick={() => setAmount(String(a))}
+                  aria-selected={amountNum === a}
+                  className="pill !min-h-[36px] !px-3.5 tabular-nums"
+                >
                   {formatVnd(a)}
                 </button>
               ))}
             </div>
 
-            <div className="mt-4">
-              <label className="label">Nội dung chuyển khoản</label>
+            <div className="mt-5">
+              <label className="label" htmlFor="transfer-note">Lời nhắn</label>
               <input
+                id="transfer-note"
                 className="input"
                 placeholder="Ví dụ: dat coc mua dien thoai"
                 value={note}
@@ -597,71 +610,71 @@ export default function TransferPage() {
             </div>
           </div>
 
-          <div className="flex gap-3">
-            <button className="btn-ghost" onClick={() => setStep(0)}>
-              Quay lại
-            </button>
-            <button className="btn-primary flex-1" disabled={amountNum <= 0} onClick={() => setStep(2)}>
-              Tiếp tục
-            </button>
-          </div>
+          <button className="btn-primary w-full" disabled={amountNum <= 0} onClick={() => setStep(2)}>
+            Tiếp tục
+          </button>
         </section>
       )}
 
       {/* ---------------- STEP 3 — confirm ---------------- */}
       {step === 2 && recipient && (
-        <section className="animate-fade-up space-y-3">
-          <button
-            onClick={() => setStep(1)}
-            className="-mb-1 inline-flex items-center gap-1.5 text-xs text-slate-500 transition-colors hover:text-white"
-          >
-            <span aria-hidden>←</span> Quay lại
-          </button>
-
-          <div className="panel p-4 sm:p-5">
-            <dl className="space-y-3">
-              <div className="flex items-start justify-between gap-4">
-                <dt className="text-xs text-slate-500">Người nhận</dt>
-                <dd className="text-right">
-                  <span className="block text-sm text-slate-200">{recipient.name}</span>
-                  <span className="block text-2xs text-slate-500">
-                    {recipient.bank} · {recipient.account}
-                  </span>
+        <section className="animate-step space-y-3">
+          <div className="panel overflow-hidden">
+            <div className="px-5 pb-3.5 pt-4 text-center">
+              <p className="text-sm text-slate-500">Số tiền chuyển</p>
+              <p className="mt-0.5 font-display text-[2.1rem] font-bold leading-tight tabular-nums text-white">
+                {formatVnd(amountNum)}
+                <span className="ml-1 text-xl text-slate-500">đ</span>
+              </p>
+            </div>
+            <dl className="divide-y divide-[rgb(var(--line)/0.06)] border-t border-[rgb(var(--line)/0.06)] px-5 text-sm">
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="shrink-0 text-slate-500">Người nhận</dt>
+                <dd className="flex min-w-0 items-center gap-2 text-right font-semibold text-white">
+                  <span className="truncate">{recipient.name}</span>
+                  {recipient.firstTime && <span className="chip-momo shrink-0">Lần đầu</span>}
                 </dd>
               </div>
-              <div className="hairline" />
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="text-xs text-slate-500">Số tiền</dt>
-                <dd className="display text-xl tabular-nums">
-                  {formatVnd(amountNum)}
-                  <span className="ml-1.5 font-sans text-base font-normal text-slate-500">VND</span>
-                </dd>
+              <div className="flex justify-between gap-4 py-3">
+                <dt className="text-slate-500">Ngân hàng</dt>
+                <dd className="text-right text-slate-200">{recipient.bank}</dd>
+              </div>
+              <div className="flex justify-between gap-4 py-3">
+                <dt className="text-slate-500">Số tài khoản</dt>
+                <dd className="text-right tabular-nums text-slate-200">{recipient.account}</dd>
               </div>
               {note.trim() && (
-                <>
-                  <div className="hairline" />
-                  <div className="flex items-start justify-between gap-4">
-                    <dt className="text-xs text-slate-500">Nội dung</dt>
-                    <dd className="text-right text-sm text-slate-300">{note.trim()}</dd>
-                  </div>
-                </>
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="text-slate-500">Lời nhắn</dt>
+                  <dd className="min-w-0 break-words text-right text-slate-200">{note.trim()}</dd>
+                </div>
               )}
             </dl>
-            <button onClick={() => setStep(1)} className="mt-4 text-2xs text-[rgb(var(--banana-text))] hover:underline">
-              Sửa số tiền
-            </button>
           </div>
 
-          {warning && (
-            <div className="rounded-xl border border-[rgb(var(--banana-deep)/0.4)] bg-banana-soft px-4 py-3">
-              <p className="text-sm leading-relaxed text-slate-300">{warning}</p>
+          {/* An Tâm's moment: the reason and the recommendation sit right above
+              the button. The reason keeps the caution colour — it is a risk
+              signal, not branding. */}
+          <div className="flex items-start gap-3 rounded-2xl border border-[rgb(var(--momo-deep)/0.3)] bg-ink-900 p-3.5">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-momo-soft text-momo-text">
+              <Icon name="shield" size={20} strokeWidth={1.8} />
+            </span>
+            <div className="min-w-0 text-[13px] leading-relaxed text-slate-500">
+              <p className="text-sm font-semibold text-white">An Tâm khuyên xác minh trước</p>
+              {warning && (
+                <p className="mt-1 flex items-start gap-1.5 font-medium text-[rgb(var(--warn-text))]">
+                  <Icon name="alert" size={15} className="mt-[3px] shrink-0" />
+                  {warning}
+                </p>
+              )}
+              <p className="mt-0.5">Gửi một câu hỏi để người nhận trả lời, đọc câu trả lời rồi mới quyết định.</p>
             </div>
-          )}
+          </div>
 
           {!user && (
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-slate-500">
               Cần{' '}
-              <button className="text-[rgb(var(--banana-text))] hover:underline" onClick={saveDraftAndLogin}>
+              <button className="font-semibold text-momo-text hover:underline" onClick={saveDraftAndLogin}>
                 đăng nhập
               </button>{' '}
               để tạo phiên xác minh — thông tin bạn vừa nhập sẽ được giữ lại.
@@ -672,8 +685,8 @@ export default function TransferPage() {
               visual weight; the other two stay plain so neither is hidden nor
               shamed — trusting someone you genuinely know is a valid answer. */}
           <button className="btn-primary w-full" disabled={busy} onClick={startVerify}>
-            {busy && <span className="btn-spinner" />}
-            {busy ? 'Đang tạo phiên xác minh' : 'Xác minh'}
+            {busy ? <span className="btn-spinner" /> : <Icon name="shield" size={19} strokeWidth={1.9} />}
+            {busy ? 'Đang tạo phiên xác minh' : 'Xác minh người nhận'}
           </button>
 
           <div className="flex gap-3">
@@ -685,65 +698,62 @@ export default function TransferPage() {
             </button>
           </div>
 
-          {error && <div className="rounded-xl bg-[rgb(var(--critical)/0.1)] p-4 text-sm text-critical-400">{error}</div>}
+          {error && (
+            <p className="note-critical" role="alert">
+              <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
+              {error}
+            </p>
+          )}
         </section>
       )}
 
-      {/* ------------- relationship + question, in one dialog ------------- */}
+      {/* ------------- relationship + question, in one sheet ------------- */}
       {askRelation && recipient && (
           <dialog
             ref={verificationModal}
             onCancel={event => { event.preventDefault(); if (!busy) setAskRelation(false); }}
             aria-labelledby="verification-question-title"
-            className="panel m-auto max-h-[calc(100dvh-2.5rem)] w-[calc(100%-2.5rem)] max-w-md animate-scale-in overflow-y-auto p-5 backdrop:bg-ink-950/80 backdrop:backdrop-blur-sm sm:p-6"
+            className="sheet"
           >
+            <span className="sheet-grip" aria-hidden />
             {askPhase === "relation" ? (
               <>
                 <h2
                   id="verification-question-title"
-                  className="text-base font-medium text-white"
+                  className="text-lg font-bold text-white"
                 >
                   Người này là ai với bạn?
                 </h2>
-                <p className="mt-1.5 text-2xs leading-snug text-slate-500">
-                  Câu hỏi xác minh sẽ bám theo quan hệ anh/chị chọn.
+                <p className="mt-1 text-sm leading-snug text-slate-500">
+                  Câu hỏi xác minh sẽ bám theo quan hệ bạn chọn.
                 </p>
 
                 <div
                   role="radiogroup"
                   aria-label="Quan hệ với người nhận"
-                  className="mt-4 grid gap-2 sm:grid-cols-2"
+                  className="mt-4 grid grid-cols-2 gap-2"
                 >
-                  {RELATIONS.map((r) => {
-                    const on = relation === r.id;
-                    return (
-                      <button
-                        key={r.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        onClick={() => setRelation(r.id)}
-                        className={`rounded-xl border px-3.5 py-3 text-left transition-all duration-200 ${
-                          on
-                            ? "border-[rgb(var(--banana-deep))] bg-banana-soft ring-2 ring-[rgb(var(--banana)/0.3)]"
-                            : "border-[rgb(var(--line)/0.14)] hover:border-[rgb(var(--line)/0.35)]"
-                        }`}
-                      >
-                        <span
-                          className={`block text-sm ${on ? "text-white" : "text-slate-200"}`}
-                        >
-                          {r.label}
-                        </span>
-                        <span className="mt-0.5 block text-2xs leading-snug text-slate-500">
-                          {r.hint}
-                        </span>
-                      </button>
-                    );
-                  })}
+                  {RELATIONS.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={relation === r.id}
+                      onClick={() => setRelation(r.id)}
+                      className="option"
+                    >
+                      <span className="radio-dot" aria-hidden />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-white">{r.label}</span>
+                        <span className="mt-0.5 block text-xs leading-snug text-slate-500">{r.hint}</span>
+                      </span>
+                    </button>
+                  ))}
                 </div>
 
                 {relationWarning && (
-                  <p className="mt-4 rounded-xl border border-[rgb(var(--banana-deep)/0.4)] bg-banana-soft px-3.5 py-2.5 text-xs leading-relaxed text-slate-300">
+                  <p className="note-caution mt-3 text-[13px]">
+                    <Icon name="alert" size={17} className="mt-0.5 shrink-0 text-[rgb(var(--warn-text))]" />
                     {relationWarning}
                   </p>
                 )}
@@ -770,22 +780,23 @@ export default function TransferPage() {
               <>
                 <h2
                   id="verification-question-title"
-                  className="text-base font-medium text-white"
+                  className="text-lg font-bold text-white"
                 >
                   Hỏi {recipient.name} một câu
                 </h2>
-                <p className="mt-1.5 text-2xs leading-snug text-slate-500">
+                <p className="mt-1 text-sm leading-snug text-slate-500">
                   {relation === "nguoi_la" || relation === "khach_hang"
                     ? "Đối chiếu mục đích, thỏa thuận và cách xác nhận qua kênh độc lập."
                     : "Chọn một kỷ niệm hoặc chi tiết riêng mà bạn tự đối chiếu được."}
                 </p>
-                <div className="mt-3 flex items-center justify-between gap-2 text-xs">
-                  <span className="text-[rgb(var(--banana-text))]">
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <span className="chip-momo">
+                    <Icon name="sparkle" size={14} />
                     {suggestedByAI ? "AI gợi ý theo tình huống" : "Câu hỏi mẫu"}
                   </span>
                   <button
                     type="button"
-                    className="min-h-[44px] underline"
+                    className="min-h-[44px] text-sm font-semibold text-momo-text"
                     disabled={busy}
                     onClick={() => loadQuestions(true)}
                   >
@@ -801,56 +812,47 @@ export default function TransferPage() {
                   </p>
                 )}
 
-                <ul className="mt-4 space-y-1.5">
-                  {suggestions.map((sug, i) => {
-                    const on = sug.trim() === question.trim();
-                    return (
-                      <li key={i}>
-                        <button
-                          type="button"
-                          onClick={() => setQuestion(sug)}
-                          className={`flex w-full items-start gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs leading-snug transition-all ${
-                            on
-                              ? "border-[rgb(var(--banana-deep))] bg-banana-soft text-white"
-                              : "border-[rgb(var(--line)/0.14)] text-slate-400 hover:border-[rgb(var(--line)/0.35)]"
-                          }`}
-                        >
-                          <span className="mt-[1px] shrink-0">
-                            {on ? "●" : "○"}
-                          </span>
-                          <span className="min-w-0">{sug}</span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <div role="radiogroup" aria-label="Câu hỏi gợi ý" className="mt-3 space-y-2">
+                  {suggestions.map((sug, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      role="radio"
+                      aria-checked={sug.trim() === question.trim()}
+                      onClick={() => setQuestion(sug)}
+                      className="option text-sm leading-snug text-slate-200"
+                    >
+                      <span className="radio-dot" aria-hidden />
+                      <span className="min-w-0">{sug}</span>
+                    </button>
+                  ))}
+                </div>
 
                 <div className="mt-3 flex items-start gap-2">
                   <textarea
-                    className="input min-h-[52px] flex-1 py-2.5 text-sm"
+                    aria-label="Câu hỏi sẽ gửi"
+                    className="input min-h-[56px] flex-1 py-2.5 text-sm"
                     rows={2}
                     maxLength={500}
                     placeholder="Chọn một gợi ý, hoặc tự nhập / bấm micro để đọc"
                     value={question}
                     onChange={(e) => setQuestion(e.target.value)}
                   />
-                  <div className="mt-0.5">
-                    <VoiceInput
-                      label="Đọc câu hỏi bằng giọng nói"
-                      onError={setError}
-                      onText={(t) => setQuestion((q) => (q ? q + " " : "") + t)}
-                    />
-                  </div>
+                  <VoiceInput
+                    label="Đọc câu hỏi bằng giọng nói"
+                    onError={setError}
+                    onText={(t) => setQuestion((q) => (q ? q + " " : "") + t)}
+                  />
                 </div>
-                <p className="mt-1.5 text-2xs leading-snug text-slate-500">
-                  Không hỏi mã OTP, mật khẩu, số thẻ hay giấy tờ — hệ thống sẽ
-                  từ chối.
+                <p className="mt-1.5 flex items-center gap-1.5 text-xs leading-snug text-slate-500">
+                  <Icon name="lock" size={14} className="shrink-0" />
+                  Không hỏi mã OTP, mật khẩu, số thẻ hay giấy tờ — hệ thống sẽ từ chối.
                 </p>
 
                 <div className="mt-3 flex items-center gap-3 text-sm">
                   <label
                     htmlFor="verification-duration"
-                    className="shrink-0 text-slate-500"
+                    className="shrink-0 font-medium text-slate-300"
                   >
                     Thời hạn
                   </label>
@@ -887,15 +889,16 @@ export default function TransferPage() {
                 </div>
                 <button
                   type="button"
-                  className="mt-2 min-h-[44px] text-xs text-[rgb(var(--banana-text))] underline"
+                  className="mt-1 flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-momo-text"
                   disabled={busy}
                   onClick={askAssistant}
                 >
+                  <Icon name="sparkle" size={16} />
                   Nhờ trợ lý AI tư vấn thêm trước khi gửi
                 </button>
 
-                <p className="mt-2 text-xs leading-relaxed text-slate-500">{recipientAvailable ? 'Yêu cầu sẽ hiện trong tài khoản người nhận.' : 'Bạn sẽ nhận link mời để gửi riêng cho người nhận.'}</p>
-                <div className="mt-5 flex gap-3">
+                <p className="text-xs leading-relaxed text-slate-500">{recipientAvailable ? 'Yêu cầu sẽ hiện trong tài khoản người nhận.' : 'Bạn sẽ nhận link mời để gửi riêng cho người nhận.'}</p>
+                <div className="mt-4 flex gap-3">
                   <button
                     className="btn-ghost"
                     disabled={busy}
@@ -908,15 +911,15 @@ export default function TransferPage() {
                     disabled={busy || !question.trim()}
                     onClick={sendRequest}
                   >
-                    {busy && <span className="btn-spinner" />}
-                    {busy ? "Đang gửi…" : recipientAvailable ? `Gửi cho ${recipient.name}` : 'Tạo link mời'}
+                    {busy ? <span className="btn-spinner" /> : <Icon name="send" size={17} strokeWidth={1.9} />}
+                    {busy ? "Đang gửi…" : recipientAvailable ? 'Gửi câu hỏi' : 'Tạo link mời'}
                   </button>
                 </div>
               </>
             )}
 
             {error && (
-              <p className="mt-3 rounded-xl bg-[rgb(var(--critical)/0.1)] p-3 text-xs text-critical-400">
+              <p className="note-critical mt-3 text-[13px]" role="alert">
                 {error}
               </p>
             )}
@@ -925,40 +928,68 @@ export default function TransferPage() {
 
       {/* ---------------- skip confirmation ---------------- */}
       {confirmSkip && recipient && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-[rgb(var(--ink-950)/0.8)] p-5 backdrop-blur-sm">
-          <div className="panel w-full max-w-sm animate-scale-in p-5 sm:p-6">
-            <h2 className="text-base font-medium text-white">Chuyển mà chưa xác minh?</h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-400">
-              Bạn đang chuyển <span className="text-slate-200">{formatVnd(amountNum)} VND</span> cho{' '}
-              <span className="text-slate-200">{recipient.name}</span>
-              {recipient.firstTime && ' — người lần đầu nhận tiền từ bạn'}.
-            </p>
-            <p className="mt-3 text-xs leading-relaxed text-slate-500">
-              Trong thực tế, tiền đã chuyển đi rất khó lấy lại. Nếu chưa chắc chắn, hãy xác minh trước.
-            </p>
-            <div className="mt-6 space-y-2">
-              <button
-                className="btn-primary w-full"
-                onClick={() => {
-                  setConfirmSkip(false);
-                  startVerify();
-                }}
-              >
-                Xác minh trước đã
-              </button>
-              <button
-                className="btn-ghost w-full"
-                onClick={() => {
-                  setConfirmSkip(false);
-                  setSent({ name: recipient.name, amount: amountNum });
-                }}
-              >
-                Tôi tin tưởng, chuyển luôn (demo)
-              </button>
-            </div>
+        <dialog
+          ref={skipModal}
+          className="sheet sm:max-w-sm"
+          aria-labelledby="skip-title"
+          onCancel={(e) => {
+            e.preventDefault();
+            setConfirmSkip(false);
+          }}
+        >
+          <span className="sheet-grip" aria-hidden />
+          <span className="grid h-12 w-12 place-items-center rounded-full bg-[rgb(var(--warn)/0.2)] text-[rgb(var(--warn-text))]">
+            <Icon name="alert" size={24} strokeWidth={1.8} />
+          </span>
+          <h2 id="skip-title" className="mt-4 text-lg font-bold text-white">Chuyển mà chưa xác minh?</h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-400">
+            Bạn đang chuyển <span className="font-semibold text-slate-200">{formatVnd(amountNum)}đ</span> cho{' '}
+            <span className="font-semibold text-slate-200">{recipient.name}</span>
+            {recipient.firstTime && ' — người lần đầu nhận tiền từ bạn'}.
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-slate-500">
+            Trong thực tế, tiền đã chuyển đi rất khó lấy lại. Nếu chưa chắc chắn, hãy xác minh trước.
+          </p>
+          <div className="mt-6 space-y-2.5">
+            <button
+              className="btn-primary w-full"
+              onClick={() => {
+                setConfirmSkip(false);
+                startVerify();
+              }}
+            >
+              Xác minh trước đã
+            </button>
+            <button
+              className="btn-ghost w-full"
+              onClick={() => {
+                setConfirmSkip(false);
+                setSent({ name: recipient.name, amount: amountNum });
+              }}
+            >
+              Tôi tin tưởng, chuyển luôn (demo)
+            </button>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
+  );
+}
+
+/** Colourful initial avatar, like a MoMo contact list. Colour is stable per name. */
+const AVATAR_TONES = [
+  'bg-[#FDECF5] text-[#A50064]',
+  'bg-[#E3F6F0] text-[#007F6F]',
+  'bg-[#FFEDE3] text-[#A82E14]',
+  'bg-[#ECEEFF] text-[#3B47B5]',
+  'bg-[#FEF4CC] text-[#7A5700]',
+];
+
+function Avatar({ name }: { name: string }) {
+  const tone = AVATAR_TONES[[...name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % AVATAR_TONES.length];
+  return (
+    <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-base font-bold ${tone}`}>
+      {initials(name)}
+    </span>
   );
 }

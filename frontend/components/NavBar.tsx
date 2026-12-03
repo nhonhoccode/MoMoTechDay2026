@@ -7,6 +7,7 @@ import { clearSession, currentUser } from '@/lib/api';
 import PendingRequests from './PendingRequests';
 import ThemeToggle from './ThemeToggle';
 import { BananaMark } from './Banana';
+import Icon from './Icon';
 
 const LINKS = [
   { href: '/transfer', label: 'Chuyển tiền' },
@@ -16,109 +17,78 @@ const LINKS = [
   { href: '/academy', label: 'Học an toàn' },
 ];
 
+/**
+ * Top bar. On phones it is only brand + account — navigation lives in the
+ * bottom tab bar (components/BottomNav), the way the MoMo app does it.
+ */
 export default function NavBar() {
   const pathname = usePathname();
   const [user, setUser] = useState<any>(null);
-  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     setUser(currentUser());
-    setOpen(false);
   }, [pathname]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[rgb(var(--line)/0.08)] bg-ink-950/90 backdrop-blur-md">
-      <div className="mx-auto flex w-full max-w-6xl items-center gap-6 px-5 py-4 sm:px-8">
-        <Link href="/" className="group flex shrink-0 items-center gap-2.5">
-          <BananaMark size={28} className="transition-transform duration-300 group-hover:-rotate-12" />
-          <span className="text-[15px] font-semibold tracking-tight text-white">An Tâm AI</span>
+    <header className="sticky top-0 z-40 border-b border-[rgb(var(--line)/0.06)] bg-ink-900/90 backdrop-blur-md">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-6 px-4 sm:px-8 md:h-16">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5">
+          <BananaMark size={32} />
+          <span className="leading-tight">
+            <span className="block text-[15px] font-bold tracking-tight text-white">An Tâm AI</span>
+            <span className="block text-[11px] font-medium text-slate-500">Giải pháp cho Ví MoMo</span>
+          </span>
         </Link>
 
-        <nav className="hidden flex-1 items-center gap-7 md:flex">
+        <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label="Điều hướng chính">
           {LINKS.map((l) => {
             const active = pathname.startsWith(l.href);
             return (
               <Link
                 key={l.href}
                 href={l.href}
-                className={`relative py-1 text-sm transition-colors ${
-                  active ? 'text-white' : 'text-slate-500 hover:text-white'
+                aria-current={active ? 'page' : undefined}
+                className={`rounded-full px-3.5 py-2 text-sm transition-colors duration-150 ${
+                  active
+                    ? 'bg-momo-soft font-semibold text-momo-text'
+                    : 'font-medium text-slate-400 hover:bg-ink-850 hover:text-white'
                 }`}
               >
                 {l.label}
-                {active && (
-                  <span className="absolute -bottom-0.5 left-0 h-[2px] w-full rounded-full bg-banana" />
-                )}
               </Link>
             );
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2.5">
+        <div className="ml-auto flex items-center gap-1.5">
           <PendingRequests />
           <ThemeToggle />
           {user ? (
             <button
-              className="hidden text-sm text-slate-500 transition-colors hover:text-white sm:block"
+              className="grid h-10 w-10 place-items-center rounded-full text-slate-500 transition-colors hover:bg-ink-850 hover:text-white md:w-auto md:px-3 md:text-sm md:font-medium"
               onClick={() => {
                 clearSession();
                 setUser(null);
               }}
+              aria-label="Đăng xuất"
             >
-              Đăng xuất
+              <Icon name="logout" size={20} className="md:hidden" />
+              <span className="hidden md:inline">Đăng xuất</span>
             </button>
           ) : (
-            <Link href="/login" className="hidden text-sm text-slate-500 transition-colors hover:text-white sm:block">
-              Đăng nhập
+            <Link
+              href="/login"
+              className="grid h-10 w-10 place-items-center rounded-full text-slate-500 transition-colors hover:bg-ink-850 hover:text-white md:w-auto md:px-3 md:text-sm md:font-medium"
+              aria-label="Đăng nhập"
+            >
+              <Icon name="user" size={20} className="md:hidden" />
+              <span className="hidden md:inline">Đăng nhập</span>
             </Link>
           )}
-          <Link href="/scanner" className="btn-primary !px-4 !py-2 !text-[13px]">
+          <Link href="/scanner" className="btn-primary hidden !min-h-[40px] !px-4 !text-sm md:inline-flex">
             Kiểm tra ngay
           </Link>
-          <button
-            className="grid h-11 w-11 place-items-center md:hidden"
-            onClick={() => setOpen(!open)}
-            aria-label="Menu"
-          >
-            <span className="relative block h-3 w-4 text-slate-400">
-              <span
-                className={`absolute left-0 h-[1.5px] w-4 rounded bg-current transition-all duration-300 ${
-                  open ? 'top-1.5 rotate-45' : 'top-0'
-                }`}
-              />
-              <span
-                className={`absolute left-0 top-1.5 h-[1.5px] w-4 rounded bg-current transition-opacity duration-200 ${
-                  open ? 'opacity-0' : 'opacity-100'
-                }`}
-              />
-              <span
-                className={`absolute left-0 h-[1.5px] w-4 rounded bg-current transition-all duration-300 ${
-                  open ? 'top-1.5 -rotate-45' : 'top-3'
-                }`}
-              />
-            </span>
-          </button>
         </div>
-      </div>
-
-      <div
-        className={`overflow-hidden border-t border-[rgb(var(--line)/0.08)] transition-all duration-300 md:hidden ${
-          open ? 'max-h-80' : 'max-h-0'
-        }`}
-      >
-        <nav className="px-5 py-3">
-          {[...LINKS, { href: '/admin', label: 'Quản trị' }, { href: '/login', label: 'Đăng nhập' }].map(
-            (l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className="block py-2.5 text-sm text-slate-400 transition-colors hover:text-white"
-              >
-                {l.label}
-              </Link>
-            ),
-          )}
-        </nav>
       </div>
     </header>
   );

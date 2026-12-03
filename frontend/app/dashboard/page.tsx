@@ -36,8 +36,8 @@ export default function DashboardPage() {
     );
 
   const t = data.totals;
-  const line = isDark ? 'rgba(255,240,246,.09)' : 'rgba(26,10,20,.07)';
-  const tick = isDark ? '#AA8F9E' : '#8A6C7D';
+  const line = isDark ? 'rgba(255,240,246,.09)' : 'rgba(17,17,26,.07)';
+  const tick = isDark ? '#A89BA3' : '#6B6E75';
 
   /**
    * Two series, so the pair is validated rather than picked by eye.
@@ -60,30 +60,30 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-12">
-      <header className="animate-fade-up">
-        <h1 className="display text-3xl sm:text-4xl">Thống kê</h1>
-        <p className="mt-2 text-sm text-slate-500">
+    <div className="space-y-4 sm:space-y-5">
+      <header className="animate-fade-up pb-2">
+        <h1 className="display text-[1.75rem] sm:text-4xl">Thống kê</h1>
+        <p className="mt-1.5 text-sm text-slate-500">
           Dữ liệu thực tế trong {data.window_days} ngày gần nhất.
         </p>
       </header>
 
-      <section className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {KEY_STATS.map((s, i) => (
-          <Reveal key={s.label} delay={i * 70}>
-            <div className="border-t border-[rgb(var(--line)/0.12)] pt-5">
-              <div className="display text-4xl tabular-nums">
+          <Reveal key={s.label} delay={[0, 40, 70, 95][i] ?? 0}>
+            <div className="panel h-full p-4 sm:p-5">
+              <div className="display text-3xl tabular-nums sm:text-4xl">
                 <Counter value={s.value} />
               </div>
-              <div className="mt-1.5 text-xs text-slate-500">{s.label}</div>
+              <div className="mt-1 text-[13px] text-slate-500">{s.label}</div>
             </div>
           </Reveal>
         ))}
       </section>
 
       <Reveal>
-        <section>
-          <h2 className="text-sm font-medium text-white">Xu hướng</h2>
+        <section className="panel p-4 sm:p-6">
+          <h2 className="text-base font-bold text-white">Xu hướng</h2>
           <div className="mt-5 h-64">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data.trends} margin={{ top: 4, right: 4, left: -26, bottom: 0 }}>
@@ -105,7 +105,7 @@ export default function DashboardPage() {
                 <Tooltip
                   cursor={{ stroke: line, strokeWidth: 1 }}
                   contentStyle={{
-                    background: isDark ? '#200B17' : '#fff',
+                    background: isDark ? '#1D151B' : '#fff',
                     border: `1px solid ${line}`,
                     borderRadius: 12,
                     boxShadow: 'var(--shadow-lift)',
@@ -144,10 +144,10 @@ export default function DashboardPage() {
         </section>
       </Reveal>
 
-      <div className="grid gap-12 lg:grid-cols-2">
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
         <Reveal>
-          <section>
-            <h2 className="text-sm font-medium text-white">Loại hình phát hiện</h2>
+          <section className="panel h-full p-4 sm:p-6">
+            <h2 className="text-base font-bold text-white">Loại hình phát hiện</h2>
             {data.by_category.length ? (
               <ul className="mt-5 space-y-4">
                 {data.by_category.slice(0, 6).map((c: any, i: number) => {
@@ -174,15 +174,15 @@ export default function DashboardPage() {
           </section>
         </Reveal>
 
-        <Reveal delay={100}>
-          <section>
-            <h2 className="text-sm font-medium text-white">Nguồn dữ liệu</h2>
+        <Reveal delay={60}>
+          <section className="panel h-full p-4 sm:p-6">
+            <h2 className="text-base font-bold text-white">Nguồn dữ liệu</h2>
             <ul className="mt-5 space-y-3.5">
               {data.sources.map((s: any) => (
                 <li key={s.slug} className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="truncate text-xs text-slate-300">{s.name}</div>
-                    <div className="mt-0.5 text-2xs tabular-nums text-slate-500">
+                    <div className="truncate text-sm font-medium text-slate-200">{s.name}</div>
+                    <div className="mt-0.5 text-xs tabular-nums text-slate-500">
                       {s.indexed_records.toLocaleString('vi-VN')} bản ghi
                     </div>
                   </div>
@@ -197,15 +197,15 @@ export default function DashboardPage() {
       </div>
 
       <Reveal>
-        <section>
-          <h2 className="text-sm font-medium text-white">Hoạt động gần đây</h2>
-          <ul className="mt-5 divide-y divide-[rgb(var(--line)/0.08)]">
+        <section className="panel p-4 sm:p-6">
+          <h2 className="text-base font-bold text-white">Hoạt động gần đây</h2>
+          <ul className="mt-3 divide-y divide-[rgb(var(--line)/0.06)]">
             {data.recent_activity.map((r: any) => {
               const st = riskStyle(r.risk_level);
               return (
                 <li key={r.scan_id} className="flex items-center gap-4 py-3.5">
-                  <span className="w-28 shrink-0 text-2xs text-slate-500">{formatDate(r.created_at)}</span>
-                  <span className="min-w-0 flex-1 truncate text-xs text-slate-400">{r.preview}</span>
+                  <span className="w-28 shrink-0 text-xs text-slate-500">{formatDate(r.created_at)}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm text-slate-400">{r.preview}</span>
                   <span className={`shrink-0 font-mono text-sm tabular-nums ${st.text}`}>{r.risk_score}</span>
                 </li>
               );

@@ -75,19 +75,23 @@ export default function TransferDecision({
       )}
       <dialog
         ref={dialog}
-        className={styles.dialog}
+        className="sheet sm:max-w-sm"
         aria-labelledby="decision-title"
       >
         <form onSubmit={decide}>
-          <h2 id="decision-title">
+          <span className="sheet-grip" aria-hidden />
+          <h2 id="decision-title" className="text-lg font-bold text-white">
             {choice === "APPROVED"
               ? "Tiếp tục chuyển khoản?"
               : "Không chuyển khoản?"}
           </h2>
-          <p className="mt-3 break-words font-medium">
-            {money(data.amount_vnd)} · {data.recipient_label}
-          </p>
-          <p className="mt-3 text-sm text-slate-500">
+          <div className="mt-3 rounded-xl bg-[rgb(var(--line)/0.04)] px-4 py-3">
+            <p className="font-display text-2xl font-bold tabular-nums text-white">
+              {money(data.amount_vnd)}
+            </p>
+            <p className="break-words text-sm text-slate-500">tới {data.recipient_label}</p>
+          </div>
+          <p className="mt-3 text-sm leading-relaxed text-slate-500">
             {choice === "APPROVED"
               ? "Bạn thực hiện chuyển tiền trong ứng dụng ngân hàng hoặc ví của mình."
               : "Lựa chọn này sẽ kết thúc phiên xác thực."}

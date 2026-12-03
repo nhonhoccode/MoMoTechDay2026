@@ -4,6 +4,7 @@ import Link from "next/link";
 import { apiGet, apiDelete, currentUser } from "@/lib/api";
 import { STATUS, date } from "@/lib/verification";
 import ResultView from "@/components/ResultView";
+import Icon from "@/components/Icon";
 export default function History() {
   const [items, setItems] = useState<any[]>([]);
   const [error, setError] = useState("");
@@ -54,59 +55,94 @@ export default function History() {
     }
   }
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="display text-3xl">Lịch sử riêng của anh/chị</h1>
-      <p>
-        Phiên xác minh và nội dung đã kiểm tra trong tài khoản này.{" "}
-        <Link href="/privacy" className="underline">
-          Chính sách lưu và xóa
-        </Link>
-      </p>
+    <div className="mx-auto max-w-3xl space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="display text-[1.75rem] sm:text-3xl">Lịch sử</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Phiên xác minh và nội dung đã kiểm tra trong tài khoản này.{" "}
+            <Link href="/privacy" className="font-semibold text-momo-text">
+              Chính sách lưu và xóa
+            </Link>
+          </p>
+        </div>
+        {auth && (
+          <Link className="btn-primary !min-h-[44px]" href="/transfer">
+            <Icon name="shield" size={18} strokeWidth={1.9} />
+            Tạo phiên xác minh
+          </Link>
+        )}
+      </header>
       {!auth ? (
-        <Link href="/login" className="btn-primary">
-          Đăng nhập để xem lịch sử
-        </Link>
+        <div className="panel flex flex-col items-center px-6 py-10 text-center">
+          <span className="tile-icon h-14 w-14">
+            <Icon name="lock" size={26} />
+          </span>
+          <p className="mt-4 text-base font-semibold text-white">Đăng nhập để xem lịch sử riêng</p>
+          <p className="mt-1 max-w-xs text-sm text-slate-500">
+            Lịch sử chỉ hiện với chính tài khoản của bạn.
+          </p>
+          <Link href="/login" className="btn-primary mt-6 w-full max-w-xs">
+            Đăng nhập
+          </Link>
+        </div>
       ) : (
         <>
-          <Link className="btn-primary" href="/transfer">
-            Tạo phiên
-          </Link>
           {error && (
-            <p role="alert" className="text-critical-400">
+            <p role="alert" className="note-critical">
+              <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
               {error}
             </p>
           )}
-          {!loaded && !error && <p>Đang tải…</p>}
-          {loaded && !items.length && <p>Chưa có lịch sử.</p>}
-          <ul className="space-y-4">
+          {!loaded && !error && (
+            <div className="space-y-3" aria-label="Đang tải">
+              <div className="skeleton h-28" />
+              <div className="skeleton h-28" />
+            </div>
+          )}
+          {loaded && !items.length && (
+            <div className="panel px-6 py-10 text-center">
+              <p className="font-semibold text-white">Chưa có lịch sử</p>
+              <p className="mt-1 text-sm text-slate-500">Phiên xác minh và lượt kiểm tra sẽ hiện ở đây.</p>
+            </div>
+          )}
+          <ul className="space-y-3">
             {items.map((item) => (
-              <li className="panel-pad" key={`${item.kind}-${item.id}`}>
-                <div className="flex flex-wrap justify-between gap-3">
-                  <h2>
-                    {item.kind === "session" ? "Phiên xác minh" : "Kiểm tra"} ·{" "}
-                    {item.title}
-                  </h2>
-                  <span className="chip-neutral">
-                    {STATUS[item.status] || item.status}
+              <li className="panel p-4 sm:p-5" key={`${item.kind}-${item.id}`}>
+                <div className="flex items-start gap-3">
+                  <span className="tile-icon h-11 w-11 shrink-0 rounded-xl">
+                    <Icon name={item.kind === "session" ? "shield" : "scan"} size={20} />
                   </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                      <h2 className="min-w-0 truncate text-[15px] font-semibold text-white">
+                        {item.title}
+                      </h2>
+                      <span className="chip-neutral">
+                        {STATUS[item.status] || item.status}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      {item.kind === "session" ? "Phiên xác minh" : "Kiểm tra"} · {date(item.created_at)}
+                    </p>
+                    <p className="mt-2 line-clamp-2 break-words text-sm text-slate-400">{item.preview}</p>
+                  </div>
                 </div>
-                <p className="my-3 break-words">{item.preview}</p>
-                <p className="text-sm">{date(item.created_at)}</p>
-                <div className="mt-4 flex gap-3">
+                <div className="mt-3.5 flex gap-2.5 sm:pl-14">
                   {item.kind === "session" ? (
                     <Link
-                      className="btn-ghost"
+                      className="btn-soft !min-h-[40px] !px-4 !text-sm"
                       href={`/verification/${item.id}`}
                     >
                       Xem phiên
                     </Link>
                   ) : (
-                    <button className="btn-ghost" onClick={() => show(item.id)}>
+                    <button className="btn-soft !min-h-[40px] !px-4 !text-sm" onClick={() => show(item.id)}>
                       Xem kết quả
                     </button>
                   )}
                   {item.role !== "recipient" && (
-                    <button className="btn-danger" onClick={() => erase(item)}>
+                    <button className="btn-danger !min-h-[40px] !px-4 !text-sm" onClick={() => erase(item)}>
                       Xóa nội dung
                     </button>
                   )}

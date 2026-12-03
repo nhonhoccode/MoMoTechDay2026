@@ -15,6 +15,7 @@ import FullScreenPage from "@/components/FullScreenPage";
 import VerificationExchange from "@/components/verification/VerificationExchange";
 import AssessmentResult from "@/components/verification/AssessmentResult";
 import TransferDecision from "@/components/verification/TransferDecision";
+import Icon from "@/components/Icon";
 import styles from "@/components/verification/room.module.css";
 
 type View = "menu" | "info" | "invite" | "ai" | null;
@@ -182,7 +183,7 @@ export default function Session({ params }: { params: { id: string } }) {
           href={sender ? "/history" : "/"}
           aria-label="Rời phiên xác thực"
         >
-          ×
+          <Icon name="chevronLeft" size={22} strokeWidth={2} />
         </Link>
         <div className={styles.avatar} aria-hidden="true">
           {title[0].toLocaleUpperCase("vi-VN")}
@@ -201,7 +202,7 @@ export default function Session({ params }: { params: { id: string } }) {
           onClick={() => setView("menu")}
           aria-label="Tùy chọn phiên"
         >
-          ···
+          <Icon name="more" size={22} />
         </button>
       </header>
       <button
@@ -210,8 +211,10 @@ export default function Session({ params }: { params: { id: string } }) {
         aria-label="Thông tin khoản tiền"
       >
         <strong>{money(data.amount_vnd)}</strong>
-        <span>· {data.purpose}</span>
-        <span aria-hidden="true">ⓘ</span>
+        <span>{data.purpose}</span>
+        <span aria-hidden="true">
+          <Icon name="chevronRight" size={16} />
+        </span>
       </button>
       {sender &&
         !data.recipient_joined &&
@@ -279,10 +282,11 @@ export default function Session({ params }: { params: { id: string } }) {
       )}
       <dialog
         ref={sheet}
-        className={styles.dialog}
+        className="sheet"
         onClose={() => setView(null)}
         aria-labelledby="room-sheet-title"
       >
+        <span className="sheet-grip" aria-hidden />
         <div className={styles.dialogHeader}>
           <h2 id="room-sheet-title">
             {view === "menu"
@@ -294,20 +298,23 @@ export default function Session({ params }: { params: { id: string } }) {
                   : "Thông tin khoản tiền"}
           </h2>
           <button aria-label="Đóng tùy chọn" onClick={() => setView(null)}>
-            ×
+            <Icon name="close" size={18} strokeWidth={2} />
           </button>
         </div>
         {view === "menu" && (
-          <>
+          <div className={styles.menu}>
             <button className={styles.menuItem} onClick={() => setView("info")}>
+              <Icon name="info" size={20} />
               Thông tin khoản tiền
             </button>
             {sender && !data.recipient_joined && !ended && (
               <button className={styles.menuItem} onClick={invite}>
+                <Icon name="send" size={20} />
                 Mời người nhận
               </button>
             )}
             <button className={styles.menuItem} onClick={() => setView("ai")}>
+              <Icon name="sparkle" size={20} />
               AI xem giúp
             </button>
             {sender && writable && !hasReply && (
@@ -319,6 +326,7 @@ export default function Session({ params }: { params: { id: string } }) {
                     setChoiceRequest({ choice: "APPROVED", nonce: Date.now() });
                   }}
                 >
+                  <Icon name="transfer" size={20} />
                   Chọn chuyển khoản
                 </button>
                 <button
@@ -328,13 +336,14 @@ export default function Session({ params }: { params: { id: string } }) {
                     setChoiceRequest({ choice: "REJECTED", nonce: Date.now() });
                   }}
                 >
+                  <Icon name="close" size={20} />
                   Không chuyển khoản
                 </button>
               </>
             )}
             {sender && !ended && (
               <button
-                className={styles.menuItem}
+                className={`${styles.menuItem} ${styles.menuDanger}`}
                 disabled={busy}
                 onClick={() => {
                   if (window.confirm("Kết thúc phiên này?")) {
@@ -343,10 +352,11 @@ export default function Session({ params }: { params: { id: string } }) {
                   }
                 }}
               >
+                <Icon name="logout" size={20} />
                 Hủy phiên
               </button>
             )}
-          </>
+          </div>
         )}
         {view === "invite" && (
           <div className="space-y-4">
@@ -368,19 +378,20 @@ export default function Session({ params }: { params: { id: string } }) {
                   {copied ? "Đã sao chép" : "Sao chép link"}
                 </button>
                 {qr && (
-                  <details>
-                    <summary className="cursor-pointer text-sm">
+                  <details className="rounded-xl bg-[rgb(var(--line)/0.04)] px-4">
+                    <summary className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-semibold text-slate-200">
+                      <Icon name="qr" size={18} className="text-momo-text" />
                       Dùng mã QR
                     </summary>
                     <img
                       src={qr}
                       alt="QR mời người nhận"
-                      className="mx-auto mt-3 h-44 w-44 bg-white p-2"
+                      className="mx-auto mb-4 mt-1 h-44 w-44 rounded-xl bg-paper p-2"
                     />
                   </details>
                 )}
                 <button
-                  className="text-sm text-slate-500 underline"
+                  className="min-h-[44px] text-sm font-semibold text-momo-text"
                   disabled={busy}
                   onClick={() => action("publish")}
                 >

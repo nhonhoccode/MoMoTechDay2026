@@ -1,7 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 /**
- * MoMo palette: white paper + MoMo Pink accent + plum-black ink.
+ * MoMo app palette: grey canvas + white cards + MoMo Pink accent.
  * Colours resolve to CSS variables ("R G B" channels) so the light/dark switch
  * re-themes everything without touching utility classes in the pages.
  *
@@ -20,6 +20,9 @@ import type { Config } from 'tailwindcss';
 const v = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
 
 const config: Config = {
+  // `hover:` utilities only apply where a real pointer can hover. On phones a tap
+  // would otherwise leave the hover state stuck on until the next tap elsewhere.
+  future: { hoverOnlyWhenSupported: true },
   // `lib/` MUST be scanned: lib/format.ts builds the risk-level class names
   // (text-alert-400, bg-caution-500/15, …). Without it Tailwind never sees them
   // and every risk label renders with no colour at all.
@@ -28,6 +31,9 @@ const config: Config = {
     extend: {
       colors: {
         white: v('c-contrast'),
+        // `white` above is the strongest TEXT colour (near-black on light). For a
+        // literal white — text on the pink band, the phone mockup — use `paper`.
+        paper: '#ffffff',
         ink: {
           950: v('ink-950'),
           900: v('ink-900'),
@@ -52,6 +58,7 @@ const config: Config = {
         momo: {
           soft: v('momo-soft'),
           DEFAULT: v('momo'),
+          bright: v('momo-bright'),
           deep: v('momo-deep'),
           text: v('momo-text'),
           300: v('momo-text'),
@@ -106,6 +113,8 @@ const config: Config = {
       borderRadius: { xl: '0.75rem', '2xl': '1rem', '3xl': '1.5rem', '4xl': '2rem' },
       boxShadow: {
         soft: 'var(--shadow-soft)',
+        card: 'var(--shadow-card)',
+        pink: 'var(--shadow-pink)',
         lift: 'var(--shadow-lift)',
         float: 'var(--shadow-float)',
         glow: 'var(--shadow-soft)',
@@ -114,7 +123,7 @@ const config: Config = {
       },
       keyframes: {
         'fade-up': {
-          from: { opacity: '0', transform: 'translateY(14px)' },
+          from: { opacity: '0', transform: 'translateY(10px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
         },
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
@@ -127,6 +136,11 @@ const config: Config = {
           to: { opacity: '1', transform: 'translateX(0)' },
         },
         'bar-grow': { from: { transform: 'scaleX(0)' }, to: { transform: 'scaleX(1)' } },
+        // One wizard step replacing another: a short sideways settle, not a page load.
+        step: {
+          from: { opacity: '0', transform: 'translateX(12px)' },
+          to: { opacity: '1', transform: 'translateX(0)' },
+        },
         shimmer: {
           '0%': { backgroundPosition: '-200% 0' },
           '100%': { backgroundPosition: '200% 0' },
@@ -138,10 +152,11 @@ const config: Config = {
         },
       },
       animation: {
-        'fade-up': 'fade-up .6s cubic-bezier(.22,1,.36,1) both',
-        'fade-in': 'fade-in .5s ease both',
-        'scale-in': 'scale-in .45s cubic-bezier(.22,1,.36,1) both',
-        'slide-right': 'slide-right .45s cubic-bezier(.22,1,.36,1) both',
+        'fade-up': 'fade-up .45s cubic-bezier(.23,1,.32,1) both',
+        'fade-in': 'fade-in .3s ease both',
+        'scale-in': 'scale-in .24s cubic-bezier(.23,1,.32,1) both',
+        'slide-right': 'slide-right .3s cubic-bezier(.23,1,.32,1) both',
+        step: 'step .26s cubic-bezier(.23,1,.32,1) both',
         'bar-grow': 'bar-grow .9s cubic-bezier(.22,1,.36,1) both',
         shimmer: 'shimmer 2.2s linear infinite',
         blink: 'blink 1.6s ease-in-out infinite',
@@ -152,7 +167,7 @@ const config: Config = {
         'pulse-ring': 'blink 1.6s ease-in-out infinite',
         'grid-pan': 'none',
         'spin-slow': 'none',
-        'theme-pop': 'scale-in .45s cubic-bezier(.22,1,.36,1) both',
+        'theme-pop': 'scale-in .24s cubic-bezier(.23,1,.32,1) both',
         float: 'drift 22s ease-in-out infinite',
       },
     },

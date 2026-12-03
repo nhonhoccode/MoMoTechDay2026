@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { ApiError, apiGet, apiPost, currentUser } from "@/lib/api";
 import FullScreenPage from "@/components/FullScreenPage";
+import Icon from "@/components/Icon";
 
 type Answer = {
   reply: string;
@@ -150,61 +151,70 @@ export default function AssistantPage() {
       data-assistant-ui="chat"
     >
       <FullScreenPage />
-      <header className="flex flex-none items-start justify-between gap-4 pb-4">
-        <div>
-          <h1 className="display text-2xl">Trợ lý An Tâm</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Cùng bạn kiểm tra trước khi chuyển tiền.
-          </p>
+      <header className="flex flex-none items-center justify-between gap-4 pb-4">
+        <div className="flex items-center gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-paper" style={{ background: "var(--hero)" }}>
+            <Icon name="sparkle" size={22} strokeWidth={1.8} />
+          </span>
+          <div>
+            <h1 className="text-xl font-bold leading-tight text-white">Trợ lý An Tâm</h1>
+            <p className="text-sm text-slate-500">
+              Cùng bạn kiểm tra trước khi chuyển tiền
+            </p>
+          </div>
         </div>
         {messages.length > 0 && (
-          <button className="btn-ghost !px-3 !text-xs" onClick={newTopic}>
+          <button className="btn-ghost !min-h-[40px] !px-3.5 !text-sm" onClick={newTopic}>
             Chủ đề mới
           </button>
         )}
       </header>
 
       <div
-        className="min-h-0 flex-1 overflow-y-auto rounded-2xl border border-[rgb(var(--line)/0.12)] bg-ink-950/60 p-4"
+        className="panel min-h-0 flex-1 overflow-y-auto p-4 sm:p-5"
         role="log"
         aria-label="Trò chuyện với trợ lý AI"
         aria-live="polite"
       >
         {messages.length === 0 && (
-          <div className="mx-auto max-w-lg py-5">
-            <p className="text-base font-medium text-white">
+          <div className="mx-auto max-w-lg py-3">
+            <p className="text-lg font-bold text-white">
               Bạn đang băn khoăn điều gì?
             </p>
-            <p className="mt-2 text-sm leading-relaxed text-slate-500">
+            <p className="mt-1 text-sm leading-relaxed text-slate-500">
               Kể lại tình huống hoặc nhờ gợi ý câu hỏi xác thực.
             </p>
             <div className="mt-5 grid gap-2">
               {STARTERS.map((text) => (
                 <button
                   key={text}
-                  className="rounded-xl border border-[rgb(var(--line)/0.14)] px-4 py-3 text-left text-sm leading-relaxed text-slate-400 hover:border-[rgb(var(--banana))]"
+                  className="option items-center text-sm leading-relaxed text-slate-300"
                   onClick={() => {
                     setInput(text);
                     field.current?.focus();
                   }}
                 >
-                  {text}
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-momo-soft text-momo-text">
+                    <Icon name="message" size={17} />
+                  </span>
+                  <span className="min-w-0 flex-1">{text}</span>
+                  <Icon name="chevronRight" size={18} className="shrink-0 text-slate-600" />
                 </button>
               ))}
             </div>
           </div>
         )}
-        <div className="space-y-5">
+        <div className="space-y-4">
           {messages.map((message, index) => (
             <article
               key={index}
               className={
                 message.role === "user"
-                  ? "ml-auto max-w-[90%] rounded-2xl bg-banana-soft p-4"
-                  : "max-w-full rounded-2xl border border-[rgb(var(--line)/0.1)] p-4"
+                  ? "ml-auto max-w-[88%] rounded-2xl rounded-tr-md bg-momo-soft px-4 py-3"
+                  : "max-w-full rounded-2xl rounded-tl-md bg-ink-850 px-4 py-3"
               }
             >
-              <p className="mb-2 text-xs font-medium text-slate-500">
+              <p className="mb-1 text-xs font-semibold text-momo-text">
                 {message.role === "user" ? "Bạn" : "An Tâm AI"}
               </p>
               <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-200">
@@ -212,18 +222,20 @@ export default function AssistantPage() {
               </p>
               {!!message.answer?.suggested_questions.length && (
                 <div className="mt-4 grid gap-2">
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs font-medium text-slate-500">
                     Chọn câu hỏi để dùng trong yêu cầu xác thực
                   </p>
                   {message.answer.suggested_questions.map((q) => (
                     <button
                       key={q}
                       onClick={() => chooseQuestion(q)}
-                      className="rounded-xl border border-[rgb(var(--banana)/0.4)] bg-banana-soft px-3 py-3 text-left text-sm leading-relaxed text-slate-200"
+                      className="option text-sm leading-relaxed text-slate-200"
                     >
-                      {q}
-                      <span className="mt-1 block text-xs text-[rgb(var(--banana-text))]">
-                        Dùng câu hỏi này →
+                      <span className="min-w-0 flex-1">
+                        {q}
+                        <span className="mt-1 block text-xs font-semibold text-momo-text">
+                          Dùng câu hỏi này →
+                        </span>
                       </span>
                     </button>
                   ))}
@@ -263,7 +275,8 @@ export default function AssistantPage() {
             </article>
           ))}
           {busy && (
-            <p className="py-2 text-sm text-slate-500" role="status">
+            <p className="flex items-center gap-2 py-2 text-sm text-slate-500" role="status">
+              <span className="btn-spinner !h-3.5 !w-3.5 text-momo-text" aria-hidden />
               An Tâm đang xem tình huống…
             </p>
           )}
@@ -274,13 +287,13 @@ export default function AssistantPage() {
       <div className="flex-none pt-3">
         {error && (
           <p
-            className="mb-2 rounded-xl bg-[rgb(var(--critical)/0.1)] px-3 py-2 text-sm text-critical-400"
+            className="note-critical mb-2 !block"
             role="alert"
           >
             {error}{" "}
             <button
               type="button"
-              className="underline"
+              className="font-semibold underline"
               onClick={() => {
                 setError("");
                 loadStatus();
@@ -305,7 +318,7 @@ export default function AssistantPage() {
               <span className="sr-only">Nội dung hỏi trợ lý</span>
               <textarea
                 ref={field}
-                className="input min-h-[52px] resize-none text-sm"
+                className="input min-h-[52px] resize-none !bg-ink-900 text-sm"
                 rows={2}
                 maxLength={3000}
                 placeholder="Kể ngắn gọn tình huống của bạn…"
@@ -325,12 +338,14 @@ export default function AssistantPage() {
               />
             </label>
             <button
-              className="btn-primary min-h-[52px] !px-5"
+              className="btn-primary min-h-[52px] !px-4"
+              aria-label="Gửi"
               disabled={
                 busy || !input.trim() || availability?.available === false
               }
             >
-              {busy ? "Đang xem…" : "Gửi"}
+              {busy ? <span className="btn-spinner" /> : <Icon name="send" size={20} strokeWidth={1.9} />}
+              <span className="hidden sm:inline">{busy ? "Đang xem…" : "Gửi"}</span>
             </button>
           </form>
         ) : (

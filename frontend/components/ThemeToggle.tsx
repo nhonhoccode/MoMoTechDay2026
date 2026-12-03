@@ -13,7 +13,7 @@ export default function ThemeToggle() {
       onClick={toggle}
       aria-label="Chuyển giao diện sáng / tối"
       title="Chuyển giao diện sáng / tối"
-      className="grid h-8 w-8 place-items-center rounded-full text-slate-500 transition-colors hover:text-white"
+      className="grid h-10 w-10 place-items-center rounded-full text-slate-500 transition-colors hover:bg-ink-850 hover:text-white"
     >
       <span className="relative block h-[17px] w-[17px]">
         <svg

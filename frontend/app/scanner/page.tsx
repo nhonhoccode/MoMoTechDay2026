@@ -61,6 +61,11 @@ export default function ScannerPage() {
   const [listening,setListening]=useState(false);
   useEffect(()=>{setVoiceAvailable(!!((window as any).SpeechRecognition||(window as any).webkitSpeechRecognition));return()=>recognitionRef.current?.abort();},[]);
   const [tab, setTab] = useState<Tab>('message');
+  // Deep link from the home service grid: /scanner?tab=url opens that tab.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    if (wanted && TABS.some((t) => t.key === wanted)) setTab(wanted as Tab);
+  }, []);
   const [text, setText] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -121,29 +126,34 @@ export default function ScannerPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-5">
       <header className="animate-fade-up">
-        <h1 className="display text-3xl sm:text-4xl">Kiểm tra</h1>
-        <p className="mt-2 text-sm text-slate-500">Không cần đăng nhập.</p>
+        <h1 className="display text-[1.75rem] sm:text-4xl">Kiểm tra lừa đảo</h1>
+        <p className="mt-1.5 text-sm text-slate-500">
+          Dán tin nhắn, đường link, số điện thoại hoặc tải ảnh lên. Không cần đăng nhập.
+        </p>
       </header>
 
-      <div className="animate-fade-up delay-100 flex flex-wrap gap-4 border-b border-[rgb(var(--line)/0.1)]">
+      <div
+        role="tablist"
+        aria-label="Loại nội dung"
+        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
+      >
         {TABS.map((t) => (
           <button
             key={t.key}
+            role="tab"
+            aria-selected={tab === t.key}
             onClick={() => reset(t.key)}
-            className={`relative -mb-px flex items-center gap-2 pb-3 text-sm transition-colors ${
-              tab === t.key ? 'text-white' : 'text-slate-500 hover:text-slate-300'
-            }`}
+            className="pill"
           >
-            <Icon name={t.icon} size={16} />
+            <Icon name={t.icon} size={17} />
             {t.label}
-            {tab === t.key && <span className="absolute bottom-0 left-0 h-[2px] w-full bg-momo" />}
           </button>
         ))}
       </div>
 
-      <div className="animate-fade-up delay-150">
+      <div className="panel p-4 sm:p-6">
         {tab === 'message' && (
           <textarea
             className="input min-h-[150px]"
@@ -175,10 +185,10 @@ export default function ScannerPage() {
               setDragging(false);
               acceptFile(e.dataTransfer.files?.[0] || null);
             }}
-            className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed p-10 text-center transition-colors ${
+            className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-10 text-center transition-colors duration-150 ${
               dragging
-                ? 'border-[rgb(var(--banana-deep))] bg-banana-soft'
-                : 'border-[rgb(var(--line)/0.18)] hover:border-[rgb(var(--line)/0.35)]'
+                ? 'border-[rgb(var(--momo-deep))] bg-momo-soft'
+                : 'border-[rgb(var(--line)/0.12)] bg-ink-850 hover:border-[rgb(var(--momo-deep)/0.6)]'
             }`}
           >
             <input
@@ -194,8 +204,10 @@ export default function ScannerPage() {
               </>
             ) : (
               <>
-                <Icon name="upload" size={22} className="text-slate-500" />
-                <span className="text-sm text-slate-400">Kéo tệp vào đây hoặc bấm để chọn</span>
+                <span className="tile-icon mb-1">
+                  <Icon name="upload" size={22} />
+                </span>
+                <span className="text-sm font-medium text-slate-300">Kéo tệp vào đây hoặc bấm để chọn</span>
                 <span className="text-2xs text-slate-500">
                   {tab === 'document' ? 'PDF · TXT, tối đa 10 trang' : 'PNG · JPEG · WebP'} · tối đa 5MB
                 </span>
@@ -209,24 +221,26 @@ export default function ScannerPage() {
         )}
 
         {tab === 'message' && voiceAvailable && (
-          <div className="mt-4">
-            <button className="btn-ghost !px-3.5 !py-2 !text-xs" onClick={dictate}>
-              <Icon name="mic" size={15} />
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <button
+              className={`pill !min-h-[36px] !px-3 !text-[13px] ${listening ? 'animate-blink' : ''}`}
+              aria-pressed={listening}
+              onClick={dictate}
+            >
+              <Icon name="mic" size={16} />
               {listening ? 'Dừng' : 'Nhập bằng giọng nói'}
             </button>
-            <p className="mt-2 text-2xs text-slate-500">
-              Giọng nói có thể được trình duyệt gửi đi để nhận dạng.
-            </p>
+            <p className="text-xs text-slate-500">Giọng nói có thể được trình duyệt gửi đi để nhận dạng.</p>
           </div>
         )}
         {!!SAMPLES[tab].length && (
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="text-2xs text-slate-500">Thử nhanh</span>
+            <span className="text-xs font-medium text-slate-500">Thử nhanh:</span>
             {SAMPLES[tab].map((s) => (
               <button
                 key={s.label}
                 onClick={() => setText(s.value)}
-                className="chip-neutral transition-opacity hover:opacity-70"
+                className="chip-momo transition-transform duration-150 active:scale-95"
               >
                 {s.label}
               </button>
@@ -234,31 +248,32 @@ export default function ScannerPage() {
           </div>
         )}
 
+        {tab === 'url' && (
+          <p className="mt-4 text-xs leading-relaxed text-slate-500">
+            Chỉ đối chiếu dữ liệu và cấu trúc tên miền. Đường dẫn đáng ngờ không tự được truy cập.
+          </p>
+        )}
+        {tab === 'phone' && (
+          <p className="mt-4 text-xs leading-relaxed text-slate-500">
+            Kết quả dựa trên báo cáo cộng đồng. Số gọi đến có thể bị giả mạo.
+          </p>
+        )}
+
         <div className="mt-5 flex items-center gap-3">
-          <button className="btn-primary" disabled={!canRun || loading} onClick={run}>
+          <button className="btn-primary flex-1 sm:flex-none sm:px-10" disabled={!canRun || loading} onClick={run}>
             {loading && <span className="btn-spinner" />}
             {loading ? 'Đang phân tích' : 'Phân tích'}
           </button>
           {(result || text || file) && !loading && (
-            <button className="text-sm text-slate-500 transition-colors hover:text-white" onClick={() => reset()}>
+            <button className="btn-ghost" onClick={() => reset()}>
               Xóa
             </button>
           )}
         </div>
 
-        {tab === 'url' && (
-          <p className="mt-4 text-2xs leading-relaxed text-slate-500">
-            Chỉ đối chiếu dữ liệu và cấu trúc tên miền. Đường dẫn đáng ngờ không tự được truy cập.
-          </p>
-        )}
-        {tab === 'phone' && (
-          <p className="mt-4 text-2xs leading-relaxed text-slate-500">
-            Kết quả dựa trên báo cáo cộng đồng. Số gọi đến có thể bị giả mạo.
-          </p>
-        )}
-
         {error && (
-          <div className="mt-4 rounded-xl bg-[rgb(var(--critical)/0.1)] p-4 text-sm text-critical-400">
+          <div className="note-critical mt-4" role="alert">
+            <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
             {error}
           </div>
         )}

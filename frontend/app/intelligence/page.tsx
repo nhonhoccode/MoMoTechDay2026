@@ -52,17 +52,16 @@ export default function IntelligencePage() {
         </p>
       </header>
 
-      <div className="flex gap-6 overflow-x-auto border-b border-[rgb(var(--line)/0.1)]">
+      <div role="tablist" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         {TABS.map((t) => (
           <button
             key={t.key}
+            role="tab"
+            aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
-            className={`relative -mb-px shrink-0 pb-3 text-sm transition-colors ${
-              tab === t.key ? 'text-white' : 'text-slate-500 hover:text-slate-300'
-            }`}
+            className="pill"
           >
             {t.label}
-            {tab === t.key && <span className="absolute bottom-0 left-0 h-[2px] w-full bg-banana" />}
           </button>
         ))}
       </div>

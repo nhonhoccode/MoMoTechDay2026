@@ -75,10 +75,10 @@ export default function PendingRequests() {
   ) => (
     <Link
       href={items.length === 1 ? `/verification/${items[0].id}` : '/history'}
-      className="inline-flex items-center gap-2 rounded-full bg-banana px-3 py-1.5 text-2xs font-medium text-[#1A1814] transition-opacity hover:opacity-85"
+      className="inline-flex items-center gap-2 rounded-full bg-momo px-3 py-1.5 text-xs font-semibold text-white transition-transform duration-150 active:scale-95"
       title={title(items.length, items[0])}
     >
-      <span className="h-1.5 w-1.5 animate-blink rounded-full bg-[#1A1814]" />
+      <span className="h-1.5 w-1.5 animate-blink rounded-full bg-white" />
       {text}
       {items.length > 1 && <span className="tabular-nums">({items.length})</span>}
     </Link>

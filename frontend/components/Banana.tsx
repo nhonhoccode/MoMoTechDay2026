@@ -77,11 +77,22 @@ export default function Banana({
  * The glyph inherits `--on-accent`, so it is white on the light theme's deep
  * pink (7.5:1) and plum-black on the dark theme's bright pink (5.3:1).
  */
-export function BananaMark({ size = 28, className = '' }: { size?: number; className?: string }) {
+export function BananaMark({
+  size = 28,
+  className = '',
+  inverted = false,
+}: {
+  size?: number;
+  className?: string;
+  /** White badge + pink glyph, for use on the pink hero band. */
+  inverted?: boolean;
+}) {
   return (
     <span
-      className={`grid shrink-0 place-items-center rounded-[28%] bg-momo text-[rgb(var(--on-accent))] ${className}`}
-      style={{ width: size, height: size }}
+      className={`grid shrink-0 place-items-center rounded-[28%] ${
+        inverted ? 'bg-paper text-[#A50064]' : 'text-paper'
+      } ${className}`}
+      style={{ width: size, height: size, ...(inverted ? {} : { background: 'var(--hero)' }) }}
     >
       <svg viewBox="0 0 48 48" width={size * 0.72} height={size * 0.72} aria-hidden focusable="false">
         <g transform="translate(24 25) scale(.7) translate(-24 -24)">

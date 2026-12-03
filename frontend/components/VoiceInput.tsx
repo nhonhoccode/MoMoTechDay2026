@@ -54,22 +54,23 @@ export default function VoiceInput({
     recognition.start();
   }
 
-  const box = size === 'sm' ? 'h-8 w-8' : 'h-9 w-9';
+  const box = size === 'sm' ? 'h-9 w-9' : 'h-11 w-11';
 
   return (
     <button
       type="button"
       title={listening ? 'Dừng ghi âm' : label}
       aria-label={listening ? 'Dừng ghi âm' : label}
+      aria-pressed={listening}
       onClick={toggle}
-      className={`grid ${box} shrink-0 place-items-center rounded-lg border transition-colors ${
+      className={`grid ${box} shrink-0 place-items-center rounded-xl transition-[background-color,color,transform] duration-150 active:scale-95 ${
         listening
-          ? 'animate-blink border-[rgb(var(--banana-deep))] bg-banana-soft'
-          : 'border-[rgb(var(--line)/0.16)] hover:border-[rgb(var(--line)/0.35)]'
+          ? 'animate-blink bg-momo text-white'
+          : 'bg-momo-soft text-momo-text'
       }`}
     >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
-           strokeLinecap="round" className="h-4 w-4 text-slate-400">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+           strokeLinecap="round" className="h-[18px] w-[18px]">
         <rect x="9" y="3" width="6" height="11" rx="3" />
         <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
       </svg>
