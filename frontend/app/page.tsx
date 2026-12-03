@@ -58,7 +58,7 @@ export default function Home() {
               chuyển tiền sau.
             </h1>
             <p className="mt-5 max-w-md text-base leading-relaxed text-paper/85">
-              Trước khi chuyển cho người lạ — hoặc “người quen” vừa đổi số tài khoản — An Tâm gửi một câu
+              Trước khi chuyển cho người lạ hoặc “người quen” vừa đổi số tài khoản. An Tâm gửi một câu
               hỏi chỉ người thật mới trả lời được. Bạn đọc câu trả lời rồi tự quyết.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -179,7 +179,7 @@ export default function Home() {
           <section className="rounded-3xl bg-momo-soft px-6 py-10 sm:px-12 sm:py-14">
             <p className="eyebrow">Nguyên tắc</p>
             <blockquote className="display mt-4 max-w-2xl text-balance text-2xl leading-snug sm:text-3xl">
-              Khi chưa có bằng chứng, An Tâm AI nói “chưa đủ bằng chứng” — chứ không nói “an toàn”.
+              Khi chưa có bằng chứng, An Tâm AI nói “chưa đủ bằng chứng” chứ không nói “an toàn”.
             </blockquote>
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-400">
               Mỗi điểm rủi ro đều gắn với một bằng chứng có tên và có nguồn. Quyết định chuyển tiền luôn là

@@ -5,7 +5,7 @@ import AppShell from "@/components/AppShell";
 import { NO_FLASH_SCRIPT } from "@/lib/theme";
 
 export const metadata: Metadata = {
-  title: "An Tâm AI - Xác minh trước, chuyển tiền sau",
+  title: "An Tâm AI",
   description:
     "Xác minh yêu cầu chuyển tiền, đối chiếu phản hồi và kiểm tra dấu hiệu lừa đảo.",
 };

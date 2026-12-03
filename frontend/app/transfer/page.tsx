@@ -769,7 +769,7 @@ export default function TransferPage() {
                   {warning}
                 </p>
               )}
-              <p className="mt-0.5">Gửi một câu hỏi để người nhận trả lời, đọc câu trả lời rồi mới quyết định.</p>
+              <p className="mt-0.5">Gửi một câu hỏi để người nhận trả lời, rồi mới quyết định.</p>
             </div>
           </div>
 
@@ -882,7 +882,7 @@ export default function TransferPage() {
                 <span className="font-normal text-slate-500">
                   {relation === "nguoi_la" || relation === "khach_hang"
                     ? "— đối chiếu thỏa thuận qua kênh anh/chị đã biết."
-                    : "— điều chỉ hai người biết, không có trên mạng."}
+                    : "— điều chỉ hai người biết."}
                 </span>
               </h2>
 
