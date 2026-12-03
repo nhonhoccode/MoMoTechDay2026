@@ -283,7 +283,8 @@ body {
            font-medium text-slate-500;
     transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
   }
-  .seg-item[aria-selected='true'] {
+  .seg-item[aria-selected='true'],
+  .seg-item[aria-checked='true'] {
     background-color: rgb(var(--ink-900));
     color: rgb(var(--c-contrast));
     box-shadow: var(--shadow-soft);

@@ -58,6 +58,7 @@ SHARED_KNOWLEDGE_QUESTIONS = {
         "Lần đầu anh/chị liên hệ tôi là qua kênh nào, ngày nào?",
         "Đơn hàng gần nhất giữa hai bên là mặt hàng gì?",
         "Ngoài khoản này, hai bên còn khoản nào chưa thanh toán không?",
+        "Chúng ta đã thống nhất giao hàng theo hình thức nào, ai chịu phí vận chuyển?",
     ],
     # With a stranger there is no shared history to draw on, so the only honest
     # lever is a live action that is hard to fake on the spot.
@@ -66,8 +67,13 @@ SHARED_KNOWLEDGE_QUESTIONS = {
         "Tài khoản nhận tiền đứng tên ai, có trùng tên anh/chị không?",
         "Điều kiện giao hàng và hoàn tiền chúng ta đã thống nhất là gì?",
         "Chúng ta có thể gặp trực tiếp hoặc giao dịch qua bên trung gian không?",
+        "Anh/chị quay một video ngắn cầm tờ giấy ghi tên tôi và ngày hôm nay được không?",
     ],
 }
+
+# Each bank holds five, so stepping three at a time gives five distinct pages
+# that each differ from the last by two questions. Four would only ever swap one.
+assert all(len(v) >= 5 for v in SHARED_KNOWLEDGE_QUESTIONS.values())
 
 RELATION_LABELS = {
     "gia_dinh": ("gia dinh", "nguoi than"),
@@ -75,6 +81,20 @@ RELATION_LABELS = {
     "khach_hang": ("khach hang", "doi tac", "mua ban"),
     "nguoi_la": ("nguoi la", "moi quen qua mang"),
 }
+
+
+def rotate(bank: list[str], variant: int, take: int = 3) -> list[str]:
+    """Pick `take` questions, moving on through the bank each time the sender
+    presses "Đổi gợi ý".
+
+    Stepping by `take` rather than by one means a press swaps most of the list,
+    not just the last row, so the button visibly does something. Deterministic,
+    so the same variant always yields the same set.
+    """
+    if not bank:
+        return []
+    start = (variant * take) % len(bank)
+    return [bank[(start + i) % len(bank)] for i in range(min(take, len(bank)))]
 
 
 def detect_relation(purpose: str) -> str | None:
@@ -86,7 +106,9 @@ def detect_relation(purpose: str) -> str | None:
     return None
 
 
-def suggest_questions(purpose: str, relation: str | None = None) -> dict:
+def suggest_questions(
+    purpose: str, relation: str | None = None, variant: int = 0
+) -> dict:
     relation = relation or detect_relation(purpose)
 
     fallback_note = ""
@@ -126,7 +148,7 @@ def suggest_questions(purpose: str, relation: str | None = None) -> dict:
     # Relationship first: shared knowledge is the strongest lever, because the
     # answer exists in no database a scammer could have stolen.
     if relation and relation in SHARED_KNOWLEDGE_QUESTIONS:
-        questions = list(SHARED_KNOWLEDGE_QUESTIONS[relation][:3])
+        questions = rotate(SHARED_KNOWLEDGE_QUESTIONS[relation], variant)
         # The dialog already shows a persistent caveat about what an answer
         # does and does not prove, so the note stays to one line.
         note = ""

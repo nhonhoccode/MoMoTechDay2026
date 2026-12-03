@@ -110,6 +110,7 @@ export default function TransferPage() {
   const [recipientAvailable, setRecipientAvailable] = useState(false);
   const [suggestionNote, setSuggestionNote] = useState("");
   const [suggestedByAI, setSuggestedByAI] = useState(false);
+  const [variant, setVariant] = useState(0);
   const [durationMinutes, setDurationMinutes] = useState(10);
   const [customDuration, setCustomDuration] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -318,7 +319,15 @@ export default function TransferPage() {
   ];
 
   /** Relationship chosen — fetch questions aimed at that relationship. */
-  async function loadQuestions(keepSelection = false) {
+  async function loadQuestions(keepSelection = false, nextVariant = 0) {
+    /* "Đổi gợi ý" should keep what the sender wrote themselves, but move the
+       selection on if all they had done was pick one of the old suggestions —
+       otherwise the field shows a question that is no longer in the list and
+       nothing looks selected. */
+    const shown = suggestions;
+    const typedTheirOwn = (previous: string) =>
+      !!previous.trim() && !shown.some((sug) => sug.trim() === previous.trim());
+    setVariant(nextVariant);
     setBusy(true);
     setError("");
     setRecipientAvailable(false);
@@ -329,6 +338,7 @@ export default function TransferPage() {
         provider_status?: string;
       }>("/sessions/questions", {
         purpose: questionContext(),
+        variant: nextVariant,
         ...(relation ? { relation } : {}),
       }), recipient?.email
         ? apiPost<{ available: boolean }>("/sessions/recipient", { email: recipient.email }).catch(() => ({ available: false }))
@@ -341,7 +351,11 @@ export default function TransferPage() {
         ]),
       ).slice(0, 3);
       setSuggestions(list.length ? list : FALLBACK_QUESTIONS);
-      setQuestion(previous => keepSelection && previous.trim() ? previous : list[0] || FALLBACK_QUESTIONS[0]);
+      setQuestion((previous) =>
+        keepSelection && typedTheirOwn(previous)
+          ? previous
+          : list[0] || FALLBACK_QUESTIONS[0],
+      );
       setSuggestedByAI(q.provider_status === "ok");
       setSuggestionNote(q.note || "");
     } catch (e) {
@@ -350,7 +364,11 @@ export default function TransferPage() {
         return;
       }
       setSuggestions(FALLBACK_QUESTIONS);
-      setQuestion(previous => keepSelection && previous.trim() ? previous : preferredQuestion || FALLBACK_QUESTIONS[0]);
+      setQuestion((previous) =>
+        keepSelection && typedTheirOwn(previous)
+          ? previous
+          : preferredQuestion || FALLBACK_QUESTIONS[0],
+      );
       setSuggestedByAI(false);
       setSuggestionNote(
         "Chưa kết nối được AI. Bạn có thể dùng câu mẫu, tự nhập hoặc thử gợi ý lại.",
@@ -798,7 +816,7 @@ export default function TransferPage() {
                 <button
                   className="btn-primary flex-1"
                   disabled={!relation || busy}
-                  onClick={() => loadQuestions()}
+                  onClick={() => loadQuestions(false, 0)}
                 >
                   {busy && <span className="btn-spinner" />}
                   {busy ? "Đang gợi ý…" : "Tiếp tục"}
@@ -838,7 +856,7 @@ export default function TransferPage() {
                   type="button"
                   className="-mr-1.5 inline-flex min-h-[32px] items-center rounded-lg px-1.5 text-[13px] font-medium text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline disabled:opacity-50"
                   disabled={busy}
-                  onClick={() => loadQuestions(true)}
+                  onClick={() => loadQuestions(true, variant + 1)}
                 >
                   {busy ? "Đang gợi ý…" : "Đổi gợi ý"}
                 </button>
@@ -936,7 +954,6 @@ export default function TransferPage() {
                       type="button"
                       role="radio"
                       aria-checked={durationMinutes === d.minutes}
-                      aria-selected={durationMinutes === d.minutes}
                       className="seg-item !min-h-[36px] !px-1 !text-[12px]"
                       onClick={() => setDurationMinutes(d.minutes)}
                     >
@@ -957,11 +974,13 @@ export default function TransferPage() {
                   <Icon name="sparkle" size={14} />
                   Hỏi trợ lý AI
                 </button>
-                <span className="text-right text-[11px] leading-snug text-slate-600">
-                  {recipientAvailable
-                    ? "Gửi thẳng vào tài khoản người nhận"
-                    : "Sẽ tạo link mời để gửi riêng"}
-                </span>
+                {/* Direct delivery is what normally happens, so it needs no
+                    caption. Only the exception is worth a line. */}
+                {!recipientAvailable && (
+                  <span className="text-right text-[11px] leading-snug text-slate-600">
+                    Sẽ tạo link mời để gửi riêng
+                  </span>
+                )}
               </div>
               <div className="mt-3 flex gap-3">
                 <button

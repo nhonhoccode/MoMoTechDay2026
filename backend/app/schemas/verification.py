@@ -153,6 +153,9 @@ class QuestionRequest(BaseModel):
     # Optional: the sender's declared relationship, so suggestions can target
     # knowledge only those two people share. Inferred from `purpose` if absent.
     relation: Literal["gia_dinh", "ban_be", "khach_hang", "nguoi_la"] | None = None
+    # Bumped each time the sender presses "Đổi gợi ý", so the template bank
+    # rotates instead of returning the same three questions forever.
+    variant: int = Field(default=0, ge=0, le=1000)
 
 
 class RecipientLookup(BaseModel):

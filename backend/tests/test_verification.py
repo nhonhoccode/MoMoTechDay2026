@@ -452,3 +452,29 @@ def test_recipient_lookup_does_not_offer_delivery_to_self(env):
         "/api/v1/sessions/recipient", json={"email": u[1].email}, headers=h[0]
     )
     assert other.json() == {"available": True}
+
+
+def test_suggestion_variant_rotates_through_the_bank():
+    """"Đổi gợi ý" must visibly change the list, or the button is a lie."""
+    from app.services.verification_ai import SHARED_KNOWLEDGE_QUESTIONS, suggest_questions
+
+    for relation, bank in SHARED_KNOWLEDGE_QUESTIONS.items():
+        seen = set()
+        previous = None
+        for variant in range(len(bank)):
+            got = suggest_questions("Chuyển tiền.", relation, variant)["questions"]
+            assert len(got) == 3
+            assert set(got) <= set(bank), relation
+            assert len(set(got)) == 3, f"{relation} v{variant} repeats a question"
+            if previous is not None:
+                # A press must swap most of the list, not just shuffle one row.
+                assert len(set(got) - set(previous)) >= 2, f"{relation} v{variant}"
+            seen.update(got)
+            previous = got
+        # Rotating the whole way round reaches every question in the bank.
+        assert seen == set(bank), relation
+        # And it is deterministic, so the same variant always gives the same set.
+        assert (
+            suggest_questions("Chuyển tiền.", relation, 2)["questions"]
+            == suggest_questions("Chuyển tiền.", relation, 2)["questions"]
+        )
