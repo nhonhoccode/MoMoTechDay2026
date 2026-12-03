@@ -32,7 +32,7 @@ export default function LoginPage() {
       saveSession(res.access_token, res.user);
       const next = sessionStorage.getItem('antam_after_login');
       sessionStorage.removeItem('antam_after_login');
-      router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : '/history');
+      router.push(next && next.startsWith('/') && !next.startsWith('//') ? next : '/');
     } catch (e: any) {
       setError(e.message);
     } finally {
