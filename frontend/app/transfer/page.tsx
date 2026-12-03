@@ -906,7 +906,8 @@ export default function TransferPage() {
                     size="sm"
                     label="Nhấn giữ để đọc câu hỏi"
                     onError={setError}
-                    onText={(t) => setQuestion((q) => (q ? q + " " : "") + t)}
+                    value={question}
+                    onValue={setQuestion}
                   />
                 </span>
               </div>

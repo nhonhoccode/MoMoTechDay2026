@@ -131,9 +131,8 @@ export default function VerificationExchange({
                     <VoiceInput
                       size="sm"
                       label="Nhấn giữ để đọc câu trả lời"
-                      onText={(t) =>
-                        change(i, ((answers[i] || "") + " " + t).trim())
-                      }
+                      value={answers[i] || ""}
+                      onValue={(next) => change(i, next)}
                     />
                   </span>
                 )}

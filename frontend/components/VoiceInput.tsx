@@ -30,13 +30,22 @@ const ERRORS: Record<string, string> = {
   'no-speech': 'Không nghe thấy gì. Anh/chị thử giữ lâu hơn một chút.',
 };
 
+/**
+ * Merges a take into a field: the first take replaces whatever is there (a
+ * picked suggestion, say); a take right after another, with the field left as
+ * the last take wrote it, carries the same sentence on.
+ */
 export default function VoiceInput({
-  onText,
+  value,
+  onValue,
   onError,
   label = 'Nhấn giữ để ghi âm',
   size = 'md',
 }: {
-  onText: (text: string) => void;
+  /** The field's current text. */
+  value: string;
+  /** Receives the field's new full text after a take. */
+  onValue: (next: string) => void;
   onError?: (message: string) => void;
   label?: string;
   size?: 'sm' | 'md';
@@ -68,6 +77,10 @@ export default function VoiceInput({
   const phaseRef = useRef<Phase>('idle');
   phaseRef.current = phase;
   const hintTimer = useRef<ReturnType<typeof setTimeout>>();
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  /** What the last take left in the field, to tell a follow-on take apart. */
+  const lastOut = useRef<string | null>(null);
 
   useEffect(() => {
     setAvailable(
@@ -168,7 +181,12 @@ export default function VoiceInput({
     };
     const end = () => {
       const text = finalText.current.trim();
-      if (commit.current && text) onText(text);
+      if (commit.current && text) {
+        const prev = valueRef.current.trim();
+        const next = prev && prev === lastOut.current ? `${prev} ${text}` : text;
+        lastOut.current = next;
+        onValue(next);
+      }
       reset();
     };
     conclude.current = end;
@@ -204,7 +222,7 @@ export default function VoiceInput({
     } catch {
       reset();
     }
-  }, [onError, onText, reset, teach]);
+  }, [onError, onValue, reset, teach]);
 
   const finish = useCallback(
     (keep: boolean) => {
