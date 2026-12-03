@@ -63,13 +63,13 @@ export default function Home() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/transfer" className="btn-white">
-                Thử luồng chuyển tiền
+                Chuyển tiền
               </Link>
               <Link href="/scanner" className="btn-on-pink">
                 Kiểm tra tin nhắn
               </Link>
             </div>
-            <p className="mt-3 text-xs text-paper/75">Bản mô phỏng — không có giao dịch thật.</p>
+            <p className="mt-3 text-xs text-paper/75">Bản mô phỏng không có giao dịch thật.</p>
           </div>
 
           <div className="hidden animate-scale-in delay-100 sm:block">
