@@ -67,6 +67,16 @@ const QUICK_AMOUNTS = [500_000, 2_000_000, 5_000_000, 20_000_000];
 const STEPS = ['Người nhận', 'Số tiền', 'Xác nhận'];
 const DRAFT_KEY = 'transfer_draft';
 
+/* Reply deadlines offered as a segmented control; anything else goes through
+   the "Tùy chỉnh" number field, which still accepts 1–1440 minutes. */
+const DURATION_PRESETS = [
+  { minutes: 5, label: '5 phút' },
+  { minutes: 10, label: '10 phút' },
+  { minutes: 30, label: '30 phút' },
+  { minutes: 60, label: '1 giờ' },
+  { minutes: 1440, label: '24 giờ' },
+] as const;
+
 const formatVnd = (n: number) => n.toLocaleString('vi-VN');
 
 function initials(name: string) {
@@ -312,7 +322,7 @@ export default function TransferPage() {
       setSuggestions(list.length ? list : FALLBACK_QUESTIONS);
       setQuestion(previous => keepSelection && previous.trim() ? previous : list[0] || FALLBACK_QUESTIONS[0]);
       setSuggestedByAI(q.provider_status === "ok");
-      setSuggestionNote(q.note || "Chọn hoặc chỉnh một câu hỏi trước khi gửi.");
+      setSuggestionNote(q.note || "");
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         saveDraftAndLogin();
@@ -784,35 +794,37 @@ export default function TransferPage() {
                 >
                   Hỏi {recipient.name} một câu
                 </h2>
-                <p className="mt-1 text-sm leading-snug text-slate-500">
+                <p className="mt-1 text-[13px] leading-snug text-slate-500">
                   {relation === "nguoi_la" || relation === "khach_hang"
-                    ? "Đối chiếu mục đích, thỏa thuận và cách xác nhận qua kênh độc lập."
-                    : "Chọn một kỷ niệm hoặc chi tiết riêng mà bạn tự đối chiếu được."}
+                    ? "Đối chiếu thỏa thuận qua một kênh anh/chị đã biết."
+                    : "Hỏi điều chỉ hai người biết, không có trên mạng xã hội."}
                 </p>
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <span className="chip-momo">
-                    <Icon name="sparkle" size={14} />
-                    {suggestedByAI ? "AI gợi ý theo tình huống" : "Câu hỏi mẫu"}
+
+                {/* ---- suggestions: a quiet menu, not three competing cards ---- */}
+                <div className="mt-5 flex items-center justify-between gap-2">
+                  <span className="sheet-label inline-flex items-center gap-1.5">
+                    <Icon
+                      name="sparkle"
+                      size={13}
+                      className={suggestedByAI ? "text-momo-text" : undefined}
+                    />
+                    {suggestedByAI ? "AI gợi ý" : "Câu hỏi mẫu"}
                   </span>
                   <button
                     type="button"
-                    className="min-h-[44px] text-sm font-semibold text-momo-text"
+                    className="-mr-1.5 inline-flex min-h-[32px] items-center rounded-lg px-1.5 text-[13px] font-medium text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline disabled:opacity-50"
                     disabled={busy}
                     onClick={() => loadQuestions(true)}
                   >
-                    {busy ? "Đang gợi ý…" : "Gợi ý lại"}
+                    {busy ? "Đang gợi ý…" : "Đổi gợi ý"}
                   </button>
                 </div>
-                {suggestionNote && (
-                  <p
-                    className="text-xs leading-relaxed text-slate-500"
-                    role="status"
-                  >
-                    {suggestionNote}
-                  </p>
-                )}
 
-                <div role="radiogroup" aria-label="Câu hỏi gợi ý" className="mt-3 space-y-2">
+                <div
+                  role="radiogroup"
+                  aria-label="Câu hỏi gợi ý"
+                  className="suggest-group mt-1.5"
+                >
                   {suggestions.map((sug, i) => (
                     <button
                       key={i}
@@ -820,85 +832,114 @@ export default function TransferPage() {
                       role="radio"
                       aria-checked={sug.trim() === question.trim()}
                       onClick={() => setQuestion(sug)}
-                      className="option text-sm leading-snug text-slate-200"
+                      className="suggest-row"
                     >
-                      <span className="radio-dot" aria-hidden />
+                      <span className="radio-dot-sm" aria-hidden />
                       <span className="min-w-0">{sug}</span>
                     </button>
                   ))}
                 </div>
+                {suggestionNote && (
+                  <p className="mt-1.5 text-[11px] leading-snug text-slate-500" role="status">
+                    {suggestionNote}
+                  </p>
+                )}
 
-                <div className="mt-3 flex items-start gap-2">
+                {/* ---- the single source of truth: what actually gets sent ---- */}
+                <div className="mt-4 flex items-baseline justify-between">
+                  <label htmlFor="verification-question" className="sheet-label">
+                    Câu sẽ gửi
+                  </label>
+                  <span className="text-[11px] tabular-nums text-slate-600">
+                    {question.trim().length}/500
+                  </span>
+                </div>
+                <div className="relative mt-1.5">
                   <textarea
-                    aria-label="Câu hỏi sẽ gửi"
-                    className="input min-h-[56px] flex-1 py-2.5 text-sm"
+                    id="verification-question"
+                    className="input min-h-[74px] py-2.5 pr-[52px] text-sm"
                     rows={2}
                     maxLength={500}
-                    placeholder="Chọn một gợi ý, hoặc tự nhập / bấm micro để đọc"
+                    placeholder="Chọn một gợi ý, tự nhập, hoặc bấm micro để đọc"
                     value={question}
                     onChange={(e) => setQuestion(e.target.value)}
                   />
-                  <VoiceInput
-                    label="Đọc câu hỏi bằng giọng nói"
-                    onError={setError}
-                    onText={(t) => setQuestion((q) => (q ? q + " " : "") + t)}
-                  />
+                  <span className="absolute right-2 top-2">
+                    <VoiceInput
+                      size="sm"
+                      label="Đọc câu hỏi bằng giọng nói"
+                      onError={setError}
+                      onText={(t) => setQuestion((q) => (q ? q + " " : "") + t)}
+                    />
+                  </span>
                 </div>
-                <p className="mt-1.5 flex items-center gap-1.5 text-xs leading-snug text-slate-500">
-                  <Icon name="lock" size={14} className="shrink-0" />
-                  Không hỏi mã OTP, mật khẩu, số thẻ hay giấy tờ — hệ thống sẽ từ chối.
+                <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-slate-500">
+                  <Icon name="lock" size={13} className="mt-px shrink-0" />
+                  Không hỏi OTP, mật khẩu, số thẻ. Câu trả lời để anh/chị tự
+                  đối chiếu, không bảo đảm danh tính.
                 </p>
 
-                <div className="mt-3 flex items-center gap-3 text-sm">
-                  <label
-                    htmlFor="verification-duration"
-                    className="shrink-0 font-medium text-slate-300"
+                {/* ---- deadline ---- */}
+                <div className="mt-4 flex items-baseline justify-between">
+                  <span className="sheet-label">Thời hạn trả lời</span>
+                  <button
+                    type="button"
+                    className="-mr-1.5 min-h-[28px] rounded-lg px-1.5 text-[11px] font-medium text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline"
+                    aria-pressed={customDuration}
+                    onClick={() => setCustomDuration((v) => !v)}
                   >
-                    Thời hạn
-                  </label>
-                  <select
-                    id="verification-duration"
-                    className="input flex-1 !py-2"
-                    value={customDuration ? "custom" : String(durationMinutes)}
-                    onChange={(e) => {
-                      setCustomDuration(e.target.value === "custom");
-                      if (e.target.value !== "custom")
-                        setDurationMinutes(Number(e.target.value));
-                    }}
-                  >
-                    <option value="5">5 phút</option>
-                    <option value="10">10 phút</option>
-                    <option value="30">30 phút</option>
-                    <option value="60">1 giờ</option>
-                    <option value="1440">24 giờ</option>
-                    <option value="custom">Tùy chỉnh</option>
-                  </select>
-                  {customDuration && (
+                    {customDuration ? "Dùng mốc sẵn" : "Tùy chỉnh"}
+                  </button>
+                </div>
+                {customDuration ? (
+                  <div className="mt-1.5 flex items-center gap-2">
                     <input
                       aria-label="Thời hạn tùy chỉnh (phút)"
-                      className="input w-24 !py-2"
+                      className="input w-28 !py-2 text-sm"
                       type="number"
                       min={1}
                       max={1440}
                       value={durationMinutes}
-                      onChange={(e) =>
-                        setDurationMinutes(Number(e.target.value))
-                      }
+                      onChange={(e) => setDurationMinutes(Number(e.target.value))}
                     />
-                  )}
-                </div>
-                <button
-                  type="button"
-                  className="mt-1 flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-momo-text"
-                  disabled={busy}
-                  onClick={askAssistant}
-                >
-                  <Icon name="sparkle" size={16} />
-                  Nhờ trợ lý AI tư vấn thêm trước khi gửi
-                </button>
+                    <span className="text-[13px] text-slate-500">phút (1–1440)</span>
+                  </div>
+                ) : (
+                  <div role="radiogroup" aria-label="Thời hạn trả lời" className="seg mt-1.5">
+                    {DURATION_PRESETS.map((d) => (
+                      <button
+                        key={d.minutes}
+                        type="button"
+                        role="radio"
+                        aria-checked={durationMinutes === d.minutes}
+                        aria-selected={durationMinutes === d.minutes}
+                        className="seg-item !min-h-[36px] !px-1 !text-[12px]"
+                        onClick={() => setDurationMinutes(d.minutes)}
+                      >
+                        {d.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
-                <p className="text-xs leading-relaxed text-slate-500">{recipientAvailable ? 'Yêu cầu sẽ hiện trong tài khoản người nhận.' : 'Bạn sẽ nhận link mời để gửi riêng cho người nhận.'}</p>
-                <div className="mt-4 flex gap-3">
+                {/* ---- actions ---- */}
+                <div className="mt-4 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    className="-ml-1.5 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-1.5 text-[13px] font-semibold text-momo-text disabled:opacity-50"
+                    disabled={busy}
+                    onClick={askAssistant}
+                  >
+                    <Icon name="sparkle" size={14} />
+                    Hỏi trợ lý AI
+                  </button>
+                  <span className="text-right text-[11px] leading-snug text-slate-600">
+                    {recipientAvailable
+                      ? "Gửi thẳng vào tài khoản người nhận"
+                      : "Sẽ tạo link mời để gửi riêng"}
+                  </span>
+                </div>
+                <div className="mt-3 flex gap-3">
                   <button
                     className="btn-ghost"
                     disabled={busy}

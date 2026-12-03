@@ -118,7 +118,7 @@ def suggest_questions(purpose: str, relation: str | None = None) -> dict:
                 "provider_status": "ok",
                 "model": settings.llm_model,
                 "relation": relation,
-                "note": "AI gợi ý theo tình huống. Chọn hoặc sửa một câu trước khi gửi.",
+                "note": "",
             }
         except AnalysisUnavailable:
             fallback_note = "AI tạm thời chưa gợi ý được; đang hiển thị câu mẫu để bạn chỉnh hoặc thử lại."
@@ -127,11 +127,9 @@ def suggest_questions(purpose: str, relation: str | None = None) -> dict:
     # answer exists in no database a scammer could have stolen.
     if relation and relation in SHARED_KNOWLEDGE_QUESTIONS:
         questions = list(SHARED_KNOWLEDGE_QUESTIONS[relation][:3])
-        note = (
-            "Gợi ý theo quan hệ anh/chị đã chọn. Hãy hỏi điều chỉ hai người biết và "
-            "không công khai trên mạng xã hội. Câu trả lời chỉ để bạn tự đối chiếu, "
-            "không bảo đảm danh tính."
-        )
+        # The dialog already shows a persistent caveat about what an answer
+        # does and does not prove, so the note stays to one line.
+        note = ""
     else:
         # No relationship declared: fall back to the purpose of the transfer.
         questions = [
@@ -153,7 +151,7 @@ def suggest_questions(purpose: str, relation: str | None = None) -> dict:
             questions.insert(
                 0, "Vì sao cần khoản tiền này và số tiền đã thống nhất là bao nhiêu?"
             )
-        note = "Gợi ý theo mẫu nội bộ; hãy sửa cho đúng tình huống trước khi gửi."
+        note = "Mẫu nội bộ — hãy sửa cho đúng tình huống."
 
     return {
         "questions": questions,

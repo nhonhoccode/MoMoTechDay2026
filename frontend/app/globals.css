@@ -344,6 +344,48 @@ body {
   [aria-checked='true'] > .radio-dot { border-color: rgb(var(--momo)); }
   [aria-checked='true'] > .radio-dot::after { transform: scale(1); opacity: 1; }
 
+  /* Compact suggestion list — one bordered group with hairline rows, so three
+     long Vietnamese questions read as a quiet menu instead of three big cards
+     competing with the field the user actually sends. */
+  .suggest-group {
+    @apply overflow-hidden rounded-xl border;
+    border-color: rgb(var(--line) / 0.1);
+    background-color: rgb(var(--ink-900));
+  }
+  .suggest-row {
+    @apply flex w-full items-start gap-2.5 px-3 py-2.5 text-left text-[13px] leading-snug text-slate-300;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .suggest-row + .suggest-row { border-top: 1px solid rgb(var(--line) / 0.08); }
+  .suggest-row[aria-checked='true'] {
+    background-color: rgb(var(--momo-soft));
+    color: rgb(var(--momo-text));
+    font-weight: 600;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .suggest-row:hover:not([aria-checked='true']) { background-color: rgb(var(--line) / 0.05); }
+  }
+  .radio-dot-sm {
+    @apply mt-[3px] grid h-[15px] w-[15px] shrink-0 place-items-center rounded-full border-2;
+    border-color: rgb(var(--s-700));
+    transition: border-color 150ms ease;
+  }
+  .radio-dot-sm::after {
+    content: '';
+    @apply h-[7px] w-[7px] rounded-full;
+    background-color: rgb(var(--momo));
+    transform: scale(0.4);
+    opacity: 0;
+    transition: transform 160ms var(--ease-out), opacity 120ms ease;
+  }
+  [aria-checked='true'] > .radio-dot-sm { border-color: rgb(var(--momo)); }
+  [aria-checked='true'] > .radio-dot-sm::after { transform: scale(1); opacity: 1; }
+
+  /* Small all-caps section label inside a sheet. */
+  .sheet-label {
+    @apply text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500;
+  }
+
   /* ---------- Callouts ---------- */
   .note {
     @apply flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-sm leading-relaxed text-slate-300;
