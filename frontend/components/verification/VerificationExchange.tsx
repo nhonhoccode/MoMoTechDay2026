@@ -122,7 +122,7 @@ export default function VerificationExchange({
                   maxLength={2000}
                   value={answers[i] || ""}
                   disabled={disabled || busy}
-                  placeholder="Nhập câu trả lời, hoặc bấm micro để đọc…"
+                  placeholder="Nhập câu trả lời, hoặc giữ micro để đọc…"
                   /* No browser help of any kind: a suggested completion is a
                      hint, and a hint is exactly what a scammer needs. */
                   autoComplete="off"
@@ -136,7 +136,7 @@ export default function VerificationExchange({
                   <span className="absolute right-2 top-2">
                     <VoiceInput
                       size="sm"
-                      label="Đọc câu trả lời bằng giọng nói"
+                      label="Nhấn giữ để đọc câu trả lời"
                       onText={(t) =>
                         change(i, ((answers[i] || "") + " " + t).trim())
                       }

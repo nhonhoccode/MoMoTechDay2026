@@ -879,7 +879,7 @@ export default function TransferPage() {
                 <span className="font-normal text-slate-500">
                   {relation === "nguoi_la" || relation === "khach_hang"
                     ? "— đối chiếu thỏa thuận qua kênh anh/chị đã biết."
-                    : "— điều chỉ hai người biết."}
+                    : "điều chỉ hai người biết."}
                 </span>
               </h2>
 
@@ -931,7 +931,7 @@ export default function TransferPage() {
               {/* ---- the single source of truth: what actually gets sent ---- */}
               <div className="mt-3 flex items-baseline justify-between">
                 <label htmlFor="verification-question" className="sheet-label">
-                  Câu sẽ gửi
+                  Tự đặt câu hỏi
                 </label>
                 <span className="text-[11px] tabular-nums text-slate-600">
                   {question.trim().length}/500
@@ -943,14 +943,14 @@ export default function TransferPage() {
                   className="input min-h-[64px] py-2.5 pr-[52px] text-sm"
                   rows={2}
                   maxLength={500}
-                  placeholder="Chọn một gợi ý, tự nhập, hoặc bấm micro để đọc"
+                  placeholder="Chọn một gợi ý, tự nhập, hoặc giữ micro để đọc"
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                 />
                 <span className="absolute right-2 top-2">
                   <VoiceInput
                     size="sm"
-                    label="Đọc câu hỏi bằng giọng nói"
+                    label="Nhấn giữ để đọc câu hỏi"
                     onError={setError}
                     onText={(t) => setQuestion((q) => (q ? q + " " : "") + t)}
                   />

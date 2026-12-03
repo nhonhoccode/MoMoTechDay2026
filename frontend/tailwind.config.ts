@@ -150,6 +150,11 @@ const config: Config = {
           '100%': { backgroundPosition: '200% 0' },
         },
         blink: { '0%,100%': { opacity: '1' }, '50%': { opacity: '.3' } },
+        wave: { '0%,100%': { transform: 'scaleY(.3)' }, '50%': { transform: 'scaleY(1)' } },
+        'mic-ring': {
+          from: { transform: 'scale(1)', opacity: '.5' },
+          to: { transform: 'scale(1.75)', opacity: '0' },
+        },
         'drift': {
           '0%,100%': { transform: 'translate3d(0,0,0)' },
           '50%': { transform: 'translate3d(2%,-3%,0)' },
@@ -165,6 +170,8 @@ const config: Config = {
         'bar-grow': 'bar-grow .9s cubic-bezier(.22,1,.36,1) both',
         shimmer: 'shimmer 2.2s linear infinite',
         blink: 'blink 1.6s ease-in-out infinite',
+        wave: 'wave .85s ease-in-out infinite',
+        'mic-ring': 'mic-ring 1.4s ease-out infinite',
         drift: 'drift 22s ease-in-out infinite',
         // retired effects kept as no-ops so stray class names never break a build
         aurora: 'drift 22s ease-in-out infinite',
