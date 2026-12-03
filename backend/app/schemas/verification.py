@@ -1,19 +1,95 @@
 import uuid
 from typing import Literal
 from pydantic import BaseModel, EmailStr, Field, field_validator
-from app.services.normalize import fold
+from app.services.normalize import fold, normalize_text
 import re
 
 
 # Questions must not request credentials or identity documents.
+#
+# This is an abuse guard, not a style rule: a scammer can create a session as the
+# "sender" and push a question to a victim under An Tâm's name. So matching runs
+# on a normalised form that undoes the usual evasions — accents, "O.T.P",
+# "o t p", "0TP", "pa55" — before the patterns are applied.
+_LEET = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"})
+
+_CREDENTIAL_PATTERNS = re.compile(
+    "|".join(
+        [
+            r"\botp\b",
+            # "pin" alone is a phone battery; only the security senses count
+            r"\bpin\s*(code|dang nhap|giao dich|bao mat|xac thuc|atm|ngan hang|smart ?otp)\b",
+            r"\bma\s*pin\b",
+            # one-time codes described without the word "OTP"
+            r"\bma\s*(xac\s*(thuc|minh|nhan\s*(dang nhap|ngan hang|tai khoan))|kich\s*hoat|bao\s*mat|dang\s*nhap)\b",
+            r"\b(\d|sau|bon|tam)\s*(chu\s*)?so\s+(vua|ma|ngan hang|gui|nhan|trong tin|o tin)\b",
+            r"\bday\s*so\b.{0,40}\b(vua|nhan|gui|tin nhan|sms)\b",
+            # passwords ("pass lai do" = reselling, not a password)
+            r"mat\s*khau|password|passcode|\bpw\b",
+            r"\bpass\s*(word|dang nhap|vi|tai khoan|app|momo|ngan hang|banking|internet banking|ib|zalo|facebook|fb|email|mail|wifi)\b",
+            r"\b(xin|gui|cho|doc|cung cap|nhap|dua)\s+(\w+\s+){0,2}pass\b(?!\s*(lai|do|hang|ao|quan|may|xe|sach|ve)\b)",
+            r"\bten\s*dang\s*nhap\b|\busername\b",
+            # card data
+            r"\bcvv\b|\bcvc\b|\bngay\s*het\s*han\s*(cua\s*)?the\b",
+            r"\b(ba|3)\s*so\s*(mat\s*sau|cuoi\s*cua\s*the|o\s*mat\s*sau|phia\s*sau)\b|\bmat\s*sau\s*(cua\s*)?the\b",
+            # identity documents
+            r"\bcccd\b|\bcmnd\b|can\s*cuoc|ho\s*chieu|giay\s*to\s*tuy\s*than|dinh\s*danh\s*dien\s*tu",
+            # secrets / keys ("bí mật" is checked with accents: unaccented it is also "bị mất")
+            r"api[_ -]?key|khoa\s*rieng|private\s*key|seed\s*phrase|cum\s*tu\s*khoi\s*phuc|secret",
+        ]
+    )
+)
+
+
+def _normalise_for_screening(value: str) -> str:
+    text = fold(value)
+    # punctuation and symbols become spaces: "o.t.p" -> "o t p"
+    text = re.sub(r"[^a-z0-9@$\s]+", " ", text)
+    tokens = text.split()
+    # leetspeak only inside tokens that mix letters and digits: "0tp" -> "otp"
+    tokens = [
+        t.translate(_LEET) if re.search(r"[a-z]", t) and re.search(r"[0-9@$]", t) else t
+        for t in tokens
+    ]
+    # glue runs of single characters back together: "o t p" -> "otp"
+    out: list[str] = []
+    run = ""
+    for t in tokens:
+        if len(t) == 1 and t.isalpha():
+            run += t
+            continue
+        if run:
+            out.append(run)
+            run = ""
+        out.append(t)
+    if run:
+        out.append(run)
+    return " ".join(out)
+
+
+def asks_for_credentials(value: str) -> bool:
+    """True when the text asks for an OTP, password, card data, ID papers or a secret."""
+    if re.search(r"\bPIN\b", value):
+        return True
+    lowered = normalize_text(value).lower()
+    screened = _normalise_for_screening(value)
+    # Some phrases collide once accents are stripped ("số thẻ" / "sợ thế",
+    # "bí mật" / "bị mất"). Typed with accents, match them exactly; typed
+    # without, the folded form is all there is.
+    has_accents = fold(value) != lowered
+    if has_accents:
+        if re.search(r"số\s*thẻ|bí\s*mật", lowered):
+            return True
+    elif re.search(r"\bso\s*the\b|\bbi\s*mat\b", screened):
+        return True
+    return bool(_CREDENTIAL_PATTERNS.search(screened))
+
+
 def check_question(value: str) -> str:
     value = value.strip()
     if not value or len(value) > 500:
         raise ValueError("Câu hỏi phải có từ 1 đến 500 ký tự.")
-    if re.search(r"\bPIN\b", value) or re.search(
-        r"\botp\b|ma pin|pin (dang nhap|giao dich|bao mat|xac thuc)|api[_ -]?key|khoa rieng|mat khau|password|cccd|cmnd|can cuoc|so the|cvv|bi mat|secret|ma xac (thuc|minh)",
-        fold(value),
-    ):
+    if asks_for_credentials(value):
         raise ValueError(
             "Không dùng OTP, mật khẩu, giấy tờ, thông tin thẻ hoặc bí mật làm câu hỏi."
         )

@@ -74,6 +74,9 @@ class Settings(BaseSettings):
     legacy_base_url: str = Field(default="", validation_alias="BASE_URL", exclude=True)
     legacy_model: str = Field(default="", validation_alias="MODEL", exclude=True)
     llm_timeout_seconds: int = 30
+    # A scan waits on the explanation; past this it answers with the deterministic
+    # explainer instead of leaving the user on a spinner.
+    llm_explain_timeout_seconds: int = 15
     llm_enable_thinking: bool = False
 
     # --- URL scanner safety ---

@@ -36,12 +36,36 @@ def fold(text: str) -> str:
     return strip_accents(normalize_text(text).lower())
 
 
+# Scam SMS often drop the scheme ("cap nhat tai ghn-vn-giaohang.top"). A bare
+# host is only taken when it ends in a TLD from this list, so ordinary words with
+# a dot ("15.000d", "anh.png") are never mistaken for links.
+_BARE_TLDS = (
+    "com|net|org|info|biz|vn|top|xyz|vip|cc|icu|tk|ml|ga|cf|gq|buzz|click|link|live|work|"
+    "rest|cyou|sbs|lol|online|site|shop|store|pro|help|app|me|io|co|us|asia|club|fun|today|"
+    "ly|gd|gy|id|ee"  # shorteners: bit.ly, is.gd, rb.gy, s.id, shp.ee
+)
+BARE_HOST_RE = re.compile(
+    rf"(?i)(?<![@\w.\-/])((?:[a-z0-9](?:[a-z0-9\-]{{0,61}}[a-z0-9])?\.)+(?:{_BARE_TLDS})"
+    rf"(?:/[^\s<>\"'()\[\]{{}}]*[^\s<>\"'()\[\]{{}}.,;:!?])?)(?![\w\-@])"
+)
+
+
 def extract_urls(text: str) -> List[str]:
     out, seen = [], set()
+    taken: list[tuple[int, int]] = []
     for match in URL_RE.finditer(text or ""):
         raw = match.group(1)
+        taken.append(match.span(1))
         if raw.lower().startswith("www."):
             raw = "http://" + raw
+        if raw not in seen:
+            seen.add(raw)
+            out.append(raw)
+    for match in BARE_HOST_RE.finditer(text or ""):
+        start, end = match.span(1)
+        if any(s <= start < e for s, e in taken):
+            continue
+        raw = "http://" + match.group(1)
         if raw not in seen:
             seen.add(raw)
             out.append(raw)

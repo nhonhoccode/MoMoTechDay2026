@@ -93,6 +93,15 @@ def scan_phone(
     return result
 
 
+def _ensure_real_image(data: bytes) -> None:
+    """The browser-declared type is just a label; check the file's own signature."""
+    is_png = data.startswith(b"\x89PNG\r\n\x1a\n")
+    is_jpeg = data.startswith(b"\xff\xd8\xff")
+    is_webp = data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    if not (is_png or is_jpeg or is_webp):
+        raise HTTPException(status_code=415, detail="Tệp không phải ảnh PNG/JPEG/WebP hợp lệ.")
+
+
 @router.post("/image", summary="OCR ảnh chụp màn hình rồi phân tích nội dung")
 async def scan_image(
     request: Request,
@@ -114,6 +123,7 @@ async def scan_image(
         )
     if not data:
         raise HTTPException(status_code=400, detail="Tệp rỗng.")
+    _ensure_real_image(data)
     result = scanner.scan_image(
         db,
         data,
@@ -222,6 +232,7 @@ async def scan_qr(
     data = await file.read(settings.max_upload_bytes + 1)
     if not data or len(data) > settings.max_upload_bytes:
         raise HTTPException(413, "Ảnh rỗng hoặc vượt quá 5MB.")
+    _ensure_real_image(data)
     text = decode_qr(data)
     result = scanner.scan_message(
         db,
