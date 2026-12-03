@@ -141,13 +141,22 @@ html.dark {
 
 * { -webkit-tap-highlight-color: transparent; }
 html { scroll-behavior: smooth; }
-html, body { height: 100%; }
+html { height: 100%; }
 
 body {
   @apply bg-ink-950 text-slate-400 antialiased;
   font-size: 1rem;
   transition: background-color 0.3s ease, color 0.3s ease;
+  /* A column so a page shorter than the viewport still puts its footer on the
+     bottom edge instead of leaving a band of canvas under it. `min-height`,
+     not `height`, so a long page grows past the viewport as usual. */
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
 }
+/* The main area takes the slack; everything else keeps its natural size. The
+   full-screen shells below override this with their own flex rules. */
+body > main { flex: 1 0 auto; }
 
 ::selection { background: var(--selection); }
 
