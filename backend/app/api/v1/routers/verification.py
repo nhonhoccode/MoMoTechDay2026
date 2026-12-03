@@ -38,9 +38,14 @@ def recipient_lookup(
     from app.models.user import User
 
     enforce(request, settings.rate_limit_session, "recipient_lookup:" + str(user.id))
+    email = str(p.email).strip().lower()
+    # Creating the session would be refused anyway ("Người nhận phải khác người
+    # gửi."), so do not promise direct delivery to the caller's own account.
+    if email == (user.email or "").strip().lower():
+        return {"available": False}
     available = db.scalar(
         select(User.id).where(
-            User.email == str(p.email).strip().lower(),
+            User.email == email,
             User.deleted_at.is_(None),
             User.is_active.is_(True),
         )

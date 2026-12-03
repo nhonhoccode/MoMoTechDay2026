@@ -419,3 +419,36 @@ def test_external_ai_fabricated_quote_rejected(env, monkeypatch):
     assert (
         c.get(f"/api/v1/sessions/{sid}", headers=h[0]).json()["status"] == "SUBMITTED"
     )
+
+
+def test_cannot_create_session_with_self_as_recipient(env):
+    """A demo address book is shared by every demo login, so the signed-in
+    account shows up in its own contact list. The UI hides it; this is the
+    guarantee that does not depend on the UI."""
+    c, db, u, h = env
+    r = c.post(
+        "/api/v1/sessions",
+        json={
+            "recipient_label": "Chính mình",
+            "amount_vnd": 500000,
+            "purpose": "Mua sách",
+            "duration_minutes": 10,
+            "questions": ["Khoản tiền này dùng cho việc gì?"],
+            "recipient_email": u[0].email,
+        },
+        headers=h[0],
+    )
+    assert r.status_code == 400, r.text
+    assert "khác người gửi" in r.json()["detail"]
+    assert db.scalar(select(VerificationSession.id)) is None
+
+
+def test_recipient_lookup_does_not_offer_delivery_to_self(env):
+    c, db, u, h = env
+    own = c.post("/api/v1/sessions/recipient", json={"email": u[0].email}, headers=h[0])
+    assert own.status_code == 200, own.text
+    assert own.json() == {"available": False}
+    other = c.post(
+        "/api/v1/sessions/recipient", json={"email": u[1].email}, headers=h[0]
+    )
+    assert other.json() == {"available": True}
