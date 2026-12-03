@@ -66,6 +66,9 @@ export default function ResultView({ result }: { result: any }) {
   const heuristics = intel.find((r) => r.source === 'trustlens_heuristics');
   const indicators = (ex.indicators || []).slice(0, 5);
   const actions = (ex.recommended_actions || []).slice(0, 4);
+  /* "AI" here means a model actually wrote this summary. A timed-out call falls
+     back to the deterministic explainer, and saying so is the honest thing. */
+  const aiWrote = ex.provider && ex.provider !== 'template' && ex.provider_status === 'ok';
 
   return (
     <div className="space-y-5">
@@ -77,7 +80,32 @@ export default function ResultView({ result }: { result: any }) {
         statement={result.verdict_statement}
       />
 
-      <ReadAloud text={ex.summary || result.verdict_statement || 'Chưa đủ thông tin'} />
+      {ex.summary && (
+        <section className="panel-pad animate-fade-up">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-medium text-white">
+              {aiWrote ? 'AI phân tích' : 'Phân tích nội bộ'}
+            </h3>
+            <span className={`chip ${aiWrote ? 'chip-momo' : 'chip-neutral'}`}>
+              <Icon name={aiWrote ? 'sparkle' : 'shield'} size={12} />
+              {aiWrote ? ex.provider : 'không dùng AI'}
+            </span>
+          </div>
+          <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-slate-300">
+            {ex.summary}
+          </p>
+          {ex.provider_status === 'fallback' && ex.note && (
+            <p className="mt-3 text-xs leading-relaxed text-[rgb(var(--warn-text))]">{ex.note}</p>
+          )}
+          <div className="mt-4">
+            <ReadAloud text={ex.summary} />
+          </div>
+        </section>
+      )}
+
+      {!ex.summary && (
+        <ReadAloud text={result.verdict_statement || 'Chưa đủ thông tin'} />
+      )}
 
       {result.decoded_qr && (
         <section className="panel-pad">
