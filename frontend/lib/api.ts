@@ -96,8 +96,28 @@ export function clearSession() {
 export function currentUser(): any | null {
   if (typeof window === 'undefined') return null;
   try {
+    const token = window.localStorage.getItem('trustlens_token');
     const raw = window.localStorage.getItem('trustlens_user');
-    return raw ? JSON.parse(raw) : null;
+    if (!token || !raw) return null;
+
+    // The user cache can outlive a token (for example, after browser storage
+    // was only partially cleared). Do not show an authenticated UI in that case.
+    const parts = token.split('.');
+    if (parts.length !== 3) {
+      clearSession();
+      return null;
+    }
+    const encodedPayload = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(
+      window.atob(encodedPayload.padEnd(Math.ceil(encodedPayload.length / 4) * 4, '=')),
+    );
+    if (typeof payload.exp !== 'number' || payload.exp * 1000 <= Date.now()) {
+      clearSession();
+      return null;
+    }
+
+    const user = JSON.parse(raw);
+    return user && typeof user.id === 'string' ? user : null;
   } catch { return null; }
 }
 

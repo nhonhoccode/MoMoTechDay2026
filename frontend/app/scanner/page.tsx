@@ -74,6 +74,19 @@ export default function ScannerPage() {
   const [error, setError] = useState('');
   const [result, setResult] = useState<any>(null);
 
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('antam_scanner_draft');
+      if (!raw) return;
+      sessionStorage.removeItem('antam_scanner_draft');
+      const draft = JSON.parse(raw);
+      if (['message', 'url', 'phone'].includes(draft?.tab)) setTab(draft.tab);
+      if (typeof draft?.text === 'string') setText(draft.text.slice(0, 4000));
+    } catch {
+      /* scanner stays usable if a local draft is malformed */
+    }
+  }, []);
+
   function reset(next?: Tab) {
     if (next) setTab(next);
     setResult(null);
@@ -287,9 +300,38 @@ export default function ScannerPage() {
             className="btn-ghost"
             onClick={() => {
               try {
+                const risk = result.risk_level_vi || result.risk_level || "chưa đủ dữ liệu";
+                const score = result.risk_score != null && Number.isFinite(Number(result.risk_score))
+                  ? `, chỉ số cảnh báo ${result.risk_score}/100`
+                  : "";
+                const indicators = Array.isArray(result.explanation?.indicators)
+                  ? result.explanation.indicators
+                      .slice(0, 3)
+                      .map((item: any) => [item.title, item.why || item.quote].filter(Boolean).join(": ").slice(0, 250))
+                      .filter(Boolean)
+                  : [];
+                const ruleSignals = Array.isArray(result.rule_signals)
+                  ? result.rule_signals
+                      .slice(0, 3)
+                      .map((item: any) => [item.label || item.code, item.explanation].filter(Boolean).join(": ").slice(0, 250))
+                      .filter(Boolean)
+                  : [];
+                const evidence = indicators.length ? indicators : ruleSignals;
+                const original = (text || result.input_preview || "Nội dung tải lên").slice(0, 1300);
+                const summary = String(
+                  result.explanation?.summary || result.verdict_statement || "",
+                ).slice(0, 500);
                 sessionStorage.setItem(
                   "antam_assistant_draft",
-                  `Tôi vừa kiểm tra tình huống sau: ${text.slice(0, 1800) || result.input_preview || "Nội dung tải lên"}. Kết quả: ${String(result.explanation?.summary || "").slice(0, 700)}. Tôi nên đối chiếu thêm điều gì?`,
+                  [
+                    `Tôi vừa quét tình huống này: ${original}`,
+                    `Kết quả quét: mức cảnh báo ${risk}${score}. ${summary}`,
+                    evidence.length ? `Dấu hiệu ghi nhận: ${evidence.join("; ")}` : "",
+                    "Hãy giải thích kết quả và gợi ý cách xác minh qua một kênh độc lập.",
+                  ]
+                    .filter(Boolean)
+                    .join("\n")
+                    .slice(0, 3000),
                 );
               } catch {
                 /* navigation still works */

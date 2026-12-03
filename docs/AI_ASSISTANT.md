@@ -2,12 +2,13 @@
 
 ## Những luồng đã nối
 
-- `/assistant`: chatbot nhiều lượt, có gợi ý mở đầu, giữ ngữ cảnh, lỗi/thử lại và nút bắt đầu chủ đề mới. Cần đăng nhập để gửi nội dung. Câu trả lời được stream thật từ model tới giao diện qua SSE; trong lúc chờ, giao diện báo đang đọc tình huống, tra cứu hướng dẫn hoặc suy nghĩ câu trả lời.
+- `/assistant`: chatbot nhiều lượt, có gợi ý mở đầu, lịch sử lưu cục bộ theo tài khoản trong trình duyệt, lỗi/thử lại, dừng trả lời và nút bắt đầu chủ đề mới. Cần đăng nhập để gửi nội dung. Câu trả lời được stream thật từ model tới giao diện qua SSE; trong lúc chờ, giao diện báo đang đọc tình huống, tra cứu hướng dẫn hoặc suy nghĩ câu trả lời.
 - Trợ lý có thể gợi ý tối đa 3 câu hỏi ban đầu. Chọn “Dùng câu hỏi này” sẽ mang câu hỏi sang màn hình chuyển tiền; thông tin đang soạn được giữ khi đi từ màn hình chuyển tiền sang trợ lý.
 - `/transfer`: chọn quan hệ → gọi model để gợi ý câu hỏi theo mục đích → người gửi chọn/sửa một câu → chọn thời hạn → gửi một yêu cầu. Không gửi tên, ngân hàng hoặc số tài khoản trong request gợi ý.
 - Khi model không trả lời được, câu hỏi mẫu được ghi rõ nhãn và có nút gợi ý lại. Người dùng vẫn tự nhập hoặc sửa được câu hỏi; hệ thống không hiển thị câu mẫu như kết quả AI thật.
 - Trong phiên, “AI xem giúp” hiển thị kết quả, điểm chưa khớp, 1–3 hành động, trích dẫn và giới hạn. AI không chấp thuận hay chuyển tiền.
 - Scanner có nút mang tình huống sang trợ lý; nội dung được đặt vào ô soạn để người dùng xem trước, không tự gửi.
+- Chatbot có nút mở scanner tin nhắn, URL hoặc số điện thoại. Chỉ chuyển bản nháp sang tab scanner; người dùng phải bấm “Phân tích” mới gửi nội dung tới API quét. Sau đó có thể mang tóm tắt kết quả về hỏi AI.
 - Lịch sử phiên và scan được phân trang chung theo thời gian, không lặp/bỏ sót do chia offset riêng từng loại.
 - Danh bạ demo kiểm tra tài khoản trước khi gửi: có tài khoản thì liên kết người nhận; chưa có tài khoản thì tạo link mời và mở phần chia sẻ, không phụ thuộc bật seed production.
 
@@ -40,7 +41,7 @@ Key chỉ được dùng ở backend. Sau khi đổi env production, lần deplo
 - Response: `reply`, `suggested_questions`, `action_guidance`, `sources`, `provider`, `model`. Link tham khảo chỉ lấy từ kho tri thức phía server.
 - Khi AI chưa cấu hình/timeout/sai schema ở `/chat`: trả `503`; ở `/chat/stream`, lỗi được gửi bằng event `error`. Nội dung đang soạn vẫn còn để thử lại. Không tạo câu trả lời giả như đã gọi model thành công.
 
-Chatbot không lưu hội thoại vào DB. Ngữ cảnh nằm trong bộ nhớ trang, được gửi lại trong request tiếp theo và xóa khi bắt đầu chủ đề mới/rời trang. Nhà cung cấp AI có chính sách lưu giữ riêng. Nội dung gửi ra được che bớt mã xác thực, API key, token, khóa riêng và chuỗi số dài; che tự động không bảo đảm bắt được mọi dữ liệu nhạy cảm.
+Chatbot không lưu hội thoại lên server. Trình duyệt lưu tối đa 20 cuộc trò chuyện dưới localStorage, tách theo ID tài khoản; người dùng có thể đổi tên, xóa từng cuộc hoặc xóa tất cả. Dữ liệu chỉ có trên trình duyệt hiện tại, không được mã hóa bởi ứng dụng và sẽ mất khi xóa dữ liệu trang. Nhà cung cấp AI có chính sách lưu giữ riêng. Nội dung gửi ra được che bớt mã xác thực, API key, token, khóa riêng và chuỗi số dài; che tự động không bảo đảm bắt được mọi dữ liệu nhạy cảm.
 
 ## Kiểm tra
 
