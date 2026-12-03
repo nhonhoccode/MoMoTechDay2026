@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { ApiError, apiGet, apiPost, currentUser } from "@/lib/api";
+import { API_BASE, ApiError, apiGet, authHeaders, currentUser } from "@/lib/api";
 import FullScreenPage from "@/components/FullScreenPage";
 import Icon from "@/components/Icon";
 
@@ -13,7 +13,14 @@ type Answer = {
   action_guidance: string[];
   sources: { id: string; title: string; url: string; publisher: string }[];
 };
-type Turn = { role: "user" | "assistant"; content: string; answer?: Answer };
+type Turn = {
+  role: "user" | "assistant";
+  content: string;
+  answer?: Answer;
+  status?: string;
+  streaming?: boolean;
+  interrupted?: boolean;
+};
 type Availability = { available: boolean; notice: string };
 
 const STARTERS = [
@@ -21,6 +28,85 @@ const STARTERS = [
   "Gợi ý câu hỏi xác thực trước khi đặt cọc mua hàng qua mạng.",
   "Người tuyển cộng tác viên yêu cầu nạp tiền làm nhiệm vụ. Tôi nên làm gì?",
 ];
+
+async function streamAssistant(
+  messages: { role: "user" | "assistant"; content: string }[],
+  signal: AbortSignal,
+  onStatus: (message: string) => void,
+  onDelta: (text: string) => void,
+): Promise<Answer> {
+  const response = await fetch(`${API_BASE}/assistant/chat/stream`, {
+    method: "POST",
+    cache: "no-store",
+    credentials: "include",
+    signal,
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "text/event-stream",
+      ...authHeaders(),
+    },
+    body: JSON.stringify({ messages }),
+  });
+
+  if (!response.ok) {
+    let detail = `HTTP ${response.status}`;
+    try {
+      const body = await response.json();
+      if (typeof body?.detail === "string") detail = body.detail;
+    } catch {
+      /* keep the HTTP status message */
+    }
+    throw new ApiError(detail, response.status);
+  }
+  if (!response.body) throw new Error("Trợ lý chưa mở được luồng trả lời.");
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let answer: Answer | null = null;
+
+  function dispatch(frame: string) {
+    let event = "message";
+    const data: string[] = [];
+    for (const line of frame.split(/\r?\n/)) {
+      if (!line || line.startsWith(":")) continue;
+      if (line.startsWith("event:")) event = line.slice(6).trim();
+      else if (line.startsWith("data:")) data.push(line.slice(5).trimStart());
+    }
+    if (!data.length) return;
+    const payload = JSON.parse(data.join("\n"));
+    if (event === "status") onStatus(String(payload.message || "An Tâm đang suy nghĩ…"));
+    else if (event === "delta") onDelta(String(payload.text || ""));
+    else if (event === "done") answer = payload as Answer;
+    else if (event === "error") throw new Error(payload.message || "AI chưa trả lời được.");
+  }
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      let boundary = /\r?\n\r?\n/.exec(buffer);
+      while (boundary && boundary.index !== undefined) {
+        const frame = buffer.slice(0, boundary.index);
+        buffer = buffer.slice(boundary.index + boundary[0].length);
+        dispatch(frame);
+        boundary = /\r?\n\r?\n/.exec(buffer);
+      }
+      if (done) {
+        if (buffer.trim()) dispatch(buffer);
+        break;
+      }
+    }
+  } catch (error) {
+    await reader.cancel().catch(() => undefined);
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+
+  if (!answer) throw new Error("Luồng kết thúc trước khi An Tâm gửi câu trả lời hoàn chỉnh.");
+  return answer;
+}
 
 export default function AssistantPage() {
   const router = useRouter();
@@ -101,11 +187,37 @@ export default function AssistantPage() {
     active.current = controller;
     setBusy(true);
     setError("");
+    setMessages([
+      ...history,
+      {
+        role: "assistant",
+        content: "",
+        status: "Đang nhận tình huống…",
+        streaming: true,
+      },
+    ]);
     try {
-      const answer = await apiPost<Answer>(
-        "/assistant/chat",
-        { messages: context },
-        { signal: controller.signal },
+      const answer = await streamAssistant(
+        context,
+        controller.signal,
+        (status) => {
+          setMessages((current) => {
+            const last = current[current.length - 1];
+            if (!last || last.role !== "assistant" || !last.streaming) return current;
+            const next = [...current];
+            next[next.length - 1] = { ...last, status };
+            return next;
+          });
+        },
+        (text) => {
+          setMessages((current) => {
+            const last = current[current.length - 1];
+            if (!last || last.role !== "assistant" || !last.streaming) return current;
+            const next = [...current];
+            next[next.length - 1] = { ...last, content: last.content + text };
+            return next;
+          });
+        },
       );
       if (controller.signal.aborted) return;
       const memory = [
@@ -113,11 +225,36 @@ export default function AssistantPage() {
         ...answer.suggested_questions.map((q, i) => `${i + 1}. ${q}`),
         ...answer.action_guidance,
       ].join("\n");
-      setMessages([...history, { role: "assistant", content: memory, answer }]);
+      setMessages((current) => {
+        const last = current[current.length - 1];
+        if (!last || last.role !== "assistant" || !last.streaming) return current;
+        const next = [...current];
+        next[next.length - 1] = {
+          ...last,
+          content: memory,
+          answer,
+          status: undefined,
+          streaming: false,
+        };
+        return next;
+      });
       setInput((current) => (current.trim() === content ? "" : current));
     } catch (e: any) {
       if (!controller.signal.aborted) {
         setError(e.message || "Chưa nhận được câu trả lời. Hãy thử lại.");
+        setMessages((current) => {
+          const last = current[current.length - 1];
+          if (!last || last.role !== "assistant" || !last.streaming) return current;
+          if (!last.content) return current.slice(0, -1);
+          const next = [...current];
+          next[next.length - 1] = {
+            ...last,
+            status: undefined,
+            streaming: false,
+            interrupted: true,
+          };
+          return next;
+        });
         if (e instanceof ApiError && e.status === 401) setUser(null);
       }
     } finally {
@@ -219,7 +356,21 @@ export default function AssistantPage() {
               </p>
               <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-200">
                 {message.answer?.reply || message.content}
+                {message.streaming && !!message.content && (
+                  <span className="ml-1 inline-block h-4 w-1 animate-pulse rounded-sm bg-momo-text align-middle" aria-hidden />
+                )}
               </p>
+              {message.streaming && (
+                <p className="mt-2 flex items-center gap-2 text-xs text-slate-500" role="status">
+                  <span className="btn-spinner !h-3 !w-3 text-momo-text" aria-hidden />
+                  {message.status || "An Tâm đang suy nghĩ…"}
+                </p>
+              )}
+              {message.interrupted && (
+                <p className="mt-2 text-xs text-critical-400" role="status">
+                  Phản hồi bị ngắt giữa chừng. Hãy hỏi lại để nhận câu trả lời đầy đủ.
+                </p>
+              )}
               {!!message.answer?.suggested_questions.length && (
                 <div className="mt-4 grid gap-2">
                   <p className="text-xs font-medium text-slate-500">
@@ -274,12 +425,6 @@ export default function AssistantPage() {
               )}
             </article>
           ))}
-          {busy && (
-            <p className="flex items-center gap-2 py-2 text-sm text-slate-500" role="status">
-              <span className="btn-spinner !h-3.5 !w-3.5 text-momo-text" aria-hidden />
-              An Tâm đang xem tình huống…
-            </p>
-          )}
           <div ref={end} />
         </div>
       </div>

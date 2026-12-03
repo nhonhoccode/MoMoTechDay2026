@@ -2,7 +2,7 @@
 
 ## Những luồng đã nối
 
-- `/assistant`: chatbot nhiều lượt, có gợi ý mở đầu, giữ ngữ cảnh, lỗi/thử lại và nút bắt đầu chủ đề mới. Cần đăng nhập để gửi nội dung.
+- `/assistant`: chatbot nhiều lượt, có gợi ý mở đầu, giữ ngữ cảnh, lỗi/thử lại và nút bắt đầu chủ đề mới. Cần đăng nhập để gửi nội dung. Câu trả lời được stream thật từ model tới giao diện qua SSE; trong lúc chờ, giao diện báo đang đọc tình huống, tra cứu hướng dẫn hoặc suy nghĩ câu trả lời.
 - Trợ lý có thể gợi ý tối đa 3 câu hỏi ban đầu. Chọn “Dùng câu hỏi này” sẽ mang câu hỏi sang màn hình chuyển tiền; thông tin đang soạn được giữ khi đi từ màn hình chuyển tiền sang trợ lý.
 - `/transfer`: chọn quan hệ → gọi model để gợi ý câu hỏi theo mục đích → người gửi chọn/sửa một câu → chọn thời hạn → gửi một yêu cầu. Không gửi tên, ngân hàng hoặc số tài khoản trong request gợi ý.
 - Khi model không trả lời được, câu hỏi mẫu được ghi rõ nhãn và có nút gợi ý lại. Người dùng vẫn tự nhập hoặc sửa được câu hỏi; hệ thống không hiển thị câu mẫu như kết quả AI thật.
@@ -36,8 +36,9 @@ Key chỉ được dùng ở backend. Sau khi đổi env production, lần deplo
 - `GET /api/v1/assistant/status`: thông báo cấu hình có sẵn, không trả key hoặc URL chứa thông tin xác thực. Đây là trạng thái cấu hình, không phải kiểm tra sức khỏe của nhà cung cấp.
 - `POST /api/v1/sessions/recipient`: đăng nhập, nhận `{email}` và chỉ trả `{available}`; không trả ID/thông tin hồ sơ. Dùng để chọn gửi vào tài khoản hay tạo link mời.
 - `POST /api/v1/assistant/chat`: Bearer token; `messages: [{role: "user" | "assistant", content: "..."}]`. Tối đa 16 tin nhắn, 12.000 ký tự tổng, 3.000 ký tự/tin; tin cuối phải của user. Rate limit dùng quota AI theo tài khoản và IP.
+- `POST /api/v1/assistant/chat/stream`: cùng body, auth và giới hạn với `/chat`; trả `text/event-stream`. Các event là `status` (`message`), `delta` (`text`), `done` (đáp án có metadata/nguồn) hoặc `error` (`message`). Proxy không buffer response. Client dùng `fetch` stream để gửi Bearer token và có thể hủy request.
 - Response: `reply`, `suggested_questions`, `action_guidance`, `sources`, `provider`, `model`. Link tham khảo chỉ lấy từ kho tri thức phía server.
-- Khi AI chưa cấu hình/timeout/sai schema: trả `503`, nội dung đang soạn vẫn còn để thử lại. Không tạo câu trả lời giả như đã gọi model thành công.
+- Khi AI chưa cấu hình/timeout/sai schema ở `/chat`: trả `503`; ở `/chat/stream`, lỗi được gửi bằng event `error`. Nội dung đang soạn vẫn còn để thử lại. Không tạo câu trả lời giả như đã gọi model thành công.
 
 Chatbot không lưu hội thoại vào DB. Ngữ cảnh nằm trong bộ nhớ trang, được gửi lại trong request tiếp theo và xóa khi bắt đầu chủ đề mới/rời trang. Nhà cung cấp AI có chính sách lưu giữ riêng. Nội dung gửi ra được che bớt mã xác thực, API key, token, khóa riêng và chuỗi số dài; che tự động không bảo đảm bắt được mọi dữ liệu nhạy cảm.
 
