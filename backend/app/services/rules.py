@@ -96,9 +96,8 @@ RULES: list[tuple[str, str, str, int, list[str], str]] = [
         "Cơ quan nhà nước không làm việc, không yêu cầu chuyển tiền qua điện thoại/tin nhắn.",
     ),
     (
-        # Deliberately low weight: naming a bank is normal in legitimate SMS too.
-        # It only becomes meaningful alongside a credential / payment / pressure signal,
-        # which the risk engine combines separately.
+        # Low weight on purpose: naming a bank is normal in legitimate SMS. It only
+        # counts alongside a credential / payment / pressure signal.
         "BANK_BRAND_MENTION", "Có nhắc tên ngân hàng / ví điện tử", "banking_phishing", 10,
         [r"\b(vietcombank|vcb|techcombank|bidv|vietinbank|agribank|mbbank|acb|sacombank|tpbank|vpbank)\b",
          r"\b(momo|zalopay|viettelpay|vnpay|shopeepay)\b"],
@@ -183,9 +182,8 @@ _COMPILED = [
     for code, label, cat, sev, pats, expl in RULES
 ]
 
-# Rules whose phrases also appear in WARNINGS ("Tuyệt đối KHÔNG chia sẻ mã OTP",
-# "Ngân hàng không bao giờ yêu cầu mật khẩu", "kể cả nhân viên ngân hàng").
-# A legitimate bank SMS is full of these; counting them flags the bank itself.
+# Rules whose phrases also appear in bank WARNINGS ("Tuyệt đối KHÔNG chia sẻ mã
+# OTP"). Counting those would flag the bank's own SMS.
 _NEGATABLE = {
     "OTP_REQUEST", "CREDENTIAL_HARVEST", "PERSONAL_DATA", "MONEY_TRANSFER",
     "SUSPICIOUS_LINK_CTA", "BANK_ALERT_IMPERSONATION",

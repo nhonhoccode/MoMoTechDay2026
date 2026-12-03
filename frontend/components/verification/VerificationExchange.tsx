@@ -9,14 +9,8 @@ import styles from "./room.module.css";
 import VoiceInput from "@/components/VoiceInput";
 
 /**
- * The body of the verification card: the question that was asked, the answer
- * once it arrives, and — for the recipient only — the one form that sends it.
- *
- * Deliberately not a chat thread. There is exactly one question and one answer,
- * so a thread left a tall empty room with a sentence floating in the middle.
- *
- * When the recipient can answer, this owns the card's footer too, so the send
- * button sits in the same place as the sender's decision buttons.
+ * The body of the verification card: the question, the answer, and the one form
+ * that sends it. When the recipient can answer, this owns the card's footer too.
  */
 export default function VerificationExchange({
   data,

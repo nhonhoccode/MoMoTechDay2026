@@ -1,12 +1,6 @@
 'use client';
 
-/**
- * Shows the logged-in user that someone is waiting on their answer.
- *
- * Without this the recipient would have to go hunting through history, which
- * defeats the point of delivering the request to their account in the first
- * place. One pending request links straight to it; several link to the list.
- */
+/** Badge for anything waiting on the user. One request links straight to it, several to the list. */
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -34,10 +28,8 @@ export default function PendingRequests() {
       try {
         const r = await apiGet<{ items: Item[] }>('/history?limit=30');
         if (!live) return;
-        // Two different things need attention, and they are not the same job:
-        //  - as recipient, a session still OPEN is waiting for my answer
-        //  - as sender, SUBMITTED / REVIEW_READY means a reply came back and
-        //    only I can approve or reject it.
+        // Recipient: OPEN means my answer is owed.
+        // Sender: SUBMITTED / REVIEW_READY means a reply is waiting on my decision.
         const items = r.items || [];
         setPending(
           items.filter(
@@ -61,8 +53,7 @@ export default function PendingRequests() {
     }
     load();
     const poll = setInterval(load, 20000);
-    // Answering or deciding changes what is pending but not the URL, so the
-    // badge would otherwise sit there stale for up to a poll interval.
+    // Answering changes what is pending but not the URL, so polling alone is stale.
     window.addEventListener(PENDING_CHANGED, load);
     return () => {
       live = false;

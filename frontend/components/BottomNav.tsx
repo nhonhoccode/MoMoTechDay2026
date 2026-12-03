@@ -12,13 +12,7 @@ const TABS: { href: string; label: string; icon: IconName; center?: boolean }[] 
   { href: '/history', label: 'Lịch sử', icon: 'clock' },
 ];
 
-/**
- * Phone-only tab bar, modelled on the MoMo app: five tabs with the most-used
- * action raised in the middle (MoMo puts "Quét mã" there; here it is "Kiểm tra").
- *
- * No animation on switching tabs — people tap these dozens of times a day, so
- * the only motion is the press feedback that confirms the tap landed.
- */
+/** Phone-only tab bar: five tabs, the most-used action raised in the middle. */
 export default function BottomNav() {
   const path = usePathname();
   const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));

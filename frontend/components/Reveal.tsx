@@ -3,18 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Reveals its children when they scroll into view.
- * Uses IntersectionObserver + a CSS class — no animation library needed.
- *
- * FAIL-SAFE BY DESIGN: `.reveal` starts at `opacity: 0`, so anything that stops
- * the observer from firing does not just skip an animation — it erases the
- * section from the page. (That is exactly what happened: every Reveal on the
- * home page sat at `class="reveal"` and the whole CTA block rendered as a tall
- * blank gap above the footer.) Two guards now make that impossible:
- *
- *   1. an immediate rect check on mount, for anything already on screen;
- *   2. a timeout that reveals unconditionally, so content can never be
- *      stranded invisible by a missed callback.
+ * Reveals children on scroll. `.reveal` starts at `opacity: 0`, so a missed
+ * observer callback erases the section instead of skipping an animation — hence
+ * the two guards below. Do not remove them.
  */
 export default function Reveal({
   children,
@@ -40,8 +31,7 @@ export default function Reveal({
       return;
     }
 
-    // Guard 1 — already on screen at mount (direct load, restored scroll, a
-    // viewport taller than the page). Don't wait for a scroll that never comes.
+    // Guard 1 — already on screen at mount; no scroll is coming.
     const rect = el.getBoundingClientRect();
     if (rect.top < window.innerHeight && rect.bottom > 0) setVisible(true);
 
@@ -57,8 +47,7 @@ export default function Reveal({
           setVisible(false);
         }
       },
-      // threshold 0 : fire as soon as ANY part of the element is on screen.
-      // A fractional threshold can stall on elements taller than the viewport.
+      // threshold 0: a fraction stalls on elements taller than the viewport.
       { threshold: 0, rootMargin: '0px 0px -40px 0px' },
     );
     io.observe(el);

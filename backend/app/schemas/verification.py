@@ -5,12 +5,9 @@ from app.services.normalize import fold, normalize_text
 import re
 
 
-# Questions must not request credentials or identity documents.
-#
-# This is an abuse guard, not a style rule: a scammer can create a session as the
-# "sender" and push a question to a victim under An Tâm's name. So matching runs
-# on a normalised form that undoes the usual evasions — accents, "O.T.P",
-# "o t p", "0TP", "pa55" — before the patterns are applied.
+# Abuse guard, not a style rule: a scammer can create a session as the "sender"
+# and push a question to a victim under An Tâm's name. Matching runs on a
+# normalised form that undoes the usual evasions ("O.T.P", "o t p", "0TP").
 _LEET = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"})
 
 _CREDENTIAL_PATTERNS = re.compile(

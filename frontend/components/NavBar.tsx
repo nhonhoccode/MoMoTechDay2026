@@ -17,10 +17,7 @@ const LINKS = [
   { href: '/academy', label: 'Học an toàn' },
 ];
 
-/**
- * Top bar. On phones it is only brand + account — navigation lives in the
- * bottom tab bar (components/BottomNav), the way the MoMo app does it.
- */
+/** Top bar. On phones it is only brand + account; navigation lives in BottomNav. */
 export default function NavBar() {
   const pathname = usePathname();
   const [user, setUser] = useState<any>(null);

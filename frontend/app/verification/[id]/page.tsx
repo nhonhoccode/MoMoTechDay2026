@@ -162,8 +162,7 @@ export default function Session({ params }: { params: { id: string } }) {
 
   const sender = data.role === "sender";
 
-  /* A settled "yes" gets its own screen: the status card is built to show what
-     is still undecided, and nothing is. */
+  /* A settled "yes" gets its own screen; this card is for what is still open. */
   if (data.transfer_decision === "will_transfer")
     return <TransferSuccess data={data} />;
 

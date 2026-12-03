@@ -1,12 +1,6 @@
 'use client';
 
-/**
- * Retired screen.
- *
- * Creating a verification used to live here, which meant jumping between three
- * different layouts in one flow. It now happens inside /transfer, so this route
- * only forwards — old links and bookmarks keep working instead of 404ing.
- */
+/** Retired screen. Creating a verification lives in /transfer; this only forwards old links. */
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';

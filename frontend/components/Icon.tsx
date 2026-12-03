@@ -1,12 +1,4 @@
-/**
- * Minimal stroke icon set — no dependency, no emoji.
- *
- * Every glyph is a 24×24 outline drawn with `currentColor`, so an icon takes
- * the colour of the text beside it and follows the light/dark theme without
- * any extra wiring. Keep them geometric and single-weight; a mixed set of
- * filled and outlined glyphs is what makes an interface look assembled rather
- * than designed.
- */
+/** 24×24 outline glyphs on `currentColor`. Keep them geometric and single-weight. */
 export type IconName =
   | 'message'
   | 'link'

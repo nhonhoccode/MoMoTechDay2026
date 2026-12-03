@@ -1,11 +1,4 @@
-/**
- * The TrustLens mark — one shape, three tones.
- * Geometry matches the favicon exactly (round-capped strokes on a 48×48 box).
- *
- * Re-toned onto the MoMo palette: the body follows `--momo` (MoMo Pink), the
- * accents are plum-black and Pink -1. The geometry itself is untouched — swap
- * the paths if the mascot should change, the colours already follow the theme.
- */
+/** The TrustLens mark. Geometry matches the favicon; colours follow the theme. */
 type Tone = 'full' | 'solid' | 'soft';
 
 export default function Banana({
@@ -72,11 +65,7 @@ export default function Banana({
   );
 }
 
-/**
- * The square brand mark: MoMo Pink badge + knocked-out glyph.
- * The glyph inherits `--on-accent`, so it is white on the light theme's deep
- * pink (7.5:1) and plum-black on the dark theme's bright pink (5.3:1).
- */
+/** Square brand mark. The glyph inherits `--on-accent` to stay legible in both themes. */
 export function BananaMark({
   size = 28,
   className = '',

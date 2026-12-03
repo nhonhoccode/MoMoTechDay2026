@@ -1,9 +1,6 @@
 import Icon from './Icon';
 
-/**
- * Product visuals built from the same tokens as the UI — no stock photos, no
- * screenshots to go stale. Each one shows the product doing its actual job.
- */
+/** Product visuals drawn from UI tokens, so they never go stale like screenshots. */
 
 const SIGNALS = [
   'Yêu cầu cung cấp mã OTP',
@@ -97,9 +94,8 @@ export function SessionMockup() {
 }
 
 /**
- * The pitch in one picture: the moment before "Chuyển tiền" inside a MoMo-style
- * transfer screen, with An Tâm stepping in. Always drawn light — it depicts a
- * phone screen, not this page — so it uses literal colours, not theme tokens.
+ * The moment before "Chuyển tiền", with An Tâm stepping in. Always drawn light:
+ * it depicts a phone screen, not this page, so it uses literal colours.
  */
 export function TransferGuardMockup() {
   return (

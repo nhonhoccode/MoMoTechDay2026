@@ -1,22 +1,10 @@
 'use client';
 
 /**
- * DEMO payment screen — a three-step wizard.
- *
- * Nothing here moves money and nothing is stored as a payment. It exists to
- * show the moment TrustLens is actually useful: right before someone presses
- * "chuyển tiền" to a person they do not really know.
- *
- * Flow: pick a recipient → enter the amount → confirm. Pressing "Xác minh" on
- * the confirm screen asks who the recipient is to the sender, then opens an
- * An Tâm AI verification session carrying that context.
- *
- * One step is on screen at a time and the page fills exactly one viewport, so
- * nobody has to scroll past fields that are not their turn yet.
- *
- * Styled after the MoMo app's transfer screen on purpose: this is a feature
- * proposal for MoMo, so it shows where An Tâm would sit inside that flow. The
- * "Mô phỏng" chip and notice keep it from passing as a real payment screen.
+ * DEMO payment screen. Nothing here moves money. Recipient → amount → confirm,
+ * and "Xác minh" adds two more steps that open an An Tâm verification session.
+ * Styled after the MoMo app on purpose; the "Mô phỏng" chip keeps it from
+ * passing as a real payment screen.
  */
 
 import { useRouter } from 'next/navigation';
@@ -33,8 +21,7 @@ type Contact = {
   account: string;
   history: string;
   firstTime: boolean;
-  /** Demo account behind this contact — lets the request be delivered to them
-   *  directly instead of the sender copying an invite link around. */
+  /** Demo account behind this contact, so the request lands in their account. */
   email?: string;
 };
 
@@ -48,10 +35,8 @@ const CONTACTS: Contact[] = [
 ];
 
 /**
- * Relationship is not decoration: it is written into the purpose that An Tâm AI
- * analyses, and it decides which caution line the prompt shows. Note that
- * "gia đình" is NOT treated as safe — impersonating a relative is one of the
- * most common scripts in Vietnam, so a never-used account still warns.
+ * Written into the purpose An Tâm analyses. "gia đình" is NOT treated as safe:
+ * impersonating a relative is one of the most common scripts in Vietnam.
  */
 const RELATIONS = [
   { id: 'gia_dinh',   label: 'Gia đình',   hint: 'Người thân trong nhà' },
@@ -65,15 +50,12 @@ type RelationId = (typeof RELATIONS)[number]['id'];
 const BANKS = ['Ngân hàng A (demo)', 'Ngân hàng B (demo)', 'Ngân hàng C (demo)', 'Ví điện tử D (demo)'];
 const QUICK_AMOUNTS = [500_000, 2_000_000, 5_000_000, 20_000_000];
 const PAY_STEPS = ['Người nhận', 'Số tiền', 'Xác nhận'];
-/* Choosing to verify does not open a dialog on top of the wizard — it adds two
-   more steps to the same wizard, so the screen never stacks. */
+/* Verification adds steps to this wizard rather than stacking a dialog on it. */
 const VERIFY_STEPS = ['Quan hệ', 'Câu hỏi'];
 const STEP_RELATION = PAY_STEPS.length;      // 3
 const STEP_QUESTION = PAY_STEPS.length + 1;  // 4
 const DRAFT_KEY = 'transfer_draft';
 
-/* Reply deadlines offered as a segmented control; anything else goes through
-   the "Tùy chỉnh" number field, which still accepts 1–1440 minutes. */
 const DURATION_PRESETS = [
   { minutes: 5, label: '5 phút' },
   { minutes: 10, label: '10 phút' },
@@ -95,9 +77,7 @@ export default function TransferPage() {
   const [ready, setReady] = useState(false);
 
   const [step, setStep] = useState(0);
-  /* Which way the wizard is moving, so a step slides in from the side it
-     came from. Always entering from the right made "Quay lại" feel like
-     another step forward. */
+  /* Which way the wizard is moving, so "Quay lại" slides back rather than forward. */
   const [dir, setDir] = useState<1 | -1>(1);
   const [mode, setMode] = useState<'contacts' | 'manual'>('contacts');
   const [picked, setPicked] = useState('');
@@ -129,11 +109,8 @@ export default function TransferPage() {
   }, [confirmSkip]);
 
   useEffect(() => {
-    /* Signed-in screen. It shows an address book and opens verification
-       sessions on the account's behalf, so pasting the URL while signed out
-       must not render any of it — not even for the instant before a redirect.
-       `ready` stays false, so the skeleton is all an anonymous visitor sees
-       on the way back to the home page. */
+    /* Signed-in screen. `ready` stays false for anonymous visitors so none of the
+       address book is painted, not even for the instant before the redirect. */
     const signedIn = currentUser();
     if (!signedIn) {
       router.replace('/');
@@ -155,9 +132,7 @@ export default function TransferPage() {
         if (d.relation) setRelation(d.relation);
         if (d.durationMinutes) setDurationMinutes(d.durationMinutes);
         if (d.customDuration) setCustomDuration(true);
-        // A restored draft has no suggestions loaded yet, so the question
-        // step would be empty. Drop back to the confirm step and let the user
-        // press "Xác minh" again.
+        // A restored draft has no suggestions yet, so never land on the question step.
         if (typeof d.step === "number")
           setStep(Math.min(d.step, PAY_STEPS.length - 1));
         sessionStorage.removeItem(DRAFT_KEY);
@@ -178,10 +153,8 @@ export default function TransferPage() {
     setReady(true);
   }, [router]);
 
-  /* The demo address book is the same for every demo login, so the account
-     that is signed in would otherwise appear in its own contact list. The
-     backend refuses a self-transfer anyway; hiding it here means the user is
-     not walked through three steps before being told no. */
+  /* The backend refuses a self-transfer anyway; hiding it here means nobody is
+     walked through three steps before being told no. */
   const contacts = useMemo(
     () =>
       CONTACTS.filter(
@@ -194,8 +167,7 @@ export default function TransferPage() {
   );
   const contact = contacts.find((c) => c.id === picked) || null;
 
-  /* Signing in as someone who was already picked (restored draft, account
-     switch) must not leave a self-transfer selected. */
+  /* An account switch must not leave a self-transfer selected. */
   useEffect(() => {
     if (picked && !contacts.some((c) => c.id === picked)) setPicked("");
   }, [contacts, picked]);
@@ -297,13 +269,9 @@ export default function TransferPage() {
     }
   }
 
-  /* The column is centred, so a step that is 57px shorter than the last one
-     teleports the header. Pinning the box to the measured height of whatever
-     step is mounted lets CSS animate that difference instead.
-
-     A callback ref, not an effect: the wizard only mounts once `ready` flips,
-     which is after this hook's first run, so an effect keyed on `step` would
-     measure a ref that is still null and never run again. */
+  /* The column is centred, so a shorter step teleports the header unless the box
+     is pinned to the measured height. A callback ref, not an effect: the wizard
+     mounts after this hook first runs, so an effect would measure a null ref. */
   const [stepsHeight, setStepsHeight] = useState<number>();
   const stepsObserver = useRef<ResizeObserver>();
   const measureSteps = useCallback((node: HTMLDivElement | null) => {
@@ -329,7 +297,6 @@ export default function TransferPage() {
     [step],
   );
 
-  /** "Xác minh" moves on to the relationship step of the same wizard. */
   function startVerify() {
     if (!recipient) return;
     setError('');
@@ -357,12 +324,9 @@ export default function TransferPage() {
     'Chúng ta có thể xác nhận lại qua kênh liên lạc đã biết từ trước không?',
   ];
 
-  /** Relationship chosen — fetch questions aimed at that relationship. */
   async function loadQuestions(keepSelection = false, nextVariant = 0) {
-    /* "Đổi gợi ý" should keep what the sender wrote themselves, but move the
-       selection on if all they had done was pick one of the old suggestions —
-       otherwise the field shows a question that is no longer in the list and
-       nothing looks selected. */
+    /* "Đổi gợi ý" keeps what the sender typed, but moves on from a suggestion they
+       merely picked — otherwise nothing looks selected. */
     const shown = suggestions;
     const typedTheirOwn = (previous: string) =>
       !!previous.trim() && !shown.some((sug) => sug.trim() === previous.trim());
@@ -398,9 +362,7 @@ export default function TransferPage() {
       setSuggestedByAI(q.provider_status === "ok");
       setSuggestionNote(q.note || "");
     } catch (e) {
-      /* The stored session outlived its token. Drop it and leave the same way
-         an anonymous visitor does, instead of carrying on with a wizard whose
-         next request will fail too. */
+      /* The stored session outlived its token: leave the way an anonymous visitor does. */
       if (e instanceof ApiError && e.status === 401) {
         clearSession();
         router.replace('/');
@@ -422,7 +384,6 @@ export default function TransferPage() {
     }
   }
 
-  /** Create the session with the chosen question and send it to the recipient. */
   async function sendRequest() {
     if (!recipient) return;
     const q = question.trim();
@@ -464,7 +425,7 @@ export default function TransferPage() {
 
   if (!ready) return <div className="skeleton mx-auto h-64 w-full max-w-lg" />;
 
-  // ---------------- demo receipt ----------------
+  // demo receipt
   if (sent) {
     return (
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
@@ -497,13 +458,11 @@ export default function TransferPage() {
     );
   }
 
-  /* The wizard is three steps until the user asks to verify; then it is five.
-     Growing the bar on demand keeps "Bước 3/3" honest for someone who taps
-     "Tin tưởng người này" and never sees the verification steps. */
+  /* Three steps until verification is asked for, then five — so "Bước 3/3" stays
+     honest for someone who taps "Tin tưởng người này". */
   const steps = step >= STEP_RELATION ? [...PAY_STEPS, ...VERIFY_STEPS] : PAY_STEPS;
 
-  /* Re-keyed on `step` so React restarts the animation instead of reusing the
-     node, and aimed the way the wizard is moving. */
+  /* Re-keyed on `step` so React restarts the animation instead of reusing the node. */
   const stepIn = dir === 1 ? "animate-step" : "animate-step-back";
 
 
@@ -566,9 +525,7 @@ export default function TransferPage() {
       <div className="steps-box" style={{ height: stepsHeight }}>
       <div ref={measureSteps} className="flex flex-col gap-3.5">
 
-      {/* DEMO notice — spelled out on the first step; the "Mô phỏng" chip in the
-          header carries it on every step after, so the confirm screen keeps its
-          main action above the fold on a phone. */}
+      {/* Spelled out on step 1 only; the header chip carries it afterwards. */}
       {step === 0 && (
       <p className="note !py-2.5 text-xs">
         <Icon name="info" size={16} className="mt-0.5 shrink-0 text-momo-text" />
@@ -579,7 +536,7 @@ export default function TransferPage() {
       </p>
       )}
 
-      {/* ---------------- STEP 1 — recipient ---------------- */}
+      {/* step 1 — recipient */}
       {step === 0 && (
         <section key={step} className={`panel ${stepIn} p-4 sm:p-5`}>
           <div role="tablist" aria-label="Cách chọn người nhận" className="seg">
@@ -672,7 +629,7 @@ export default function TransferPage() {
         </section>
       )}
 
-      {/* ---------------- STEP 2 — amount ---------------- */}
+      {/* step 2 — amount */}
       {step === 1 && (
         <section key={step} className={`${stepIn} space-y-3`}>
           <RecipientSummary />
@@ -725,7 +682,7 @@ export default function TransferPage() {
         </section>
       )}
 
-      {/* ---------------- STEP 3 — confirm ---------------- */}
+      {/* step 3 — confirm */}
       {step === 2 && recipient && (
         <section key={step} className={`${stepIn} space-y-3`}>
           <div className="panel overflow-hidden">
@@ -761,9 +718,7 @@ export default function TransferPage() {
             </dl>
           </div>
 
-          {/* An Tâm's moment: the reason and the recommendation sit right above
-              the button. The reason keeps the caution colour — it is a risk
-              signal, not branding. */}
+          {/* The reason keeps the caution colour: it is a risk signal, not branding. */}
           <div className="flex items-start gap-3 rounded-2xl border border-[rgb(var(--momo-deep)/0.3)] bg-ink-900 p-3.5">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-momo-soft text-momo-text">
               <Icon name="shield" size={20} strokeWidth={1.8} />
@@ -780,9 +735,8 @@ export default function TransferPage() {
             </div>
           </div>
 
-          {/* Three choices. "Xác minh" is the recommended one and carries the
-              visual weight; the other two stay plain so neither is hidden nor
-              shamed — trusting someone you genuinely know is a valid answer. */}
+          {/* "Xác minh" carries the weight; the other two stay plain, because trusting
+              someone you genuinely know is a valid answer. */}
           <button className="btn-primary w-full" disabled={busy} onClick={startVerify}>
             {busy ? <span className="btn-spinner" /> : <Icon name="shield" size={19} strokeWidth={1.9} />}
             {busy ? 'Đang tạo phiên xác minh' : 'Xác minh người nhận'}
@@ -806,7 +760,7 @@ export default function TransferPage() {
         </section>
       )}
 
-      {/* ---- step 4: who is this person to you? ---- */}
+      {/* step 4 — who is this person to you? */}
       {step === STEP_RELATION && recipient && (
         <section key={step} className={`panel ${stepIn} p-4 sm:p-5`}>
               <h2 className="text-[17px] font-bold text-white">
@@ -871,7 +825,7 @@ export default function TransferPage() {
         </section>
       )}
 
-      {/* ---- step 5: the one question that gets sent ---- */}
+      {/* step 5 — the one question that gets sent */}
       {step === STEP_QUESTION && recipient && (
         <section key={step} className={`panel ${stepIn} p-3.5 sm:p-5`}>
               <h2 className="text-[17px] font-bold leading-snug text-white">
@@ -883,7 +837,7 @@ export default function TransferPage() {
                 </span>
               </h2>
 
-              {/* ---- suggestions: a quiet menu, not three competing cards ---- */}
+              {/* suggestions */}
               <div className="mt-4 flex items-center justify-between gap-2">
                 <span className="sheet-label inline-flex items-center gap-1.5">
                   <Icon
@@ -928,7 +882,7 @@ export default function TransferPage() {
                 </p>
               )}
 
-              {/* ---- the single source of truth: what actually gets sent ---- */}
+              {/* what actually gets sent */}
               <div className="mt-3 flex items-baseline justify-between">
                 <label htmlFor="verification-question" className="sheet-label">
                   Tự đặt câu hỏi
@@ -962,7 +916,7 @@ export default function TransferPage() {
                 đối chiếu, không bảo đảm danh tính.
               </p>
 
-              {/* ---- deadline ---- */}
+              {/* deadline */}
               <div className="mt-3 flex items-baseline justify-between">
                 <span className="sheet-label">Thời hạn trả lời</span>
                 <button
@@ -1004,7 +958,7 @@ export default function TransferPage() {
                 </div>
               )}
 
-              {/* ---- actions ---- */}
+              {/* actions */}
               <div className="mt-3 flex items-center justify-between gap-2">
                 <button
                   type="button"
@@ -1015,8 +969,7 @@ export default function TransferPage() {
                   <Icon name="sparkle" size={14} />
                   Hỏi trợ lý AI
                 </button>
-                {/* Direct delivery is what normally happens, so it needs no
-                    caption. Only the exception is worth a line. */}
+                {/* Direct delivery is the norm; only the exception is worth a line. */}
                 {!recipientAvailable && (
                   <span className="text-right text-[11px] leading-snug text-slate-600">
                     Sẽ tạo link mời để gửi riêng
@@ -1051,7 +1004,7 @@ export default function TransferPage() {
       </div>
       </div>
 
-      {/* ---------------- skip confirmation ---------------- */}
+      {/* skip confirmation */}
       {confirmSkip && recipient && (
         <dialog
           ref={skipModal}

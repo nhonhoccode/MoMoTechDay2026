@@ -34,10 +34,9 @@ def call_structured(schema, data: dict, instruction: str):
     return generate(schema, data, instruction, SYSTEM)
 
 
-# Questions whose answers live in NO system: not in a bank record, not in a
-# leaked database, not on a hacked Zalo account. A scammer holding stolen PII or
-# a cloned voice still cannot answer them. Grouped by the relationship the sender
-# declared, because shared knowledge differs per relationship.
+# Questions whose answers live in NO system: not a bank record, not a leaked
+# database, not a hacked Zalo account. Grouped by declared relationship,
+# because shared knowledge differs per relationship.
 SHARED_KNOWLEDGE_QUESTIONS = {
     "gia_dinh": [
         "Món ăn mà người nhà hay nấu cho anh/chị nhất là món gì?",
@@ -60,8 +59,7 @@ SHARED_KNOWLEDGE_QUESTIONS = {
         "Ngoài khoản này, hai bên còn khoản nào chưa thanh toán không?",
         "Chúng ta đã thống nhất giao hàng theo hình thức nào, ai chịu phí vận chuyển?",
     ],
-    # With a stranger there is no shared history to draw on, so the only honest
-    # lever is a live action that is hard to fake on the spot.
+    # No shared history with a stranger, so the lever is a live, hard-to-fake action.
     "nguoi_la": [
         "Anh/chị gọi video ngay bây giờ và giơ tay chào được không?",
         "Tài khoản nhận tiền đứng tên ai, có trùng tên anh/chị không?",
@@ -145,12 +143,10 @@ def suggest_questions(
         except AnalysisUnavailable:
             fallback_note = "AI tạm thời chưa gợi ý được; đang hiển thị câu mẫu để bạn chỉnh hoặc thử lại."
 
-    # Relationship first: shared knowledge is the strongest lever, because the
-    # answer exists in no database a scammer could have stolen.
+    # Relationship first: that answer exists in no database a scammer could steal.
     if relation and relation in SHARED_KNOWLEDGE_QUESTIONS:
         questions = rotate(SHARED_KNOWLEDGE_QUESTIONS[relation], variant)
-        # The dialog already shows a persistent caveat about what an answer
-        # does and does not prove, so the note stays to one line.
+        # The dialog already carries the standing caveat, so this stays to one line.
         note = ""
     else:
         # No relationship declared: fall back to the purpose of the transfer.

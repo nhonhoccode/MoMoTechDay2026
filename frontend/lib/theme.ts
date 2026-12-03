@@ -1,10 +1,7 @@
 export type Theme = 'dark' | 'light';
 export const THEME_KEY = 'trustlens_theme';
 
-/**
- * Runs BEFORE first paint (injected into <head>) so the page never flashes the
- * wrong theme. Kept as a string because it must be inlined, not bundled.
- */
+/** Inlined into <head> so the page never flashes the wrong theme. Must stay a string. */
 export const NO_FLASH_SCRIPT = `
 (function(){
   try {

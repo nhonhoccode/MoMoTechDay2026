@@ -1,38 +1,31 @@
 import type { Config } from 'tailwindcss';
 
 /**
- * MoMo app palette: grey canvas + white cards + MoMo Pink accent.
- * Colours resolve to CSS variables ("R G B" channels) so the light/dark switch
- * re-themes everything without touching utility classes in the pages.
+ * Colours resolve to CSS variables ("R G B" channels) so the theme switch
+ * re-themes everything without touching utility classes.
  *
- *   ink-*    → surfaces (950 = page, 900 = card, 850 = Pink -2 tint)
+ *   ink-*    → surfaces (950 = page, 900 = card, 850 = tint)
  *   slate-*  → text ramp (100 strongest → 900 faintest)
- *   white    → highest-contrast text; literal white lives in `--on-accent`
- *   momo-*   → the MoMo Pink accent (text = #A50064, deep = #F95396 fills)
- *   banana-* / azure-* / aqua-* → legacy aliases of the same tokens, kept so the
- *              existing pages keep compiling while they migrate to `momo-*`.
+ *   white    → highest-contrast text; literal white is `--on-accent`
+ *   momo-*   → the MoMo Pink accent
+ *   banana-* / azure-* / aqua-* → legacy aliases of the same tokens
  *
- * Risk ramp — ALWAYS paired with a text label in the UI, never colour alone:
- *   safe/teal → turquoise · caution/warn → yellow · alert → orange
- *   critical/danger → red  (deliberately far from brand pink: a danger signal
- *   must never read as "this is just the brand colour")
+ * The risk ramp is always paired with a text label, never colour alone, and
+ * stays far from brand pink so a danger signal never reads as branding.
  */
 const v = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
 
 const config: Config = {
-  // `hover:` utilities only apply where a real pointer can hover. On phones a tap
-  // would otherwise leave the hover state stuck on until the next tap elsewhere.
+  // Without this a tap on a phone leaves the hover state stuck on.
   future: { hoverOnlyWhenSupported: true },
-  // `lib/` MUST be scanned: lib/format.ts builds the risk-level class names
-  // (text-alert-400, bg-caution-500/15, …). Without it Tailwind never sees them
-  // and every risk label renders with no colour at all.
+  // `lib/` MUST be scanned: lib/format.ts builds risk-level class names, and
+  // without it Tailwind never sees them and every risk label loses its colour.
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}', './lib/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
         white: v('c-contrast'),
-        // `white` above is the strongest TEXT colour (near-black on light). For a
-        // literal white — text on the pink band, the phone mockup — use `paper`.
+        // `white` above is the strongest TEXT colour. For a literal white use `paper`.
         paper: '#ffffff',
         ink: {
           950: v('ink-950'),
@@ -73,8 +66,7 @@ const config: Config = {
         alert: { 400: v('alert-text'), 500: v('alert'), 600: v('alert') },
         critical: { 400: v('critical-text'), 500: v('critical'), 600: v('critical') },
 
-        // Aliases used by lib/format.ts — previously UNDEFINED, so risk levels
-        // rendered with no colour at all. Mapped onto the ramp above.
+        // Aliases used by lib/format.ts; must stay mapped onto the ramp above.
         teal: { 400: v('green-text'), 500: v('green'), 600: v('green') },
         warn: { 400: v('warn-text'), 500: v('warn'), 600: v('warn') },
         danger: { 400: v('critical-text'), 500: v('critical'), 600: v('critical') },
@@ -102,8 +94,7 @@ const config: Config = {
       },
       fontFamily: {
         sans: ['"Be Vietnam Pro"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        // MoMo's voice is a friendly geometric sans, not an editorial serif.
-        // Be Vietnam Pro at 800 carries the headlines and is Vietnamese-native.
+        // Be Vietnam Pro carries the headlines and is Vietnamese-native.
         display: ['"Be Vietnam Pro"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },

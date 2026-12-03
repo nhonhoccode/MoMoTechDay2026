@@ -145,9 +145,8 @@ def build_contributions(
             continue
         evidence = r.evidence or {}
         if r.source == "trustlens_heuristics" and "brand_points" in evidence:
-            # Domain heuristics carry two independent kinds of evidence. A host
-            # that impersonates a brand is not the same finding as a host that
-            # merely looks odd, so they are billed as separate families.
+            # Impersonating a brand and merely looking odd are separate findings,
+            # so they are billed as separate families.
             findings = evidence.get("findings", [])
             brand = [f for f in findings if f.get("family") == "brand"]
             other = [f for f in findings if f.get("family") != "brand"]
@@ -289,9 +288,8 @@ def score(
         c.source == "trustlens_community" and (c.detail or {}).get("verified_report_count", 0) > 0
         for c in kept
     )
-    # A host that names a brand it does not belong to, or spells it with swapped
-    # characters, is structural evidence about the link itself — not a language
-    # guess — so it is not held at the "weak" cap.
+    # A host naming a brand it does not belong to is structural evidence about the
+    # link, not a language guess, so it is not held at the "weak" cap.
     has_brand_impersonation = any(c.family == "brand_impersonation" and c.points >= 45 for c in kept)
 
     if has_external_match:

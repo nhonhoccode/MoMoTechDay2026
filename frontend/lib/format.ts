@@ -1,13 +1,7 @@
 /**
- * The risk ramp, escalating turquoise → yellow → orange → red.
- *
- * `text` steps are the contrast-checked `*-400` tokens (>= 4.5:1 on their own
- * surface in BOTH themes); `bar`/`bg` use the saturated `*-500` fills. The ramp
- * stays clear of MoMo Pink on purpose — in a scam-warning product the danger
- * colour must never be mistakable for the brand colour.
- *
- * Previously these pointed at `teal-*` / `warn-*` / `danger-*`, none of which
- * were defined in tailwind.config.ts, so every risk label rendered colourless.
+ * The risk ramp. `text` uses the contrast-checked `*-400` tokens, `bar`/`bg` the
+ * `*-500` fills. It stays clear of MoMo Pink on purpose: in a scam-warning
+ * product the danger colour must never read as the brand colour.
  */
 export const RISK_STYLES: Record<string, { label: string; text: string; bg: string; border: string; bar: string }> = {
   low: { label: 'Rủi ro thấp', text: 'text-safe-400', bg: 'bg-safe-500/10', border: 'border-safe-500/30', bar: 'bg-safe-500' },

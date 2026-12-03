@@ -2,21 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ============================================================
-   TOKENS — MoMo app language.
-   Grey app canvas, white cards, MoMo Pink for brand + primary action.
-   Light is the default; `html.dark` swaps the same names.
-
-   Brand:   MoMo Pink #A50064 · bright pink #C81A7F (gradient end only)
-   Canvas:  #F4F5F7 — the neutral grey every MoMo screen sits on
-   Text:    near-black #1E1E22 → grey #6B6E75 (all text steps >= 4.5:1)
-
-   Risk ramp stays OFF the brand colour on purpose — a danger signal must never
-   read as "this is just the brand pink". Every risk colour ships with a label.
-
-   `--banana-*` / `--ink-*` / `--s-*` names are kept so every page keeps
-   compiling; only their values changed.
-   ============================================================ */
+/* TOKENS — grey canvas, white cards, MoMo Pink accent. Light is the default;
+   `html.dark` swaps the same names. The risk ramp stays off the brand colour on
+   purpose. `--banana-*` / `--ink-*` / `--s-*` are kept as aliases. */
 
 :root,
 html.light {
@@ -147,15 +135,12 @@ body {
   @apply bg-ink-950 text-slate-400 antialiased;
   font-size: 1rem;
   transition: background-color 0.3s ease, color 0.3s ease;
-  /* A column so a page shorter than the viewport still puts its footer on the
-     bottom edge instead of leaving a band of canvas under it. `min-height`,
-     not `height`, so a long page grows past the viewport as usual. */
+  /* A column so a short page still puts its footer on the bottom edge. */
   min-height: 100%;
   display: flex;
   flex-direction: column;
 }
-/* The main area takes the slack; everything else keeps its natural size. The
-   full-screen shells below override this with their own flex rules. */
+/* The main area takes the slack; the full-screen shells below override this. */
 body > main { flex: 1 0 auto; }
 
 ::selection { background: var(--selection); }
@@ -191,8 +176,7 @@ body > main { flex: 1 0 auto; }
   }
 
   /* ---------- Buttons ----------
-     Rounded-rect, not pill — the shape MoMo uses for its full-width CTAs.
-     Press feedback is a 0.97 scale on transform only, so it never reflows. */
+       Press feedback is a scale on transform only, so it never reflows. */
   .btn {
     @apply relative inline-flex select-none items-center justify-center gap-2 rounded-xl px-5
            text-[15px] font-semibold outline-none
@@ -354,9 +338,7 @@ body > main { flex: 1 0 auto; }
   [aria-checked='true'] > .radio-dot { border-color: rgb(var(--momo)); }
   [aria-checked='true'] > .radio-dot::after { transform: scale(1); opacity: 1; }
 
-  /* Compact suggestion list — one bordered group with hairline rows, so three
-     long Vietnamese questions read as a quiet menu instead of three big cards
-     competing with the field the user actually sends. */
+  /* Suggestions as one bordered group, so they read as a menu, not three cards. */
   .suggest-group {
     @apply overflow-hidden rounded-xl border;
     border-color: rgb(var(--line) / 0.1);
@@ -510,9 +492,7 @@ body > main { flex: 1 0 auto; }
   .disclosure[open] > summary { color: rgb(var(--c-contrast)); }
 
   /* ---------- Dialog / bottom sheet ----------
-     Centred card on desktop; on phones it is a bottom sheet like every MoMo
-     confirmation. Entry only — native <dialog> closes instantly, which is right
-     for a dismissal the user asked for. */
+       Centred card on desktop, bottom sheet on phones. Entry animation only. */
   .sheet {
     @apply m-auto w-[calc(100%-2.5rem)] max-w-md overflow-y-auto rounded-3xl p-5 sm:p-6;
     max-height: calc(100dvh - 2.5rem);
@@ -568,8 +548,7 @@ body > main { flex: 1 0 auto; }
 }
 
 /* ---------- Single-screen pages ----------
-   A page opts in with <FullScreenPage/>, which sets body[data-screen="full"].
-   The shell then fills exactly one viewport: header pinned, footer hidden. */
+   Opt in with <FullScreenPage/>; the shell then fills exactly one viewport. */
 body[data-screen='full'],
 body[data-screen='focus'] {
   height: 100svh;
@@ -595,10 +574,8 @@ body[data-screen='full'] > .tabbar-spacer { flex: none; }
 body[data-screen='focus'] > .tabbar-spacer,
 body[data-screen='focus'] .tabbar { display: none; }
 
-/* Short viewports — a landscape phone, a 13" laptop with a browser chrome, a
-   half-height window. A focused step tightens instead of scrolling, because
-   the action button below the fold is the one thing it cannot afford to hide.
-   Tall viewports are untouched. */
+/* Short viewports: a focused step tightens instead of scrolling, so the action
+   button never ends up below the fold. */
 @media (max-height: 820px) {
   body[data-screen='focus'] .suggest-row { padding: 6px 12px; font-size: 12.5px; }
   body[data-screen='focus'] .radio-dot-sm { margin-top: 2px; }
@@ -609,8 +586,7 @@ body[data-screen='focus'] .tabbar { display: none; }
   body[data-screen='focus'] .panel { padding-top: 12px; padding-bottom: 12px; }
 }
 
-/* Shorter still: give back the shell's own breathing room and the page title's
-   display size, which are the last things on screen that are decoration. */
+/* Shorter still: give back the padding and the title size — decoration goes last. */
 @media (max-height: 780px) {
   body[data-screen='focus'] > main { padding-top: 0.5rem; padding-bottom: 0.5rem; }
   body[data-screen='focus'] .display { font-size: 1.3rem; }
@@ -642,14 +618,12 @@ html.theme-animating * {
   background-clip: content-box;
 }
 
-/* Wizard step region: its height follows whichever step is mounted, so the
-   centred column slides to its new position instead of jumping there. Kept
-   visible rather than clipped, because the step itself slides in sideways. */
+/* Height follows the mounted step, so the centred column slides instead of
+   jumping. Not clipped: the step itself slides in sideways. */
 .steps-box {
   transition: height 0.34s cubic-bezier(0.23, 1, 0.32, 1);
 }
-/* The bar gains two segments the moment verification is chosen; animating the
-   track stops that from reading as a glitch. */
+/* The bar gains two segments when verification is chosen; animate, don't jump. */
 .step-bar {
   transition: grid-template-columns 0.34s cubic-bezier(0.23, 1, 0.32, 1);
 }

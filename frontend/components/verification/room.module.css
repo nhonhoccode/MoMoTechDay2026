@@ -1,13 +1,6 @@
 /*
- * Verification room — a status card, not a chat screen.
- *
- * The exchange is exactly one question and one answer, so a chat thread left a
- * tall empty room with a sentence floating in the middle. This is a card that
- * sizes to its content and says one thing at a time: waiting, answer in, or
- * decided.
- *
- * Dialogs use the global `.sheet` class (bottom sheet on phones), so this file
- * only styles what lives inside them.
+ * Verification room — a status card, not a chat screen: one question, one
+ * answer, one state at a time. Dialogs use the global `.sheet` class.
  */
 
 .page {

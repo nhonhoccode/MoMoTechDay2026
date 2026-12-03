@@ -34,11 +34,8 @@ DEMO_USERS = [
     ("admin@trustlens.demo", "TrustLens#2026", "Quản trị viên demo", "admin"),
     ("analyst@trustlens.demo", "TrustLens#2026", "Chuyên viên phân tích demo", "analyst"),
     ("demo@trustlens.demo", "TrustLens#2026", "Người dùng demo", "user"),
-    # Ordinary users so the sender/receiver flow can be demonstrated with two
-    # real logins side by side (e.g. one normal window, one incognito).
-    # Each one backs an entry in the demo address book on /transfer, so a
-    # verification request is delivered straight to their account instead of the
-    # sender having to copy a link around.
+    # Two real logins side by side demo the sender/receiver flow. Each one backs an
+    # entry in the /transfer address book, so a request lands in their account.
     ("an@trustlens.demo", "TrustLens#2026", "Nguyễn Văn An", "user"),
     ("binh@trustlens.demo", "TrustLens#2026", "Trần Thị Bình", "user"),
     ("me@trustlens.demo", "TrustLens#2026", "Mẹ", "user"),

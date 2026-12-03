@@ -1,13 +1,9 @@
 'use client';
 
 /**
- * Hold-to-record microphone, the gesture people already know from Zalo and
- * Messenger: press and keep holding, release to insert, drag off the button to
- * throw the take away.
- *
- * Speech is recognised by the browser's Web Speech API, so no audio leaves the
- * device, and the button hides itself where there is no support (Firefox)
- * instead of appearing and doing nothing.
+ * Hold-to-record microphone: press and hold, release to insert, drag off to cancel.
+ * Recognition is the browser's Web Speech API, so no audio leaves the device, and
+ * the button hides itself where there is no support (Firefox).
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
