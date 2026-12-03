@@ -15,11 +15,18 @@ const HOLD_MIN_MS = 350;
 /** Dragging this far outside the button arms the cancel. */
 const CANCEL_SLOP = 44;
 const MAX_SECONDS = 60;
+/** A run shorter than this that heard nothing counts as a failed restart. */
+const QUICK_END_MS = 1500;
+/** Failed restarts in a row before the take is given up. */
+const MAX_QUICK_ENDS = 2;
+const RESTART_DELAY_MS = 250;
 
 const ERRORS: Record<string, string> = {
   'not-allowed': 'Trình duyệt chưa cho phép dùng micro.',
   'service-not-allowed': 'Trình duyệt chưa cho phép dùng micro.',
   'audio-capture': 'Không tìm thấy micro nào.',
+  network:
+    'Trình duyệt này không kết nối được dịch vụ nhận giọng nói (Brave chặn tính năng này). Anh/chị dùng Chrome, Edge, Safari hoặc gõ bằng bàn phím.',
   'no-speech': 'Không nghe thấy gì. Anh/chị thử giữ lâu hơn một chút.',
 };
 
@@ -52,6 +59,12 @@ export default function VoiceInput({
   /** Set by a hard error (no permission, no mic): do not restart. */
   const fatal = useRef(false);
   const viaKey = useRef(false);
+  const runStartedAt = useRef(0);
+  const heardThisRun = useRef(false);
+  const quickEnds = useRef(0);
+  const restartTimer = useRef<ReturnType<typeof setTimeout>>();
+  /** Ends the take when no recognition run is live to fire onend. */
+  const conclude = useRef<() => void>(() => {});
   const phaseRef = useRef<Phase>('idle');
   phaseRef.current = phase;
   const hintTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -62,6 +75,8 @@ export default function VoiceInput({
     );
     return () => {
       clearTimeout(hintTimer.current);
+      clearTimeout(restartTimer.current);
+      holding.current = false;
       recognition.current?.abort();
     };
   }, []);
@@ -73,6 +88,9 @@ export default function VoiceInput({
   }, [phase]);
 
   const reset = useCallback(() => {
+    clearTimeout(restartTimer.current);
+    restartTimer.current = undefined;
+    quickEnds.current = 0;
     recognition.current = null;
     finalText.current = '';
     commit.current = false;
@@ -114,6 +132,8 @@ export default function VoiceInput({
     r.interimResults = true;
 
     r.onstart = () => {
+      runStartedAt.current = Date.now();
+      heardThisRun.current = false;
       // The mic permission prompt can outlive the hold; honour the release.
       if (releasedEarly.current) {
         commit.current ? r.stop() : r.abort();
@@ -122,6 +142,8 @@ export default function VoiceInput({
       setPhase('listening');
     };
     r.onresult = (e: any) => {
+      heardThisRun.current = true;
+      quickEnds.current = 0;
       let live = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const text = e.results[i][0].transcript;
@@ -135,8 +157,8 @@ export default function VoiceInput({
       const code = e?.error;
       // abort() is how a cancel is done; it is not a failure to report.
       if (code === 'aborted') return;
-      // Still held: silence or a dropped connection is not the end of the take.
-      if (holding.current && (code === 'no-speech' || code === 'network')) return;
+      // Still held: a silence is not the end of the take.
+      if (holding.current && code === 'no-speech') return;
       const message = ERRORS[code] || 'Không ghi âm được. Anh/chị có thể gõ bằng bàn phím.';
       fatal.current = true;
       holding.current = false;
@@ -144,20 +166,37 @@ export default function VoiceInput({
       if (code === 'no-speech') teach(message);
       else onError?.(message);
     };
-    r.onend = () => {
-      // Chrome (Android above all) ends recognition on a pause even with
-      // continuous = true. While the button is still held, keep listening.
-      if (holding.current && !fatal.current && recognition.current === r) {
-        try {
-          r.start();
-          return;
-        } catch {
-          /* fall through and finish the take */
-        }
-      }
+    const end = () => {
       const text = finalText.current.trim();
       if (commit.current && text) onText(text);
       reset();
+    };
+    conclude.current = end;
+
+    r.onend = () => {
+      // Chrome (Android above all) ends recognition on a pause even with
+      // continuous = true. While the button is still held, keep listening,
+      // but give up when runs keep dying at once: restarting then only
+      // flickers the mic.
+      if (holding.current && !fatal.current && recognition.current === r) {
+        const quick =
+          !heardThisRun.current && Date.now() - runStartedAt.current < QUICK_END_MS;
+        quickEnds.current = quick ? quickEnds.current + 1 : 0;
+        if (quickEnds.current < MAX_QUICK_ENDS) {
+          restartTimer.current = setTimeout(() => {
+            restartTimer.current = undefined;
+            if (!holding.current || recognition.current !== r) return end();
+            try {
+              r.start();
+            } catch {
+              end();
+            }
+          }, RESTART_DELAY_MS);
+          return;
+        }
+        onError?.('Micro liên tục bị ngắt. Anh/chị thử lại hoặc gõ bằng bàn phím.');
+      }
+      end();
     };
 
     try {
@@ -180,6 +219,13 @@ export default function VoiceInput({
 
       if (phaseRef.current === 'arming') {
         releasedEarly.current = true;
+        return;
+      }
+      if (restartTimer.current) {
+        // Between runs: nothing is live to fire onend, so end the take here.
+        clearTimeout(restartTimer.current);
+        restartTimer.current = undefined;
+        conclude.current();
         return;
       }
       commit.current ? r.stop() : r.abort();
