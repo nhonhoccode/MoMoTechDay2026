@@ -1,3 +1,5 @@
+import { deleteAssistantSessions } from './assistant-sessions';
+
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL || '/api/v1';
 
@@ -91,6 +93,23 @@ export function saveSession(token: string, user: any) {
 export function clearSession() {
   window.localStorage.removeItem('trustlens_token');
   window.localStorage.removeItem('trustlens_user');
+}
+
+/** Signing out on purpose: take the on-device chat history with it.
+ *
+ * Those chats describe situations the user was worried about, and they sit in
+ * localStorage unencrypted. On a shared browser, leaving them behind after an
+ * explicit sign-out hands them to the next person. Passive token expiry keeps
+ * them on purpose — the same person is still there and will sign back in. */
+export function logout() {
+  try {
+    const raw = window.localStorage.getItem('trustlens_user');
+    const id = raw ? JSON.parse(raw)?.id : null;
+    if (typeof id === 'string') deleteAssistantSessions(id);
+  } catch {
+    /* signing out proceeds even when the cached account is unreadable */
+  }
+  clearSession();
 }
 
 export function currentUser(): any | null {

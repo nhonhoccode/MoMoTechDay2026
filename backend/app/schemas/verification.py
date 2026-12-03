@@ -82,6 +82,41 @@ def asks_for_credentials(value: str) -> bool:
     return bool(_CREDENTIAL_PATTERNS.search(screened))
 
 
+# Free prose needs a different test than a verification question does.
+#
+# `asks_for_credentials` refuses any mention of a credential, which is right for
+# a question (a verification question has no reason to name an OTP at all) and
+# wrong for an assistant reply, whose main job is to say "ngân hàng không bao
+# giờ hỏi mã OTP". Screening replies with that rule blocks the advice itself.
+#
+# So a reply is judged on DIRECTION instead: it is refused only when the
+# credential is demanded *for the speaker* ("đọc mã OTP cho em", "gửi mật khẩu
+# cho tôi"). Advice that attributes the demand to someone else ("kẻ gian thường
+# yêu cầu CCCD") or negates it keeps its natural wording.
+_SOLICIT_CRED = (
+    r"(?:otp|ma\s*xac\s*(?:thuc|minh)|ma\s*kich\s*hoat|mat\s*khau|password"
+    r"|cccd|cmnd|can\s*cuoc|\bcvv\b|so\s*the|ma\s*pin)"
+)
+_SOLICIT_ASK = r"(?:doc|gui|cung\s*cap|cho\s*xin|xin|nhap|dua|chup|chia\s*se|bao|forward)"
+_SOLICIT_ME = r"(?:cho\s*(?:em|toi|minh|anh|chi|ben\s*(?:em|minh))|de\s*(?:em|toi|minh)\b)"
+
+_SOLICIT_PATTERNS = re.compile(
+    rf"{_SOLICIT_ASK}\W+(?:\w+\W+){{0,4}}?{_SOLICIT_CRED}\W+(?:\w+\W+){{0,6}}?{_SOLICIT_ME}"
+    rf"|{_SOLICIT_ME}\W+(?:\w+\W+){{0,3}}?{_SOLICIT_CRED}"
+    rf"|{_SOLICIT_ASK}\W+(?:\w+\W+){{0,2}}?{_SOLICIT_ME}\W+(?:\w+\W+){{0,3}}?{_SOLICIT_CRED}"
+)
+
+
+def solicits_credentials(value: str) -> bool:
+    """True when prose demands a credential *for the speaker*.
+
+    Defence in depth behind the system prompt, not a sole control: it is a
+    lexical rule over a small corpus (see tests/test_assistant_stream.py) and
+    cannot catch every phrasing.
+    """
+    return bool(_SOLICIT_PATTERNS.search(fold(value or "")))
+
+
 def check_question(value: str) -> str:
     value = value.strip()
     if not value or len(value) > 500:

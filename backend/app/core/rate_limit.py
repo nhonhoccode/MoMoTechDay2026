@@ -4,8 +4,10 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
+import threading
 import time
 from collections import defaultdict
+from contextlib import contextmanager
 from typing import Optional
 
 from fastapi import HTTPException, Request, status
@@ -50,10 +52,18 @@ def client_fingerprint(request: Request) -> str:
     return hashlib.sha256(f"{ip}|{ua}".encode()).hexdigest()
 
 
-def enforce(request: Request, rule: str, bucket: str) -> None:
+def enforce(request: Request, rule: str, bucket: str, *, include_ip: bool = True) -> None:
     limit, window = parse_rule(rule)
-    ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "unknown")
-    key = f"rl:{bucket}:{hashlib.sha256(ip.encode()).hexdigest()}:{int(time.time() // window)}"
+    if include_ip:
+        ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "unknown")
+        scope = hashlib.sha256(ip.encode()).hexdigest()
+    else:
+        # The bucket already names the authenticated account. Keying on the
+        # address as well would hand one account a fresh quota from every
+        # address it connects from — the amplification that matters most on
+        # paid LLM calls, where the cost lands on our API key.
+        scope = "account"
+    key = f"rl:{bucket}:{scope}:{int(time.time() // window)}"
     client = _client()
     if client:
         try:
@@ -79,6 +89,37 @@ def enforce(request: Request, rule: str, bucket: str) -> None:
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=f"Vượt quá giới hạn {rule}. Vui lòng thử lại sau.",
         )
+
+
+_active: dict[str, int] = defaultdict(int)
+_active_lock = threading.Lock()
+
+
+@contextmanager
+def concurrent_slot(key: str, limit: int):
+    """Cap simultaneous long-lived operations (an SSE stream) per identity.
+
+    A per-minute rule does not bound these on its own: each stream holds a
+    provider connection for up to llm_timeout_seconds, so a burst inside one
+    window can run in parallel and multiply token spend.
+
+    In-process by design: production runs a single uvicorn worker, so this is
+    the complete picture there. Behind several workers it caps per worker.
+    """
+    with _active_lock:
+        if _active[key] >= limit:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Bạn đang có câu hỏi khác chưa trả lời xong. Vui lòng đợi hoặc bấm Dừng.",
+            )
+        _active[key] += 1
+    try:
+        yield
+    finally:
+        with _active_lock:
+            _active[key] -= 1
+            if _active[key] <= 0:
+                _active.pop(key, None)
 
 
 def scan_limit(request: Request) -> None:

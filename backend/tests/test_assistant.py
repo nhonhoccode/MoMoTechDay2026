@@ -10,6 +10,7 @@ from app.api.v1.routers import assistant as router
 from app.core import rate_limit
 from app.core.config import Settings, settings
 from app.core.security import get_current_user
+from app.db.session import get_db
 from app.schemas.assistant import AssistantAnswer
 from app.services import assistant, verification_ai
 from app.services.ai_gateway import AnalysisUnavailable
@@ -22,6 +23,9 @@ def client(monkeypatch):
     app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(
         id="assistant-test-user"
     )
+    # No database here: recent_activity treats a missing session as "no
+    # context" so these tests stay about the model call.
+    app.dependency_overrides[get_db] = lambda: None
     monkeypatch.setattr(rate_limit, "_redis", False)
     rate_limit._memory.clear()
     monkeypatch.setattr(settings, "llm_provider", "openai")

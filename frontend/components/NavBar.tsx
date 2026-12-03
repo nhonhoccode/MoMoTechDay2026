@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { clearSession, currentUser } from '@/lib/api';
+import { currentUser, logout } from '@/lib/api';
 import PendingRequests from './PendingRequests';
 import ThemeToggle from './ThemeToggle';
 import { BananaMark } from './Banana';
@@ -71,7 +71,7 @@ export default function NavBar() {
             <button
               className="grid h-10 w-10 place-items-center whitespace-nowrap rounded-full text-slate-500 transition-colors hover:bg-ink-850 hover:text-white md:w-auto md:px-3 md:text-sm md:font-medium"
               onClick={() => {
-                clearSession();
+                logout();
                 setUser(null);
               }}
               aria-label="Đăng xuất"

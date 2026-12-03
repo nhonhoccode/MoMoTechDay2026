@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.schemas.verification import check_question
+from app.schemas.verification import check_question, solicits_credentials
 
 
 class AssistantMessage(BaseModel):
@@ -34,6 +34,16 @@ class AssistantAnswer(BaseModel):
     suggested_questions: list[str] = Field(default_factory=list, max_length=3)
     action_guidance: list[str] = Field(default_factory=list, max_length=3)
     source_ids: list[str] = Field(default_factory=list, max_length=3)
+
+    @field_validator("reply")
+    @classmethod
+    def safe_reply(cls, value):
+        # The reply is prose, so it is screened on direction, not on mentions:
+        # see solicits_credentials. An answer that asks the user to hand over a
+        # credential is never shown, on either the blocking or streaming route.
+        if solicits_credentials(value):
+            raise ValueError("Câu trả lời yêu cầu thông tin bí mật.")
+        return value
 
     @field_validator("suggested_questions")
     @classmethod

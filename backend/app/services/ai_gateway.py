@@ -3,7 +3,7 @@
 import json
 import logging
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -218,9 +218,19 @@ async def _anthropic_stream(prompt: str, payload: str) -> AsyncIterator[str]:
 
 
 async def stream_generate(
-    schema: type[BaseModel], data: dict, instruction: str, system: str
+    schema: type[BaseModel],
+    data: dict,
+    instruction: str,
+    system: str,
+    guard: Callable[[str], bool] | None = None,
 ) -> AsyncIterator[tuple[str, dict | str]]:
-    """Stream only the validated answer's `reply` field, then its metadata."""
+    """Stream only the validated answer's `reply` field, then its metadata.
+
+    `guard` is applied to the reply built so far, before each delta leaves the
+    server, so refused content is never displayed and then retracted. Schema
+    validation still runs on the whole object at the end; the caller must treat
+    an exception raised after any delta as "discard what was streamed".
+    """
     if settings.llm_provider not in ("openai", "anthropic") or not (
         settings.llm_api_key and settings.llm_model.strip()
     ):
@@ -247,6 +257,8 @@ async def stream_generate(
             reply = _partial_json_string(raw, "reply")
             if len(reply) > 3000:
                 raise ValueError("Invalid reply size")
+            if guard and guard(reply):
+                raise ValueError("Guarded content in streamed reply")
             if reply.startswith(sent_reply) and reply != sent_reply:
                 delta = reply[len(sent_reply) :]
                 sent_reply = reply

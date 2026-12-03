@@ -22,6 +22,16 @@ type Turn = AssistantTurn;
 type Availability = { available: boolean; notice: string };
 type ScannerTool = "message" | "url" | "phone";
 
+/** A stream that failed after sending text. `discard` means the server refused
+ *  the answer, so what arrived was never validated and must not be kept. */
+class AssistantStreamError extends Error {
+  discard: boolean;
+  constructor(message: string, discard: boolean) {
+    super(message);
+    this.discard = discard;
+  }
+}
+
 const STARTERS = [
   "Mẹ nhắn mượn tiền qua một tài khoản mới. Tôi nên xác nhận thế nào?",
   "Gợi ý câu hỏi xác thực trước khi đặt cọc mua hàng qua mạng.",
@@ -77,7 +87,11 @@ async function streamAssistant(
     if (event === "status") onStatus(String(payload.message || "An Tâm đang suy nghĩ…"));
     else if (event === "delta") onDelta(String(payload.text || ""));
     else if (event === "done") answer = payload as Answer;
-    else if (event === "error") throw new Error(payload.message || "AI chưa trả lời được.");
+    else if (event === "error")
+      throw new AssistantStreamError(
+        payload.message || "AI chưa trả lời được.",
+        Boolean(payload.discard),
+      );
   }
 
   try {
@@ -470,14 +484,22 @@ export default function AssistantPage() {
       setInput((current) => (current.trim() === content ? "" : current));
     } catch (e: any) {
       if (!controller.signal.aborted) {
+        // The server refused this answer, so the text that already arrived was
+        // never validated. Drop the turn instead of keeping it as a truncated
+        // reply — neither on screen nor in the saved history.
+        const discard = e instanceof AssistantStreamError && e.discard;
         setError(e.message || "Chưa nhận được câu trả lời. Hãy thử lại.");
         const currentPending = pendingTurns.current;
         if (currentPending.length) {
-          const failed = currentPending.map((turn, index) =>
-            index === currentPending.length - 1 && turn.role === "assistant"
-              ? { ...turn, streaming: false, status: undefined, interrupted: !!turn.content }
-              : turn,
-          );
+          const last = currentPending[currentPending.length - 1];
+          const failed =
+            discard && last?.role === "assistant"
+              ? currentPending.slice(0, -1)
+              : currentPending.map((turn, index) =>
+                  index === currentPending.length - 1 && turn.role === "assistant"
+                    ? { ...turn, streaming: false, status: undefined, interrupted: !!turn.content }
+                    : turn,
+                );
           persistSession(sessionId, failed, sessionId);
         }
         pendingSessionId.current = null;
@@ -485,7 +507,7 @@ export default function AssistantPage() {
         setMessages((current) => {
           const last = current[current.length - 1];
           if (!last || last.role !== "assistant" || !last.streaming) return current;
-          if (!last.content) return current.slice(0, -1);
+          if (discard || !last.content) return current.slice(0, -1);
           const next = [...current];
           next[next.length - 1] = {
             ...last,
