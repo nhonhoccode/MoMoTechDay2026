@@ -47,6 +47,13 @@ export default function VoiceInput({
   const commit = useRef(false);
   const startedAt = useRef(0);
   const releasedEarly = useRef(false);
+  /** True while the pointer or key is still down: the take is not over yet. */
+  const holding = useRef(false);
+  /** Set by a hard error (no permission, no mic): do not restart. */
+  const fatal = useRef(false);
+  const viaKey = useRef(false);
+  const phaseRef = useRef<Phase>('idle');
+  phaseRef.current = phase;
   const hintTimer = useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => {
@@ -70,6 +77,8 @@ export default function VoiceInput({
     finalText.current = '';
     commit.current = false;
     releasedEarly.current = false;
+    holding.current = false;
+    fatal.current = false;
     setPhase('idle');
     setInterim('');
     setSettled('');
@@ -91,6 +100,8 @@ export default function VoiceInput({
     finalText.current = '';
     commit.current = false;
     releasedEarly.current = false;
+    holding.current = true;
+    fatal.current = false;
     startedAt.current = Date.now();
     setInterim('');
     setSettled('');
@@ -121,12 +132,29 @@ export default function VoiceInput({
       setInterim(live);
     };
     r.onerror = (e: any) => {
-      const message = ERRORS[e?.error] || 'Không ghi âm được. Anh/chị có thể gõ bằng bàn phím.';
+      const code = e?.error;
+      // abort() is how a cancel is done; it is not a failure to report.
+      if (code === 'aborted') return;
+      // Still held: silence or a dropped connection is not the end of the take.
+      if (holding.current && (code === 'no-speech' || code === 'network')) return;
+      const message = ERRORS[code] || 'Không ghi âm được. Anh/chị có thể gõ bằng bàn phím.';
+      fatal.current = true;
+      holding.current = false;
       commit.current = false;
-      if (e?.error === 'no-speech') teach(message);
+      if (code === 'no-speech') teach(message);
       else onError?.(message);
     };
     r.onend = () => {
+      // Chrome (Android above all) ends recognition on a pause even with
+      // continuous = true. While the button is still held, keep listening.
+      if (holding.current && !fatal.current && recognition.current === r) {
+        try {
+          r.start();
+          return;
+        } catch {
+          /* fall through and finish the take */
+        }
+      }
       const text = finalText.current.trim();
       if (commit.current && text) onText(text);
       reset();
@@ -143,18 +171,20 @@ export default function VoiceInput({
     (keep: boolean) => {
       const r = recognition.current;
       if (!r) return;
+      holding.current = false;
+      viaKey.current = false;
       const held = Date.now() - startedAt.current;
       const tapped = keep && held < HOLD_MIN_MS;
       if (tapped) teach('Giữ nút để ghi âm, thả ra là xong.');
       commit.current = keep && !tapped;
 
-      if (phase === 'arming') {
+      if (phaseRef.current === 'arming') {
         releasedEarly.current = true;
         return;
       }
       commit.current ? r.stop() : r.abort();
     },
-    [phase, teach],
+    [teach],
   );
 
   function press(e: React.PointerEvent<HTMLButtonElement>) {
@@ -183,7 +213,10 @@ export default function VoiceInput({
     if (e.key !== ' ' && e.key !== 'Enter') return;
     e.preventDefault();
     if (e.type === 'keyup') finish(true);
-    else if (!e.repeat) begin();
+    else if (!e.repeat) {
+      viaKey.current = true;
+      begin();
+    }
   }
 
   useEffect(() => {
@@ -263,8 +296,11 @@ export default function VoiceInput({
         onPointerCancel={() => finish(false)}
         onKeyDown={key}
         onKeyUp={key}
-        onBlur={() => finish(false)}
+        // Pointer capture already tracks a held pointer; the OS speech service
+        // can take focus mid-hold, so only a keyboard take ends on blur.
+        onBlur={() => viaKey.current && finish(false)}
         onContextMenu={(e) => e.preventDefault()}
+        style={{ WebkitTouchCallout: 'none' }}
         className={`relative grid ${box} shrink-0 touch-none select-none place-items-center rounded-xl transition-[background-color,color,transform] duration-150 ${
           cancelling
             ? 'scale-110 bg-critical-500 text-white'
