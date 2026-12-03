@@ -138,8 +138,12 @@ const config: Config = {
         'bar-grow': { from: { transform: 'scaleX(0)' }, to: { transform: 'scaleX(1)' } },
         // One wizard step replacing another: a short sideways settle, not a page load.
         step: {
-          from: { opacity: '0', transform: 'translateX(12px)' },
-          to: { opacity: '1', transform: 'translateX(0)' },
+          from: { opacity: '0', transform: 'translateX(26px) scale(.985)' },
+          to: { opacity: '1', transform: 'translateX(0) scale(1)' },
+        },
+        'step-back': {
+          from: { opacity: '0', transform: 'translateX(-26px) scale(.985)' },
+          to: { opacity: '1', transform: 'translateX(0) scale(1)' },
         },
         shimmer: {
           '0%': { backgroundPosition: '-200% 0' },
@@ -156,7 +160,8 @@ const config: Config = {
         'fade-in': 'fade-in .3s ease both',
         'scale-in': 'scale-in .24s cubic-bezier(.23,1,.32,1) both',
         'slide-right': 'slide-right .3s cubic-bezier(.23,1,.32,1) both',
-        step: 'step .26s cubic-bezier(.23,1,.32,1) both',
+        step: 'step .34s cubic-bezier(.23,1,.32,1) both',
+        'step-back': 'step-back .34s cubic-bezier(.23,1,.32,1) both',
         'bar-grow': 'bar-grow .9s cubic-bezier(.22,1,.36,1) both',
         shimmer: 'shimmer 2.2s linear infinite',
         blink: 'blink 1.6s ease-in-out infinite',

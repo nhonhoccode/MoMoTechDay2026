@@ -633,6 +633,22 @@ html.theme-animating * {
   background-clip: content-box;
 }
 
+/* Wizard step region: its height follows whichever step is mounted, so the
+   centred column slides to its new position instead of jumping there. Kept
+   visible rather than clipped, because the step itself slides in sideways. */
+.steps-box {
+  transition: height 0.34s cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* The bar gains two segments the moment verification is chosen; animating the
+   track stops that from reading as a glitch. */
+.step-bar {
+  transition: grid-template-columns 0.34s cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .steps-box,
+  .step-bar { transition: none; }
+}
+
 /* Reduced motion keeps fades (they aid comprehension) and drops movement. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

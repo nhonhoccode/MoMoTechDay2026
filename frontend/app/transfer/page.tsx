@@ -20,7 +20,7 @@
  */
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import VoiceInput from '@/components/VoiceInput';
 import FullScreenPage from '@/components/FullScreenPage';
@@ -95,6 +95,10 @@ export default function TransferPage() {
   const [ready, setReady] = useState(false);
 
   const [step, setStep] = useState(0);
+  /* Which way the wizard is moving, so a step slides in from the side it
+     came from. Always entering from the right made "Quay lại" feel like
+     another step forward. */
+  const [dir, setDir] = useState<1 | -1>(1);
   const [mode, setMode] = useState<'contacts' | 'manual'>('contacts');
   const [picked, setPicked] = useState('');
   const [mBank, setMBank] = useState(BANKS[0]);
@@ -271,7 +275,7 @@ export default function TransferPage() {
   }
 
   function cancelTransfer() {
-    setStep(0);
+    goStep(0);
     setPicked('');
     setMAccount('');
     setMName('');
@@ -289,12 +293,44 @@ export default function TransferPage() {
     }
   }
 
+  /* The column is centred, so a step that is 57px shorter than the last one
+     teleports the header. Pinning the box to the measured height of whatever
+     step is mounted lets CSS animate that difference instead.
+
+     A callback ref, not an effect: the wizard only mounts once `ready` flips,
+     which is after this hook's first run, so an effect keyed on `step` would
+     measure a ref that is still null and never run again. */
+  const [stepsHeight, setStepsHeight] = useState<number>();
+  const stepsObserver = useRef<ResizeObserver>();
+  const measureSteps = useCallback((node: HTMLDivElement | null) => {
+    stepsObserver.current?.disconnect();
+    if (!node) return;
+    setStepsHeight(node.offsetHeight);
+    if (typeof ResizeObserver === "undefined") return;
+    stepsObserver.current = new ResizeObserver(() =>
+      setStepsHeight(node.offsetHeight),
+    );
+    stepsObserver.current.observe(node);
+  }, []);
+  useEffect(() => () => stepsObserver.current?.disconnect(), []);
+
+  const goStep = useCallback(
+    (next: number) => {
+      setDir((previous) => {
+        void previous;
+        return next >= step ? 1 : -1;
+      });
+      setStep(next);
+    },
+    [step],
+  );
+
   /** "Xác minh" moves on to the relationship step of the same wizard. */
   function startVerify() {
     if (!recipient) return;
     if (!user) return saveDraftAndLogin();
     setError('');
-    setStep(STEP_RELATION);
+    goStep(STEP_RELATION);
   }
 
   function buildPurpose() {
@@ -375,7 +411,7 @@ export default function TransferPage() {
       );
     } finally {
       setBusy(false);
-      setStep(STEP_QUESTION);
+      goStep(STEP_QUESTION);
     }
   }
 
@@ -459,10 +495,15 @@ export default function TransferPage() {
      "Tin tưởng người này" and never sees the verification steps. */
   const steps = step >= STEP_RELATION ? [...PAY_STEPS, ...VERIFY_STEPS] : PAY_STEPS;
 
+  /* Re-keyed on `step` so React restarts the animation instead of reusing the
+     node, and aimed the way the wizard is moving. */
+  const stepIn = dir === 1 ? "animate-step" : "animate-step-back";
+
+
   const RecipientSummary = () =>
     recipient ? (
       <button
-        onClick={() => setStep(0)}
+        onClick={() => goStep(0)}
         className="panel flex w-full items-center gap-3 p-3.5 text-left transition-transform duration-150 active:scale-[0.99]"
       >
         <Avatar name={recipient.name} />
@@ -484,7 +525,7 @@ export default function TransferPage() {
         <div className="flex items-center gap-3">
           {step > 0 && (
             <button
-              onClick={() => setStep(step - 1)}
+              onClick={() => goStep(step - 1)}
               aria-label="Quay lại bước trước"
               className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink-900 text-slate-300 shadow-card transition-transform duration-150 active:scale-95"
             >
@@ -500,20 +541,23 @@ export default function TransferPage() {
           <span className="chip-momo">Mô phỏng</span>
         </div>
         <div
-          className="mt-3.5 grid gap-1.5"
+          className="step-bar mt-3.5 grid gap-1.5"
           style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
           aria-hidden
         >
           {steps.map((label, i) => (
             <span
               key={label}
-              className={`h-1 rounded-full transition-colors duration-200 ${
+              className={`h-1 rounded-full transition-colors duration-300 ${
                 i <= step ? 'bg-momo' : 'bg-[rgb(var(--line)/0.1)]'
               }`}
             />
           ))}
         </div>
       </header>
+
+      <div className="steps-box" style={{ height: stepsHeight }}>
+      <div ref={measureSteps} className="flex flex-col gap-3.5">
 
       {/* DEMO notice — spelled out on the first step; the "Mô phỏng" chip in the
           header carries it on every step after, so the confirm screen keeps its
@@ -530,7 +574,7 @@ export default function TransferPage() {
 
       {/* ---------------- STEP 1 — recipient ---------------- */}
       {step === 0 && (
-        <section className="panel animate-step p-4 sm:p-5">
+        <section key={step} className={`panel ${stepIn} p-4 sm:p-5`}>
           <div role="tablist" aria-label="Cách chọn người nhận" className="seg">
             {[
               { k: 'contacts', label: 'Danh bạ' },
@@ -557,7 +601,7 @@ export default function TransferPage() {
                     <button
                       onClick={() => {
                         setPicked(c.id);
-                        setStep(1); // picking someone is the whole step — move on
+                        goStep(1); // picking someone is the whole step — move on
                       }}
                       className="flex w-full items-center gap-3 rounded-xl px-1.5 py-2.5 text-left transition-[background-color,transform] duration-150 hover:bg-ink-850 active:scale-[0.99]"
                     >
@@ -602,7 +646,7 @@ export default function TransferPage() {
                   placeholder="0123456789"
                   value={mAccount}
                   onChange={(e) => setMAccount(e.target.value.replace(/[^\d\s-]/g, ''))}
-                  onKeyDown={(e) => e.key === 'Enter' && mAccount.trim() && setStep(1)}
+                  onKeyDown={(e) => e.key === 'Enter' && mAccount.trim() && goStep(1)}
                 />
               </div>
               <div>
@@ -613,7 +657,7 @@ export default function TransferPage() {
                 Số tài khoản bạn nhập chỉ nằm trong trình duyệt và trong nội dung phiên xác minh. An Tâm AI
                 không tra cứu tài khoản ngân hàng thật.
               </p>
-              <button className="btn-primary w-full" disabled={!mAccount.trim()} onClick={() => setStep(1)}>
+              <button className="btn-primary w-full" disabled={!mAccount.trim()} onClick={() => goStep(1)}>
                 Tiếp tục
               </button>
             </div>
@@ -623,7 +667,7 @@ export default function TransferPage() {
 
       {/* ---------------- STEP 2 — amount ---------------- */}
       {step === 1 && (
-        <section className="animate-step space-y-3">
+        <section key={step} className={`${stepIn} space-y-3`}>
           <RecipientSummary />
 
           <div className="panel p-4 sm:p-5">
@@ -637,7 +681,7 @@ export default function TransferPage() {
                 placeholder="0"
                 value={amountNum ? formatVnd(amountNum) : ''}
                 onChange={(e) => setAmount(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && amountNum > 0 && setStep(2)}
+                onKeyDown={(e) => e.key === 'Enter' && amountNum > 0 && goStep(2)}
               />
               <span className="pointer-events-none absolute bottom-3.5 right-0 text-xl font-semibold text-slate-500">đ</span>
             </div>
@@ -663,12 +707,12 @@ export default function TransferPage() {
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={120}
-                onKeyDown={(e) => e.key === 'Enter' && amountNum > 0 && setStep(2)}
+                onKeyDown={(e) => e.key === 'Enter' && amountNum > 0 && goStep(2)}
               />
             </div>
           </div>
 
-          <button className="btn-primary w-full" disabled={amountNum <= 0} onClick={() => setStep(2)}>
+          <button className="btn-primary w-full" disabled={amountNum <= 0} onClick={() => goStep(2)}>
             Tiếp tục
           </button>
         </section>
@@ -676,7 +720,7 @@ export default function TransferPage() {
 
       {/* ---------------- STEP 3 — confirm ---------------- */}
       {step === 2 && recipient && (
-        <section className="animate-step space-y-3">
+        <section key={step} className={`${stepIn} space-y-3`}>
           <div className="panel overflow-hidden">
             <div className="px-5 pb-3.5 pt-4 text-center">
               <p className="text-sm text-slate-500">Số tiền chuyển</p>
@@ -767,7 +811,7 @@ export default function TransferPage() {
 
       {/* ---- step 4: who is this person to you? ---- */}
       {step === STEP_RELATION && recipient && (
-        <section className="panel animate-step p-4 sm:p-5">
+        <section key={step} className={`panel ${stepIn} p-4 sm:p-5`}>
               <h2 className="text-[17px] font-bold text-white">
                 Người này là ai với bạn?
               </h2>
@@ -809,7 +853,7 @@ export default function TransferPage() {
                 <button
                   className="btn-ghost"
                   disabled={busy}
-                  onClick={() => setStep(2)}
+                  onClick={() => goStep(2)}
                 >
                   Quay lại
                 </button>
@@ -832,7 +876,7 @@ export default function TransferPage() {
 
       {/* ---- step 5: the one question that gets sent ---- */}
       {step === STEP_QUESTION && recipient && (
-        <section className="panel animate-step p-3.5 sm:p-5">
+        <section key={step} className={`panel ${stepIn} p-3.5 sm:p-5`}>
               <h2 className="text-[17px] font-bold leading-snug text-white">
                 Hỏi {recipient.name} một câu{" "}
                 <span className="font-normal text-slate-500">
@@ -986,7 +1030,7 @@ export default function TransferPage() {
                 <button
                   className="btn-ghost"
                   disabled={busy}
-                  onClick={() => setStep(STEP_RELATION)}
+                  onClick={() => goStep(STEP_RELATION)}
                 >
                   Quay lại
                 </button>
@@ -1006,6 +1050,9 @@ export default function TransferPage() {
           )}
         </section>
       )}
+
+      </div>
+      </div>
 
       {/* ---------------- skip confirmation ---------------- */}
       {confirmSkip && recipient && (
