@@ -1,6 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Verification, RoomMutation, money } from "@/lib/verification";
+import {
+  Verification,
+  RoomMutation,
+  money,
+  notifyPendingChanged,
+} from "@/lib/verification";
 import styles from "./room.module.css";
 
 type Choice = "APPROVED" | "REJECTED";
@@ -45,6 +50,7 @@ export default function TransferDecision({
         expected_version: version,
         human_confirmed: true,
       });
+      notifyPendingChanged();
       dialog.current?.close();
     } catch (e: any) {
       setError(e.message);

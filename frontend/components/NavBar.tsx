@@ -31,7 +31,7 @@ export default function NavBar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[rgb(var(--line)/0.06)] bg-ink-900/90 backdrop-blur-md">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-6 px-4 sm:px-8 md:h-16">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4 sm:px-8 md:h-16 lg:gap-6">
         <Link href="/" className="flex shrink-0 items-center gap-2.5">
           <BananaMark size={32} />
           <span className="leading-tight">
@@ -48,7 +48,7 @@ export default function NavBar() {
                 key={l.href}
                 href={l.href}
                 aria-current={active ? 'page' : undefined}
-                className={`rounded-full px-3.5 py-2 text-sm transition-colors duration-150 ${
+                className={`whitespace-nowrap rounded-full px-3 py-2 text-sm transition-colors duration-150 ${
                   active
                     ? 'bg-momo-soft font-semibold text-momo-text'
                     : 'font-medium text-slate-400 hover:bg-ink-850 hover:text-white'
@@ -65,7 +65,7 @@ export default function NavBar() {
           <ThemeToggle />
           {user ? (
             <button
-              className="grid h-10 w-10 place-items-center rounded-full text-slate-500 transition-colors hover:bg-ink-850 hover:text-white md:w-auto md:px-3 md:text-sm md:font-medium"
+              className="grid h-10 w-10 place-items-center whitespace-nowrap rounded-full text-slate-500 transition-colors hover:bg-ink-850 hover:text-white md:w-auto md:px-3 md:text-sm md:font-medium"
               onClick={() => {
                 clearSession();
                 setUser(null);
@@ -78,14 +78,14 @@ export default function NavBar() {
           ) : (
             <Link
               href="/login"
-              className="grid h-10 w-10 place-items-center rounded-full text-slate-500 transition-colors hover:bg-ink-850 hover:text-white md:w-auto md:px-3 md:text-sm md:font-medium"
+              className="grid h-10 w-10 place-items-center whitespace-nowrap rounded-full text-slate-500 transition-colors hover:bg-ink-850 hover:text-white md:w-auto md:px-3 md:text-sm md:font-medium"
               aria-label="Đăng nhập"
             >
               <Icon name="user" size={20} className="md:hidden" />
               <span className="hidden md:inline">Đăng nhập</span>
             </Link>
           )}
-          <Link href="/scanner" className="btn-primary hidden !min-h-[40px] !px-4 !text-sm md:inline-flex">
+          <Link href="/scanner" className="btn-primary hidden !min-h-[40px] whitespace-nowrap !px-4 !text-sm md:inline-flex">
             Kiểm tra ngay
           </Link>
         </div>

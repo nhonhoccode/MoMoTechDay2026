@@ -1,10 +1,23 @@
 "use client";
 import { useState } from "react";
-import { Verification, RoomMutation } from "@/lib/verification";
+import {
+  Verification,
+  RoomMutation,
+  notifyPendingChanged,
+} from "@/lib/verification";
 import styles from "./room.module.css";
 import VoiceInput from "@/components/VoiceInput";
-import Link from "next/link";
 
+/**
+ * The body of the verification card: the question that was asked, the answer
+ * once it arrives, and — for the recipient only — the one form that sends it.
+ *
+ * Deliberately not a chat thread. There is exactly one question and one answer,
+ * so a thread left a tall empty room with a sentence floating in the middle.
+ *
+ * When the recipient can answer, this owns the card's footer too, so the send
+ * button sits in the same place as the sender's decision buttons.
+ */
 export default function VerificationExchange({
   data,
   mutate,
@@ -20,11 +33,15 @@ export default function VerificationExchange({
 }) {
   const exchange = data.verification_exchange;
   const sender = data.role === "sender";
+  const canAnswer = !ended && !sender && exchange.can_respond;
   const [answers, setAnswers] = useState<string[]>(() =>
     exchange.questions.map(() => ""),
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const single = exchange.questions.length === 1;
+  const incomplete = exchange.questions.some((_, i) => !answers[i]?.trim());
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy || disabled || !exchange.can_respond) return;
@@ -32,107 +49,80 @@ export default function VerificationExchange({
     setError("");
     try {
       await mutate("responses", { answers: answers.map((s) => s.trim()) });
+      notifyPendingChanged();
     } catch (e: any) {
       setError(e.message);
     } finally {
       setBusy(false);
     }
   }
-  return (
+  function change(i: number, value: string) {
+    setAnswers(
+      exchange.questions.map((_, n) => (n === i ? value : answers[n] || "")),
+    );
+    onTyping();
+  }
+
+  const inner = (
     <>
-      <div
-        /* With no composer below, the thread would leave a tall empty gap.
-           Centring turns it into a status screen instead of an empty room. */
-        className={
-          styles.thread +
-          (!ended && !sender && exchange.can_respond ? "" : " " + styles.threadIdle)
-        }
-        role="log"
-        aria-label="Yêu cầu và phản hồi"
-        aria-live="polite"
-      >
-        <article className={styles.row + (sender ? " " + styles.mine : "")}>
-          <div className={styles.bubble}>
-            <div className="mb-2 text-sm text-slate-500">Yêu cầu xác thực</div>
-            {exchange.questions.map((q, i) => (
-              <p key={i} className={i ? "mt-3" : ""}>
-                {q}
-              </p>
-            ))}
-            {!exchange.questions.length && <p>Yêu cầu chưa có câu hỏi.</p>}
-          </div>
-        </article>
-        {exchange.submitted && (
-          <article className={styles.row + (!sender ? " " + styles.mine : "")}>
-            <div className={styles.bubble}>
-              <div className="mb-2 text-sm text-slate-500">Câu trả lời</div>
-              {exchange.answers.map((text, i) => (
-                <div key={i} className={i ? "mt-4" : ""}>
-                  {exchange.questions.length > 1 && (
-                    <div className={styles.quote}>{exchange.questions[i]}</div>
-                  )}
-                  <p>{text || "Chưa có câu trả lời được lưu cho câu này."}</p>
-                </div>
-              ))}
-            </div>
-          </article>
-        )}
-        {!ended &&
-          (exchange.submitted
-            ? !sender && (
-                <div className={styles.system}>
-                  <p>Đã gửi một lần. Chờ người gửi quyết định.</p>
-                  {/* Their part is done — give them a way out instead of
-                      leaving them staring at a screen they cannot act on. */}
-                  <Link href="/" className="btn-ghost mt-3 !px-4 !py-2 !text-xs">
-                    Về trang chủ
-                  </Link>
-                </div>
-              )
-            : sender && (
-                /* Nothing for the sender to do until a reply lands, so say so
-                   plainly and let them leave. They get a badge in the nav when
-                   the answer arrives. */
-                <div className={styles.system}>
-                  <p>Đang chờ câu trả lời.</p>
-                  <p className="mt-1 text-2xs text-slate-500">
-                    Anh/chị không cần ngồi đợi ở đây. Khi có phản hồi, thanh trên cùng sẽ báo
-                    “Có phản hồi”.
-                  </p>
-                  <Link href="/" className="btn-ghost mt-3 !px-4 !py-2 !text-xs">
-                    Về trang chủ
-                  </Link>
-                </div>
-              ))}
-      </div>
-      {!ended && !sender && exchange.can_respond && (
-        <form
-          className={styles.dock}
-          onSubmit={submit}
-          aria-label="Trả lời một lần"
-        >
+      <div className={styles.body}>
+        <div className={styles.block}>
+          <p className={styles.label}>
+            {sender ? "Câu hỏi anh/chị đã gửi" : "Câu hỏi cần trả lời"}
+          </p>
           {exchange.questions.map((q, i) => (
-            <div key={i} className="mb-3">
+            <p key={i} className={styles.question}>
+              {q}
+            </p>
+          ))}
+          {!exchange.questions.length && (
+            <p className={styles.question}>Yêu cầu chưa có câu hỏi.</p>
+          )}
+        </div>
+
+        {exchange.submitted && (
+          <div className={styles.block}>
+            <p className={styles.label}>
+              {sender ? "Câu trả lời nhận được" : "Câu trả lời của anh/chị"}
+            </p>
+            {exchange.answers.map((text, i) => (
+              <div key={i} className={i ? "mt-3" : ""}>
+                {!single && (
+                  <p className={styles.label}>{exchange.questions[i]}</p>
+                )}
+                <p className={styles.answer}>
+                  {text || "Chưa có câu trả lời được lưu cho câu này."}
+                </p>
+              </div>
+            ))}
+            {sender && !ended && (
+              <p className={styles.hint}>
+                Chỉ anh/chị biết câu trả lời đúng. Nếu khớp thì chuyển khoản;
+                nếu không, dừng lại và gọi qua số đã biết từ trước.
+              </p>
+            )}
+          </div>
+        )}
+
+        {canAnswer &&
+          exchange.questions.map((q, i) => (
+            <div key={i} className={styles.block}>
               <label
                 htmlFor={"verification-answer-" + i}
-                className={
-                  exchange.questions.length === 1
-                    ? "sr-only"
-                    : "mb-2 block text-sm"
-                }
+                className={single ? "sr-only" : styles.label}
               >
-                {exchange.questions.length === 1 ? "Câu trả lời của bạn" : q}
+                {single ? "Câu trả lời của bạn" : q}
               </label>
-              <div className="flex items-start gap-2">
+              <div className="relative mt-1.5">
                 <textarea
                   id={"verification-answer-" + i}
-                  className="input flex-1"
-                  rows={2}
+                  className="input min-h-[88px] py-2.5 pr-[52px] text-sm"
+                  rows={3}
                   required
                   maxLength={2000}
                   value={answers[i] || ""}
                   disabled={disabled || busy}
-                  placeholder="Nhập câu trả lời…"
+                  placeholder="Nhập câu trả lời, hoặc bấm micro để đọc…"
                   /* No browser help of any kind: a suggested completion is a
                      hint, and a hint is exactly what a scammer needs. */
                   autoComplete="off"
@@ -140,57 +130,55 @@ export default function VerificationExchange({
                   autoCapitalize="off"
                   spellCheck={false}
                   data-form-type="other"
-                  onChange={(e) => {
-                    setAnswers(
-                      exchange.questions.map((_, n) =>
-                        n === i ? e.target.value : answers[n] || "",
-                      ),
-                    );
-                    onTyping();
-                  }}
+                  onChange={(e) => change(i, e.target.value)}
                 />
                 {!disabled && !busy && (
-                  <div className="mt-0.5">
+                  <span className="absolute right-2 top-2">
                     <VoiceInput
+                      size="sm"
                       label="Đọc câu trả lời bằng giọng nói"
-                      onText={(t) => {
-                        setAnswers(
-                          exchange.questions.map((_, n) =>
-                            n === i
-                              ? ((answers[n] || "") + " " + t).trim()
-                              : answers[n] || "",
-                          ),
-                        );
-                        onTyping();
-                      }}
+                      onText={(t) =>
+                        change(i, ((answers[i] || "") + " " + t).trim())
+                      }
                     />
-                  </div>
+                  </span>
                 )}
               </div>
             </div>
           ))}
-          <div className="flex items-center gap-3">
-            <p className="flex-1 text-sm text-slate-500">
-              Chỉ gửi được một lần.
-            </p>
+
+        {canAnswer && (
+          <p className={styles.hint}>
+            Chỉ gửi được một lần. Người gửi sẽ tự đối chiếu câu trả lời.
+          </p>
+        )}
+        {error && (
+          <p role="alert" className={styles.error}>
+            {error}
+          </p>
+        )}
+      </div>
+
+      {canAnswer && (
+        <div className={styles.foot}>
+          <div className={styles.actions}>
             <button
-              className="btn-primary"
-              disabled={
-                disabled ||
-                busy ||
-                exchange.questions.some((_, i) => !answers[i]?.trim())
-              }
+              className={styles.primary}
+              disabled={disabled || busy || incomplete}
             >
               {busy ? "Đang gửi…" : "Gửi câu trả lời"}
             </button>
           </div>
-          {error && (
-            <p role="alert" className="mt-2 text-sm text-critical-400">
-              {error}
-            </p>
-          )}
-        </form>
+        </div>
       )}
     </>
+  );
+
+  return canAnswer ? (
+    <form onSubmit={submit} aria-label="Trả lời một lần">
+      {inner}
+    </form>
+  ) : (
+    inner
   );
 }

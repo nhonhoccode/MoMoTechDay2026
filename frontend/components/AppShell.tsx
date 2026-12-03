@@ -32,9 +32,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   // The home page draws its own full-bleed pink band, so it gets no gutter.
   const home = path === "/";
-  // Chat-style screens keep the whole height for the conversation.
-  const room = path.startsWith("/verification/");
-
   return (
     <>
       <NavBar />
@@ -48,7 +45,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
       <Footer />
-      {!room && <BottomNav />}
+      <BottomNav />
     </>
   );
 }

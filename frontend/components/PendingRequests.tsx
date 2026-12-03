@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { apiGet, currentUser } from '@/lib/api';
+import { PENDING_CHANGED } from '@/lib/verification';
 
 type Item = { id: string; kind: string; status: string; role?: string; title: string };
 
@@ -60,9 +61,13 @@ export default function PendingRequests() {
     }
     load();
     const poll = setInterval(load, 20000);
+    // Answering or deciding changes what is pending but not the URL, so the
+    // badge would otherwise sit there stale for up to a poll interval.
+    window.addEventListener(PENDING_CHANGED, load);
     return () => {
       live = false;
       clearInterval(poll);
+      window.removeEventListener(PENDING_CHANGED, load);
     };
   }, [pathname]);
 
@@ -75,7 +80,7 @@ export default function PendingRequests() {
   ) => (
     <Link
       href={items.length === 1 ? `/verification/${items[0].id}` : '/history'}
-      className="inline-flex items-center gap-2 rounded-full bg-momo px-3 py-1.5 text-xs font-semibold text-white transition-transform duration-150 active:scale-95"
+      className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-momo px-3 py-1.5 text-xs font-semibold text-white transition-transform duration-150 active:scale-95"
       title={title(items.length, items[0])}
     >
       <span className="h-1.5 w-1.5 animate-blink rounded-full bg-white" />
@@ -85,7 +90,7 @@ export default function PendingRequests() {
   );
 
   return (
-    <span className="flex items-center gap-2">
+    <span className="flex shrink-0 items-center gap-2">
       {!!replies.length &&
         badge(replies, 'Có phản hồi', (n, first) =>
           n === 1

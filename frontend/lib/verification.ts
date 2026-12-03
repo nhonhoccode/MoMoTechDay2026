@@ -9,6 +9,14 @@ export const STATUS: Record<string, string> = {
   CANCELLED: "Đã hủy",
 };
 export const FINAL = ["APPROVED", "REJECTED", "EXPIRED", "CANCELLED"];
+
+/** Fired when this tab changes what is waiting on the user, so the nav badge
+ *  updates at once instead of at the end of its poll interval. */
+export const PENDING_CHANGED = "antam:pending-changed";
+export const notifyPendingChanged = () => {
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new Event(PENDING_CHANGED));
+};
 export const RISK: Record<string, string> = {
   low: "Ít dấu hiệu rủi ro",
   suspicious: "Có điểm đáng ngờ",

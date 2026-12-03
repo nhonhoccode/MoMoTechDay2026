@@ -11,7 +11,6 @@ import {
   date,
 } from "@/lib/verification";
 import { useSessionRoom } from "@/lib/useSessionRoom";
-import FullScreenPage from "@/components/FullScreenPage";
 import VerificationExchange from "@/components/verification/VerificationExchange";
 import AssessmentResult from "@/components/verification/AssessmentResult";
 import TransferDecision from "@/components/verification/TransferDecision";
@@ -19,10 +18,17 @@ import Icon from "@/components/Icon";
 import styles from "@/components/verification/room.module.css";
 
 type View = "menu" | "info" | "invite" | "ai" | null;
+
+/** mm:ss — a deadline reads as a clock, not as "còn 540 giây". */
+function countdown(total: number) {
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return m + ":" + String(s).padStart(2, "0");
+}
+
 export default function Session({ params }: { params: { id: string } }) {
   const room = useSessionRoom(params.id);
   const { data, connection, update } = room;
-  const frame = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
   const [view, setView] = useState<View>(null);
   const [link, setLink] = useState("");
@@ -38,24 +44,19 @@ export default function Session({ params }: { params: { id: string } }) {
   useEffect(() => {
     setLink(sessionStorage.getItem("antam_invite_" + params.id) || "");
     const timer = setInterval(() => setClock(Date.now()), 1000);
-    const resize = () => {
-      if (frame.current && window.visualViewport?.scale === 1)
-        frame.current.style.height = window.visualViewport.height + "px";
-    };
-    resize();
-    window.visualViewport?.addEventListener("resize", resize);
-    return () => {
-      clearInterval(timer);
-      window.visualViewport?.removeEventListener("resize", resize);
-    };
+    return () => clearInterval(timer);
   }, [params.id]);
   useEffect(() => {
     if (data) setOffset(new Date(data.server_now).getTime() - Date.now());
   }, [data?.server_now]);
   useEffect(() => {
-    if (data?.role === 'sender' && !data.recipient_joined && sessionStorage.getItem('antam_invite_show_' + params.id)) {
-      sessionStorage.removeItem('antam_invite_show_' + params.id);
-      setView('invite');
+    if (
+      data?.role === "sender" &&
+      !data.recipient_joined &&
+      sessionStorage.getItem("antam_invite_show_" + params.id)
+    ) {
+      sessionStorage.removeItem("antam_invite_show_" + params.id);
+      setView("invite");
     }
   }, [data?.id, data?.role, data?.recipient_joined, params.id]);
   useEffect(() => {
@@ -138,148 +139,205 @@ export default function Session({ params }: { params: { id: string } }) {
   const ended = !!data && (FINAL.includes(data.status) || seconds === 0);
   const writable =
     !!data && data.status !== "DRAFT" && !ended && connection === "connected";
+
   if (!data)
     return (
-      <>
-        <FullScreenPage />
-        <div ref={frame} className={styles.room}>
-          <div className="m-auto space-y-3 px-6 text-center">
-            <h1 className="text-base font-medium text-white">An Tâm AI</h1>
-            <p className="text-sm text-slate-500" role={room.error ? "alert" : "status"}>
+      <div className={styles.page}>
+        <div className={styles.card}>
+          <div className={styles.body + " text-center"}>
+            <p
+              className="text-sm text-slate-500"
+              role={room.error ? "alert" : "status"}
+            >
               {room.error || "Đang kết nối…"}
             </p>
-            <Link href="/history" className="btn-ghost !px-4 !py-2 !text-xs">
+            <Link href="/history" className="btn-ghost mt-4 !px-4 !py-2 !text-xs">
               Về lịch sử
             </Link>
           </div>
         </div>
-      </>
+      </div>
     );
+
   const sender = data.role === "sender";
   const hasReply = data.verification_exchange.submitted;
+  const canAnswer = !sender && !ended && data.verification_exchange.can_respond;
   const title = sender ? data.recipient_label : "Người gửi";
-  const status = ended
-    ? "Phiên đã kết thúc"
+
+  /* One status line, one meaning. */
+  const state = ended
+    ? {
+        tone: data.transfer_decision === "will_transfer" ? styles.statusDone : styles.statusStop,
+        text:
+          data.transfer_decision === "will_transfer"
+            ? "Người gửi đã chọn chuyển khoản"
+            : data.transfer_decision === "will_not_transfer"
+              ? "Người gửi đã chọn không chuyển"
+              : seconds === 0
+                ? "Phiên đã hết hạn"
+                : STATUS[data.status] || "Phiên đã kết thúc",
+        live: false,
+      }
     : connection !== "connected"
-      ? "Đang kết nối lại…"
-      : room.peerTyping
-        ? "Đang nhập…"
-        : room.peerOnline
-          ? "Đang trong phiên"
-          : data.recipient_joined
-            ? "Chưa trực tuyến"
-            : "Đang chờ tham gia";
+      ? { tone: styles.statusWait, text: "Đang kết nối lại…", live: true }
+      : hasReply
+        ? sender
+          ? { tone: styles.statusReady, text: "Đã có câu trả lời", live: false }
+          : { tone: styles.statusDone, text: "Đã gửi câu trả lời", live: false }
+        : sender
+          ? {
+              tone: styles.statusWait,
+              text: "Đang chờ " + title + " trả lời",
+              live: true,
+            }
+          : { tone: styles.statusReady, text: "Cần anh/chị trả lời", live: true };
+
   return (
-    <>
-    <FullScreenPage />
-    <div
-      ref={frame}
-      className={styles.room}
-      data-room-ui="verification-message"
-    >
-      <header className={styles.header}>
-        <Link
-          className={styles.back}
-          href={sender ? "/history" : "/"}
-          aria-label="Rời phiên xác thực"
-        >
-          <Icon name="chevronLeft" size={22} strokeWidth={2} />
-        </Link>
-        <div className={styles.avatar} aria-hidden="true">
-          {title[0].toLocaleUpperCase("vi-VN")}
-        </div>
-        <div className={styles.heading}>
-          <h1>{title}</h1>
-          <p role="status">
-            {status}
-            {!ended && seconds !== null && seconds < 60
-              ? " · Còn " + seconds + " giây"
-              : ""}
-          </p>
-        </div>
+    <div className={styles.page}>
+      <div className={styles.card} data-room-ui="verification-message">
+        <header className={styles.header}>
+          <Link
+            className={styles.back}
+            href={sender ? "/history" : "/"}
+            aria-label="Rời phiên xác thực"
+          >
+            <Icon name="chevronLeft" size={22} strokeWidth={2} />
+          </Link>
+          <div className={styles.avatar} aria-hidden="true">
+            {title[0].toLocaleUpperCase("vi-VN")}
+          </div>
+          <div className={styles.heading}>
+            <h1>{title}</h1>
+            <p>Xác minh trước khi chuyển tiền</p>
+          </div>
+          <button
+            className={styles.more}
+            onClick={() => setView("menu")}
+            aria-label="Tùy chọn phiên"
+          >
+            <Icon name="more" size={22} />
+          </button>
+        </header>
+
         <button
-          className={styles.more}
-          onClick={() => setView("menu")}
-          aria-label="Tùy chọn phiên"
+          className={styles.amount}
+          onClick={() => setView("info")}
+          aria-label="Xem chi tiết khoản tiền"
         >
-          <Icon name="more" size={22} />
+          <strong>{money(data.amount_vnd)}</strong>
+          <span>
+            {sender
+              ? "tới " + data.recipient_label
+              : "người gửi muốn chuyển cho anh/chị"}
+          </span>
+          <em>
+            Chi tiết giao dịch
+            <Icon name="chevronRight" size={14} />
+          </em>
         </button>
-      </header>
-      <button
-        className={styles.transfer}
-        onClick={() => setView("info")}
-        aria-label="Thông tin khoản tiền"
-      >
-        <strong>{money(data.amount_vnd)}</strong>
-        <span>{data.purpose}</span>
-        <span aria-hidden="true">
-          <Icon name="chevronRight" size={16} />
-        </span>
-      </button>
-      {sender &&
-        !data.recipient_joined &&
-        !ended &&
-        data.status !== "DRAFT" &&
-        // A linked recipient already has the request in their account; an
-        // invite link here would be noise.
-        data.identity_status !== "linked_account" && (
+
+        <p className={styles.status + " " + state.tone} role="status">
+          <span
+            className={styles.dot + (state.live ? " " + styles.pulse : "")}
+            aria-hidden
+          />
+          {state.text}
+          {!ended && seconds !== null && (sender || !hasReply) && (
+            <span className={styles.clock}>còn {countdown(seconds)}</span>
+          )}
+        </p>
+
+        {sender &&
+          !data.recipient_joined &&
+          !ended &&
+          data.status !== "DRAFT" &&
+          // A linked recipient already has the request in their account; an
+          // invite link here would be noise.
+          data.identity_status !== "linked_account" && (
+            <div className={styles.invite}>
+              <p>Mời người nhận trả lời một lần</p>
+              <button onClick={invite} disabled={busy}>
+                Gửi link mời
+              </button>
+            </div>
+          )}
+        {data.status === "DRAFT" && sender && (
           <div className={styles.invite}>
-            <p>Mời người nhận trả lời một lần</p>
-            <button onClick={invite} disabled={busy}>
-              Gửi link mời
+            <p>Phiên chưa mở</p>
+            <button onClick={() => action("publish")} disabled={busy}>
+              Mở phiên
             </button>
           </div>
         )}
-      {data.status === "DRAFT" && sender && (
-        <div className={styles.invite}>
-          <p>Phiên chưa mở</p>
-          <button onClick={() => action("publish")} disabled={busy}>
-            Mở phiên
-          </button>
-        </div>
-      )}
-      {room.error && (
-        <p className={styles.error} role="alert">
-          {room.error}
-        </p>
-      )}
-      <VerificationExchange
-        data={data}
-        mutate={mutate}
-        disabled={!writable}
-        ended={ended}
-        onTyping={room.typing}
-      />
-      <div className={sender && hasReply && !ended ? styles.dock : ""}>
-        <TransferDecision
+        {room.error && (
+          <p className={styles.error + " mx-4 mt-3"} role="alert">
+            {room.error}
+          </p>
+        )}
+
+        <VerificationExchange
           data={data}
           mutate={mutate}
           disabled={!writable}
-          showActions={sender && hasReply && !ended}
-          request={choiceRequest}
+          ended={ended}
+          onTyping={room.typing}
         />
+
+        {/* The recipient's send button lives inside the form above; every other
+            state gets its footer here. */}
+        {!canAnswer && (
+          <div className={styles.foot}>
+            {sender && hasReply && !ended ? (
+              <TransferDecision
+                data={data}
+                mutate={mutate}
+                disabled={!writable}
+                showActions
+                request={choiceRequest}
+              />
+            ) : (
+              <>
+                {!ended && sender && (
+                  <p className="mb-3 text-center text-xs leading-snug text-slate-500">
+                    Không cần ngồi đợi ở đây. Khi có phản hồi, thanh trên cùng
+                    sẽ báo “Có phản hồi”.
+                  </p>
+                )}
+                {ended && data.transfer_decision === "will_transfer" && (
+                  <p className="mb-3 text-center text-xs leading-snug text-slate-500">
+                    {sender
+                      ? "Thực hiện chuyển tiền trong ứng dụng ngân hàng hoặc ví của bạn."
+                      : "Người gửi thực hiện chuyển tiền ngoài ứng dụng này."}
+                  </p>
+                )}
+                <div className={styles.actions}>
+                  <Link className={styles.secondary} href="/">
+                    <Icon name="home" size={18} />
+                    Về trang chủ
+                  </Link>
+                  {ended && sender && (
+                    <Link className={styles.primary} href="/transfer">
+                      Tạo phiên mới
+                    </Link>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Decision sheet stays mounted so the menu shortcuts can open it. */}
+        {!(sender && hasReply && !ended) && (
+          <TransferDecision
+            data={data}
+            mutate={mutate}
+            disabled={!writable}
+            showActions={false}
+            request={choiceRequest}
+          />
+        )}
       </div>
-      {ended && (
-        <section className={styles.ended} aria-label="Kết quả phiên">
-          <h2>
-            {data.transfer_decision === "will_transfer"
-              ? "Người gửi đã chọn chuyển khoản"
-              : data.transfer_decision === "will_not_transfer"
-                ? "Người gửi đã chọn không chuyển khoản"
-                : seconds === 0
-                  ? "Phiên đã hết hạn"
-                  : STATUS[data.status]}
-          </h2>
-          {data.transfer_decision === "will_transfer" && (
-            <p>
-              {sender
-                ? "Thực hiện chuyển tiền tại ngân hàng hoặc ví của bạn."
-                : "Người gửi thực hiện chuyển tiền ngoài ứng dụng này."}
-            </p>
-          )}
-          {sender && <Link href="/transfer">Tạo phiên mới</Link>}
-        </section>
-      )}
+
       <dialog
         ref={sheet}
         className="sheet"
@@ -403,10 +461,10 @@ export default function Session({ params }: { params: { id: string } }) {
                 {data.recipient_joined
                   ? "Người nhận đã vào phiên. Link mời đã hết hiệu lực."
                   : FINAL.includes(data.status)
-                  ? "Phiên đã kết thúc."
-                  : busy
-                  ? "Đang lấy link…"
-                  : "Chưa lấy được link. Vui lòng thử lại."}
+                    ? "Phiên đã kết thúc."
+                    : busy
+                      ? "Đang lấy link…"
+                      : "Chưa lấy được link. Vui lòng thử lại."}
               </p>
             )}
           </div>
@@ -448,10 +506,7 @@ export default function Session({ params }: { params: { id: string } }) {
               </div>
             )}
             {sender && data.status === "DRAFT" && (
-              <Link
-                href="/transfer"
-                className="underline"
-              >
+              <Link href="/transfer" className="underline">
                 Sửa thông tin
               </Link>
             )}
@@ -488,6 +543,5 @@ export default function Session({ params }: { params: { id: string } }) {
         )}
       </dialog>
     </div>
-    </>
   );
 }
