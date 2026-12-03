@@ -24,7 +24,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import VoiceInput from '@/components/VoiceInput';
 import FullScreenPage from '@/components/FullScreenPage';
-import { ApiError, apiPost, currentUser } from '@/lib/api';
+import { ApiError, apiPost, clearSession, currentUser } from '@/lib/api';
 
 type Contact = {
   id: string;
@@ -129,8 +129,18 @@ export default function TransferPage() {
   }, [confirmSkip]);
 
   useEffect(() => {
-    setUser(currentUser());
-    // Bring back whatever was typed before we had to send them to the login page.
+    /* Signed-in screen. It shows an address book and opens verification
+       sessions on the account's behalf, so pasting the URL while signed out
+       must not render any of it — not even for the instant before a redirect.
+       `ready` stays false, so the skeleton is all an anonymous visitor sees
+       on the way back to the home page. */
+    const signedIn = currentUser();
+    if (!signedIn) {
+      router.replace('/');
+      return;
+    }
+    setUser(signedIn);
+    // Bring back whatever was typed before we left for the assistant.
     try {
       const raw = sessionStorage.getItem(DRAFT_KEY);
       if (raw) {
@@ -166,7 +176,7 @@ export default function TransferPage() {
       /* sessionStorage unavailable — the form just starts empty */
     }
     setReady(true);
-  }, []);
+  }, [router]);
 
   /* The demo address book is the same for every demo login, so the account
      that is signed in would otherwise appear in its own contact list. The
@@ -255,12 +265,6 @@ export default function TransferPage() {
     }
   }
 
-  function saveDraftAndLogin() {
-    persistDraft();
-    try { sessionStorage.setItem("antam_after_login", "/transfer"); } catch { /* navigation still works */ }
-    router.push("/login");
-  }
-
   function askAssistant() {
     persistDraft();
     try {
@@ -328,7 +332,6 @@ export default function TransferPage() {
   /** "Xác minh" moves on to the relationship step of the same wizard. */
   function startVerify() {
     if (!recipient) return;
-    if (!user) return saveDraftAndLogin();
     setError('');
     goStep(STEP_RELATION);
   }
@@ -395,8 +398,12 @@ export default function TransferPage() {
       setSuggestedByAI(q.provider_status === "ok");
       setSuggestionNote(q.note || "");
     } catch (e) {
+      /* The stored session outlived its token. Drop it and leave the same way
+         an anonymous visitor does, instead of carrying on with a wizard whose
+         next request will fail too. */
       if (e instanceof ApiError && e.status === 401) {
-        saveDraftAndLogin();
+        clearSession();
+        router.replace('/');
         return;
       }
       setSuggestions(FALLBACK_QUESTIONS);
@@ -772,16 +779,6 @@ export default function TransferPage() {
               <p className="mt-0.5">Gửi một câu hỏi để người nhận trả lời, rồi mới quyết định.</p>
             </div>
           </div>
-
-          {!user && (
-            <p className="text-sm text-slate-500">
-              Cần{' '}
-              <button className="font-semibold text-momo-text hover:underline" onClick={saveDraftAndLogin}>
-                đăng nhập
-              </button>{' '}
-              để tạo phiên xác minh — thông tin bạn vừa nhập sẽ được giữ lại.
-            </p>
-          )}
 
           {/* Three choices. "Xác minh" is the recommended one and carries the
               visual weight; the other two stay plain so neither is hidden nor
