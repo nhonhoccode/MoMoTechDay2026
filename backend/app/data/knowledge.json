@@ -76,5 +76,144 @@
     ],
     "external_reference": "https://www.bocongan.gov.vn/bai-viet/canh-giac-voi-chieu-tro-lua-dao-dat-coc-thue-nha-tro-qua-mang-1782485063",
     "note": "Tóm tắt biên tập, không phải bản sao toàn văn; kiểm tra nguồn ngày 2026-12-02."
+  },
+  {
+    "id": "job-scam",
+    "title": "Việc nhẹ lương cao và nhiệm vụ đơn hàng",
+    "publisher": "An Tâm AI — hướng dẫn nội bộ",
+    "published_at": "2026-12-03",
+    "url": "/academy#job-scam",
+    "excerpt": "Tuyển cộng tác viên chốt đơn, like video hay làm nhiệm vụ rồi yêu cầu nạp tiền trước để nhận hoa hồng là kịch bản lừa đảo. Vài nhiệm vụ đầu được trả đủ để tạo lòng tin, sau đó số tiền nạp tăng dần và tài khoản bị khóa khi đòi rút. Công việc hợp pháp không bắt người lao động nạp tiền.",
+    "tags": [
+      "việc nhẹ lương cao",
+      "tuyển dụng",
+      "cộng tác viên",
+      "nhiệm vụ",
+      "đơn hàng",
+      "hoa hồng",
+      "nạp tiền"
+    ],
+    "external_reference": "https://canhbao.khonggianmang.vn/"
+  },
+  {
+    "id": "investment-scam",
+    "title": "Mời đầu tư cam kết lợi nhuận cao",
+    "publisher": "An Tâm AI — hướng dẫn nội bộ",
+    "published_at": "2026-12-03",
+    "url": "/academy#investment-scam",
+    "excerpt": "Sàn giao dịch, nhóm đầu tư hay ứng dụng hứa lợi nhuận cố định và cao bất thường là dấu hiệu lừa đảo. Số dư hiển thị trên ứng dụng không chứng minh tiền có thật; thường rút được những lần nhỏ đầu rồi bị đòi thêm thuế, phí để mở lệnh rút.",
+    "tags": [
+      "đầu tư",
+      "lợi nhuận",
+      "sàn giao dịch",
+      "chứng khoán",
+      "tiền ảo",
+      "rút tiền"
+    ],
+    "external_reference": "https://canhbao.khonggianmang.vn/"
+  },
+  {
+    "id": "authority-impersonation",
+    "title": "Giả danh công an, viện kiểm sát, cơ quan thuế",
+    "publisher": "An Tâm AI — hướng dẫn nội bộ",
+    "published_at": "2026-12-03",
+    "url": "/academy#authority-impersonation",
+    "excerpt": "Cuộc gọi báo bạn liên quan vụ án, nợ thuế hoặc sắp bị bắt rồi yêu cầu chuyển tiền vào tài khoản tạm giữ là lừa đảo. Cơ quan nhà nước làm việc bằng giấy mời và tại trụ sở, không điều tra qua điện thoại, không yêu cầu giữ bí mật với gia đình. Hãy gác máy và tự đến cơ quan gần nhất để hỏi.",
+    "tags": [
+      "công an",
+      "viện kiểm sát",
+      "cơ quan thuế",
+      "giả danh",
+      "vụ án",
+      "tài khoản tạm giữ",
+      "giữ bí mật"
+    ],
+    "external_reference": "https://canhbao.khonggianmang.vn/"
+  },
+  {
+    "id": "phishing-link",
+    "title": "Đường dẫn giả mạo và tên miền nhìn giống thật",
+    "publisher": "An Tâm AI — hướng dẫn nội bộ",
+    "published_at": "2026-12-03",
+    "url": "/academy#phishing-link",
+    "excerpt": "Trang giả thường dùng tên miền gần giống thương hiệu, thay chữ hoặc thêm đuôi lạ, và link rút gọn che tên miền đích. Đừng bấm link trong tin nhắn; tự gõ địa chỉ chính thức hoặc mở ứng dụng. Giao diện giống hệt không chứng minh trang thật.",
+    "tags": [
+      "đường dẫn",
+      "link",
+      "tên miền",
+      "giả mạo",
+      "link rút gọn",
+      "tin nhắn",
+      "đăng nhập",
+      "trang web"
+    ],
+    "external_reference": "https://nospam.vncert.vn/"
+  },
+  {
+    "id": "prize-scam",
+    "title": "Trúng thưởng nhưng phải nộp phí nhận giải",
+    "publisher": "An Tâm AI — hướng dẫn nội bộ",
+    "published_at": "2026-12-03",
+    "url": "/academy#prize-scam",
+    "excerpt": "Thông báo trúng thưởng cho chương trình bạn chưa từng đăng ký, kèm yêu cầu nộp thuế, phí hồ sơ hay phí vận chuyển để nhận giải, là lừa đảo. Giải thưởng hợp lệ không bắt người nhận chuyển tiền trước.",
+    "tags": [
+      "trúng thưởng",
+      "quà tặng",
+      "phí nhận giải",
+      "may mắn",
+      "chương trình"
+    ],
+    "external_reference": "https://canhbao.khonggianmang.vn/"
+  },
+  {
+    "id": "delivery-scam",
+    "title": "Đơn hàng lỗi, sai địa chỉ và phí giao lại",
+    "publisher": "An Tâm AI — hướng dẫn nội bộ",
+    "published_at": "2026-12-03",
+    "url": "/academy#delivery-scam",
+    "excerpt": "Tin nhắn báo đơn hàng treo, sai địa chỉ hoặc cần đóng phí lưu kho thường dẫn tới trang thanh toán giả. Kiểm tra đơn trong ứng dụng mua hàng chính thức, không bấm link trong tin nhắn và không thanh toán cho người gọi tự xưng shipper khi chưa nhận hàng.",
+    "tags": [
+      "đơn hàng",
+      "shipper",
+      "giao hàng",
+      "phí lưu kho",
+      "hoàn tiền",
+      "địa chỉ"
+    ],
+    "external_reference": "https://nospam.vncert.vn/"
+  },
+  {
+    "id": "deepfake-call",
+    "title": "Video call và giọng nói có thể bị làm giả",
+    "publisher": "An Tâm AI — hướng dẫn nội bộ",
+    "published_at": "2026-12-03",
+    "url": "/academy#deepfake-call",
+    "excerpt": "Khuôn mặt trong cuộc gọi video và giọng nói qua điện thoại đều có thể dựng từ ảnh và video công khai. Cuộc gọi ngắn, hình mờ, tiếng trễ rồi tắt máy ngay là dấu hiệu đáng ngờ. Hãy gọi lại bằng số đã lưu và hỏi điều chỉ hai người biết, không có trên mạng xã hội.",
+    "tags": [
+      "video call",
+      "giọng nói",
+      "deepfake",
+      "giả mạo",
+      "người thân",
+      "gọi lại"
+    ],
+    "external_reference": "https://canhbao.khonggianmang.vn/"
+  },
+  {
+    "id": "after-transfer",
+    "title": "Đã chuyển tiền rồi thì làm gì ngay",
+    "publisher": "An Tâm AI — hướng dẫn nội bộ",
+    "published_at": "2026-12-03",
+    "url": "/academy#after-transfer",
+    "excerpt": "Liên hệ ngay ngân hàng hoặc ví của bạn qua tổng đài chính thức để báo giao dịch nghi ngờ lừa đảo và hỏi khả năng tra soát, càng sớm càng tốt. Giữ lại tin nhắn, số tài khoản, ảnh màn hình và biên lai, rồi trình báo cơ quan công an gần nhất. Không nộp thêm tiền cho bất kỳ ai hứa lấy lại khoản đã mất.",
+    "tags": [
+      "mất tiền",
+      "tra soát",
+      "trình báo",
+      "lấy lại tiền",
+      "biên lai",
+      "tổng đài"
+    ],
+    "external_reference": "https://canhbao.khonggianmang.vn/"
   }
 ]

@@ -50,10 +50,16 @@ function safeAnswer(value: unknown): AssistantAnswer | undefined {
           if (!value || typeof value !== "object") return [];
           const source = value as Record<string, unknown>;
           const url = safeString(source.url, 1000);
-          try {
-            if (new URL(url).protocol !== "https:") return [];
-          } catch {
-            return [];
+          // Most guidance articles live in this app ("/academy#otp"), so a
+          // relative path is a valid source and used to be dropped on reload.
+          // "//host" only looks relative — it is another origin.
+          const internal = url.startsWith("/") && !url.startsWith("//");
+          if (!internal) {
+            try {
+              if (new URL(url).protocol !== "https:") return [];
+            } catch {
+              return [];
+            }
           }
           return [
             {
