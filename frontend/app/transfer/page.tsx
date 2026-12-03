@@ -64,7 +64,12 @@ type RelationId = (typeof RELATIONS)[number]['id'];
 
 const BANKS = ['Ngân hàng A (demo)', 'Ngân hàng B (demo)', 'Ngân hàng C (demo)', 'Ví điện tử D (demo)'];
 const QUICK_AMOUNTS = [500_000, 2_000_000, 5_000_000, 20_000_000];
-const STEPS = ['Người nhận', 'Số tiền', 'Xác nhận'];
+const PAY_STEPS = ['Người nhận', 'Số tiền', 'Xác nhận'];
+/* Choosing to verify does not open a dialog on top of the wizard — it adds two
+   more steps to the same wizard, so the screen never stacks. */
+const VERIFY_STEPS = ['Quan hệ', 'Câu hỏi'];
+const STEP_RELATION = PAY_STEPS.length;      // 3
+const STEP_QUESTION = PAY_STEPS.length + 1;  // 4
 const DRAFT_KEY = 'transfer_draft';
 
 /* Reply deadlines offered as a segmented control; anything else goes through
@@ -99,9 +104,6 @@ export default function TransferPage() {
   const [note, setNote] = useState('');
   const [relation, setRelation] = useState<RelationId | ''>('');
 
-  const [askRelation, setAskRelation] = useState(false);
-  const verificationModal = useRef<HTMLDialogElement>(null);
-  const [askPhase, setAskPhase] = useState<'relation' | 'question'>('relation');
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [question, setQuestion] = useState('');
   const [preferredQuestion, setPreferredQuestion] = useState("");
@@ -116,10 +118,6 @@ export default function TransferPage() {
   const [sent, setSent] = useState<null | { name: string; amount: number }>(null);
 
   const skipModal = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    if (askRelation && verificationModal.current && !verificationModal.current.open) verificationModal.current.showModal();
-  }, [askRelation]);
 
   useEffect(() => {
     if (confirmSkip && skipModal.current && !skipModal.current.open) skipModal.current.showModal();
@@ -142,7 +140,11 @@ export default function TransferPage() {
         if (d.relation) setRelation(d.relation);
         if (d.durationMinutes) setDurationMinutes(d.durationMinutes);
         if (d.customDuration) setCustomDuration(true);
-        if (typeof d.step === "number") setStep(d.step);
+        // A restored draft has no suggestions loaded yet, so the question
+        // step would be empty. Drop back to the confirm step and let the user
+        // press "Xác minh" again.
+        if (typeof d.step === "number")
+          setStep(Math.min(d.step, PAY_STEPS.length - 1));
         sessionStorage.removeItem(DRAFT_KEY);
       }
       const rawQuestion = sessionStorage.getItem("antam_question_draft");
@@ -161,7 +163,27 @@ export default function TransferPage() {
     setReady(true);
   }, []);
 
-  const contact = CONTACTS.find((c) => c.id === picked) || null;
+  /* The demo address book is the same for every demo login, so the account
+     that is signed in would otherwise appear in its own contact list. The
+     backend refuses a self-transfer anyway; hiding it here means the user is
+     not walked through three steps before being told no. */
+  const contacts = useMemo(
+    () =>
+      CONTACTS.filter(
+        (c) =>
+          !user?.email ||
+          !c.email ||
+          c.email.toLowerCase() !== String(user.email).toLowerCase(),
+      ),
+    [user?.email],
+  );
+  const contact = contacts.find((c) => c.id === picked) || null;
+
+  /* Signing in as someone who was already picked (restored draft, account
+     switch) must not leave a self-transfer selected. */
+  useEffect(() => {
+    if (picked && !contacts.some((c) => c.id === picked)) setPicked("");
+  }, [contacts, picked]);
 
   const recipient = useMemo(() => {
     if (mode === 'contacts' && contact)
@@ -266,13 +288,12 @@ export default function TransferPage() {
     }
   }
 
-  /** Pressing "Xác minh" asks who this person is, then opens the session. */
+  /** "Xác minh" moves on to the relationship step of the same wizard. */
   function startVerify() {
     if (!recipient) return;
     if (!user) return saveDraftAndLogin();
     setError('');
-    setAskPhase('relation');
-    setAskRelation(true);
+    setStep(STEP_RELATION);
   }
 
   function buildPurpose() {
@@ -336,7 +357,7 @@ export default function TransferPage() {
       );
     } finally {
       setBusy(false);
-      setAskPhase("question");
+      setStep(STEP_QUESTION);
     }
   }
 
@@ -386,7 +407,7 @@ export default function TransferPage() {
   if (sent) {
     return (
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
-        <FullScreenPage />
+        <FullScreenPage focus />
         <div className="panel animate-scale-in p-6 text-center sm:p-8">
           <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-momo-soft text-momo-text">
             <Icon name="check" size={30} strokeWidth={2.2} />
@@ -415,6 +436,11 @@ export default function TransferPage() {
     );
   }
 
+  /* The wizard is three steps until the user asks to verify; then it is five.
+     Growing the bar on demand keeps "Bước 3/3" honest for someone who taps
+     "Tin tưởng người này" and never sees the verification steps. */
+  const steps = step >= STEP_RELATION ? [...PAY_STEPS, ...VERIFY_STEPS] : PAY_STEPS;
+
   const RecipientSummary = () =>
     recipient ? (
       <button
@@ -434,7 +460,7 @@ export default function TransferPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-3.5">
-      <FullScreenPage />
+      <FullScreenPage focus />
 
       <header>
         <div className="flex items-center gap-3">
@@ -450,13 +476,17 @@ export default function TransferPage() {
           <div className="min-w-0 flex-1">
             <h1 className="display text-[1.6rem] leading-tight">Chuyển tiền</h1>
             <p className="text-sm text-slate-500">
-              Bước {step + 1}/{STEPS.length} · {STEPS[step]}
+              Bước {step + 1}/{steps.length} · {steps[step]}
             </p>
           </div>
           <span className="chip-momo">Mô phỏng</span>
         </div>
-        <div className="mt-3.5 grid grid-cols-3 gap-1.5" aria-hidden>
-          {STEPS.map((label, i) => (
+        <div
+          className="mt-3.5 grid gap-1.5"
+          style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
+          aria-hidden
+        >
+          {steps.map((label, i) => (
             <span
               key={label}
               className={`h-1 rounded-full transition-colors duration-200 ${
@@ -504,7 +534,7 @@ export default function TransferPage() {
             <>
               <p className="mt-4 px-1 text-[13px] font-semibold text-slate-500">Người nhận gần đây</p>
               <ul className="-mx-1.5 mt-1">
-                {CONTACTS.map((c) => (
+                {contacts.map((c) => (
                   <li key={c.id}>
                     <button
                       onClick={() => {
@@ -717,254 +747,245 @@ export default function TransferPage() {
         </section>
       )}
 
-      {/* ------------- relationship + question, in one sheet ------------- */}
-      {askRelation && recipient && (
-          <dialog
-            ref={verificationModal}
-            onCancel={event => { event.preventDefault(); if (!busy) setAskRelation(false); }}
-            aria-labelledby="verification-question-title"
-            className="sheet"
-          >
-            <span className="sheet-grip" aria-hidden />
-            {askPhase === "relation" ? (
-              <>
-                <h2
-                  id="verification-question-title"
-                  className="text-lg font-bold text-white"
-                >
-                  Người này là ai với bạn?
-                </h2>
-                <p className="mt-1 text-sm leading-snug text-slate-500">
-                  Câu hỏi xác minh sẽ bám theo quan hệ bạn chọn.
-                </p>
-
-                <div
-                  role="radiogroup"
-                  aria-label="Quan hệ với người nhận"
-                  className="mt-4 grid grid-cols-2 gap-2"
-                >
-                  {RELATIONS.map((r) => (
-                    <button
-                      key={r.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={relation === r.id}
-                      onClick={() => setRelation(r.id)}
-                      className="option"
-                    >
-                      <span className="radio-dot" aria-hidden />
-                      <span className="min-w-0">
-                        <span className="block text-sm font-semibold text-white">{r.label}</span>
-                        <span className="mt-0.5 block text-xs leading-snug text-slate-500">{r.hint}</span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-
-                {relationWarning && (
-                  <p className="note-caution mt-3 text-[13px]">
-                    <Icon name="alert" size={17} className="mt-0.5 shrink-0 text-[rgb(var(--warn-text))]" />
-                    {relationWarning}
-                  </p>
-                )}
-
-                <div className="mt-5 flex gap-3">
-                  <button
-                    className="btn-ghost"
-                    disabled={busy}
-                    onClick={() => setAskRelation(false)}
-                  >
-                    Quay lại
-                  </button>
-                  <button
-                    className="btn-primary flex-1"
-                    disabled={!relation || busy}
-                    onClick={() => loadQuestions()}
-                  >
-                    {busy && <span className="btn-spinner" />}
-                    {busy ? "Đang gợi ý…" : "Tiếp tục"}
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <h2
-                  id="verification-question-title"
-                  className="text-lg font-bold text-white"
-                >
-                  Hỏi {recipient.name} một câu
-                </h2>
-                <p className="mt-1 text-[13px] leading-snug text-slate-500">
-                  {relation === "nguoi_la" || relation === "khach_hang"
-                    ? "Đối chiếu thỏa thuận qua một kênh anh/chị đã biết."
-                    : "Hỏi điều chỉ hai người biết, không có trên mạng xã hội."}
-                </p>
-
-                {/* ---- suggestions: a quiet menu, not three competing cards ---- */}
-                <div className="mt-5 flex items-center justify-between gap-2">
-                  <span className="sheet-label inline-flex items-center gap-1.5">
-                    <Icon
-                      name="sparkle"
-                      size={13}
-                      className={suggestedByAI ? "text-momo-text" : undefined}
-                    />
-                    {suggestedByAI ? "AI gợi ý" : "Câu hỏi mẫu"}
-                  </span>
-                  <button
-                    type="button"
-                    className="-mr-1.5 inline-flex min-h-[32px] items-center rounded-lg px-1.5 text-[13px] font-medium text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline disabled:opacity-50"
-                    disabled={busy}
-                    onClick={() => loadQuestions(true)}
-                  >
-                    {busy ? "Đang gợi ý…" : "Đổi gợi ý"}
-                  </button>
-                </div>
-
-                <div
-                  role="radiogroup"
-                  aria-label="Câu hỏi gợi ý"
-                  className="suggest-group mt-1.5"
-                >
-                  {suggestions.map((sug, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      role="radio"
-                      aria-checked={sug.trim() === question.trim()}
-                      onClick={() => setQuestion(sug)}
-                      className="suggest-row"
-                    >
-                      <span className="radio-dot-sm" aria-hidden />
-                      <span className="min-w-0">{sug}</span>
-                    </button>
-                  ))}
-                </div>
-                {suggestionNote && (
-                  <p className="mt-1.5 text-[11px] leading-snug text-slate-500" role="status">
-                    {suggestionNote}
-                  </p>
-                )}
-
-                {/* ---- the single source of truth: what actually gets sent ---- */}
-                <div className="mt-4 flex items-baseline justify-between">
-                  <label htmlFor="verification-question" className="sheet-label">
-                    Câu sẽ gửi
-                  </label>
-                  <span className="text-[11px] tabular-nums text-slate-600">
-                    {question.trim().length}/500
-                  </span>
-                </div>
-                <div className="relative mt-1.5">
-                  <textarea
-                    id="verification-question"
-                    className="input min-h-[74px] py-2.5 pr-[52px] text-sm"
-                    rows={2}
-                    maxLength={500}
-                    placeholder="Chọn một gợi ý, tự nhập, hoặc bấm micro để đọc"
-                    value={question}
-                    onChange={(e) => setQuestion(e.target.value)}
-                  />
-                  <span className="absolute right-2 top-2">
-                    <VoiceInput
-                      size="sm"
-                      label="Đọc câu hỏi bằng giọng nói"
-                      onError={setError}
-                      onText={(t) => setQuestion((q) => (q ? q + " " : "") + t)}
-                    />
-                  </span>
-                </div>
-                <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-slate-500">
-                  <Icon name="lock" size={13} className="mt-px shrink-0" />
-                  Không hỏi OTP, mật khẩu, số thẻ. Câu trả lời để anh/chị tự
-                  đối chiếu, không bảo đảm danh tính.
-                </p>
-
-                {/* ---- deadline ---- */}
-                <div className="mt-4 flex items-baseline justify-between">
-                  <span className="sheet-label">Thời hạn trả lời</span>
-                  <button
-                    type="button"
-                    className="-mr-1.5 min-h-[28px] rounded-lg px-1.5 text-[11px] font-medium text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline"
-                    aria-pressed={customDuration}
-                    onClick={() => setCustomDuration((v) => !v)}
-                  >
-                    {customDuration ? "Dùng mốc sẵn" : "Tùy chỉnh"}
-                  </button>
-                </div>
-                {customDuration ? (
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <input
-                      aria-label="Thời hạn tùy chỉnh (phút)"
-                      className="input w-28 !py-2 text-sm"
-                      type="number"
-                      min={1}
-                      max={1440}
-                      value={durationMinutes}
-                      onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                    />
-                    <span className="text-[13px] text-slate-500">phút (1–1440)</span>
-                  </div>
-                ) : (
-                  <div role="radiogroup" aria-label="Thời hạn trả lời" className="seg mt-1.5">
-                    {DURATION_PRESETS.map((d) => (
-                      <button
-                        key={d.minutes}
-                        type="button"
-                        role="radio"
-                        aria-checked={durationMinutes === d.minutes}
-                        aria-selected={durationMinutes === d.minutes}
-                        className="seg-item !min-h-[36px] !px-1 !text-[12px]"
-                        onClick={() => setDurationMinutes(d.minutes)}
-                      >
-                        {d.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {/* ---- actions ---- */}
-                <div className="mt-4 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    className="-ml-1.5 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-1.5 text-[13px] font-semibold text-momo-text disabled:opacity-50"
-                    disabled={busy}
-                    onClick={askAssistant}
-                  >
-                    <Icon name="sparkle" size={14} />
-                    Hỏi trợ lý AI
-                  </button>
-                  <span className="text-right text-[11px] leading-snug text-slate-600">
-                    {recipientAvailable
-                      ? "Gửi thẳng vào tài khoản người nhận"
-                      : "Sẽ tạo link mời để gửi riêng"}
-                  </span>
-                </div>
-                <div className="mt-3 flex gap-3">
-                  <button
-                    className="btn-ghost"
-                    disabled={busy}
-                    onClick={() => setAskPhase("relation")}
-                  >
-                    Quay lại
-                  </button>
-                  <button
-                    className="btn-primary flex-1"
-                    disabled={busy || !question.trim()}
-                    onClick={sendRequest}
-                  >
-                    {busy ? <span className="btn-spinner" /> : <Icon name="send" size={17} strokeWidth={1.9} />}
-                    {busy ? "Đang gửi…" : recipientAvailable ? 'Gửi câu hỏi' : 'Tạo link mời'}
-                  </button>
-                </div>
-              </>
-            )}
-
-            {error && (
-              <p className="note-critical mt-3 text-[13px]" role="alert">
-                {error}
+      {/* ---- step 4: who is this person to you? ---- */}
+      {step === STEP_RELATION && recipient && (
+        <section className="panel animate-step p-4 sm:p-5">
+              <h2 className="text-[17px] font-bold text-white">
+                Người này là ai với bạn?
+              </h2>
+              <p className="mt-1 text-sm leading-snug text-slate-500">
+                Câu hỏi xác minh sẽ bám theo quan hệ bạn chọn.
               </p>
-            )}
-          </dialog>
+
+              <div
+                role="radiogroup"
+                aria-label="Quan hệ với người nhận"
+                className="mt-4 grid grid-cols-2 gap-2"
+              >
+                {RELATIONS.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={relation === r.id}
+                    onClick={() => setRelation(r.id)}
+                    className="option"
+                  >
+                    <span className="radio-dot" aria-hidden />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-white">{r.label}</span>
+                      <span className="mt-0.5 block text-xs leading-snug text-slate-500">{r.hint}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              {relationWarning && (
+                <p className="note-caution mt-3 text-[13px]">
+                  <Icon name="alert" size={17} className="mt-0.5 shrink-0 text-[rgb(var(--warn-text))]" />
+                  {relationWarning}
+                </p>
+              )}
+
+              <div className="mt-5 flex gap-3">
+                <button
+                  className="btn-ghost"
+                  disabled={busy}
+                  onClick={() => setStep(2)}
+                >
+                  Quay lại
+                </button>
+                <button
+                  className="btn-primary flex-1"
+                  disabled={!relation || busy}
+                  onClick={() => loadQuestions()}
+                >
+                  {busy && <span className="btn-spinner" />}
+                  {busy ? "Đang gợi ý…" : "Tiếp tục"}
+                </button>
+              </div>
+          {error && (
+            <p className="note-critical mt-3 text-[13px]" role="alert">
+              {error}
+            </p>
+          )}
+        </section>
+      )}
+
+      {/* ---- step 5: the one question that gets sent ---- */}
+      {step === STEP_QUESTION && recipient && (
+        <section className="panel animate-step p-3.5 sm:p-5">
+              <h2 className="text-[17px] font-bold leading-snug text-white">
+                Hỏi {recipient.name} một câu{" "}
+                <span className="font-normal text-slate-500">
+                  {relation === "nguoi_la" || relation === "khach_hang"
+                    ? "— đối chiếu thỏa thuận qua kênh anh/chị đã biết."
+                    : "— điều chỉ hai người biết, không có trên mạng."}
+                </span>
+              </h2>
+
+              {/* ---- suggestions: a quiet menu, not three competing cards ---- */}
+              <div className="mt-4 flex items-center justify-between gap-2">
+                <span className="sheet-label inline-flex items-center gap-1.5">
+                  <Icon
+                    name="sparkle"
+                    size={13}
+                    className={suggestedByAI ? "text-momo-text" : undefined}
+                  />
+                  {suggestedByAI ? "AI gợi ý" : "Câu hỏi mẫu"}
+                </span>
+                <button
+                  type="button"
+                  className="-mr-1.5 inline-flex min-h-[32px] items-center rounded-lg px-1.5 text-[13px] font-medium text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline disabled:opacity-50"
+                  disabled={busy}
+                  onClick={() => loadQuestions(true)}
+                >
+                  {busy ? "Đang gợi ý…" : "Đổi gợi ý"}
+                </button>
+              </div>
+
+              <div
+                role="radiogroup"
+                aria-label="Câu hỏi gợi ý"
+                className="suggest-group mt-1.5"
+              >
+                {suggestions.map((sug, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    role="radio"
+                    aria-checked={sug.trim() === question.trim()}
+                    onClick={() => setQuestion(sug)}
+                    className="suggest-row"
+                  >
+                    <span className="radio-dot-sm" aria-hidden />
+                    <span className="min-w-0">{sug}</span>
+                  </button>
+                ))}
+              </div>
+              {suggestionNote && (
+                <p className="mt-1.5 text-[11px] leading-snug text-slate-500" role="status">
+                  {suggestionNote}
+                </p>
+              )}
+
+              {/* ---- the single source of truth: what actually gets sent ---- */}
+              <div className="mt-3 flex items-baseline justify-between">
+                <label htmlFor="verification-question" className="sheet-label">
+                  Câu sẽ gửi
+                </label>
+                <span className="text-[11px] tabular-nums text-slate-600">
+                  {question.trim().length}/500
+                </span>
+              </div>
+              <div className="relative mt-1.5">
+                <textarea
+                  id="verification-question"
+                  className="input min-h-[64px] py-2.5 pr-[52px] text-sm"
+                  rows={2}
+                  maxLength={500}
+                  placeholder="Chọn một gợi ý, tự nhập, hoặc bấm micro để đọc"
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                />
+                <span className="absolute right-2 top-2">
+                  <VoiceInput
+                    size="sm"
+                    label="Đọc câu hỏi bằng giọng nói"
+                    onError={setError}
+                    onText={(t) => setQuestion((q) => (q ? q + " " : "") + t)}
+                  />
+                </span>
+              </div>
+              <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-slate-500">
+                <Icon name="lock" size={13} className="mt-px shrink-0" />
+                Không hỏi OTP, mật khẩu, số thẻ. Câu trả lời để anh/chị tự
+                đối chiếu, không bảo đảm danh tính.
+              </p>
+
+              {/* ---- deadline ---- */}
+              <div className="mt-3 flex items-baseline justify-between">
+                <span className="sheet-label">Thời hạn trả lời</span>
+                <button
+                  type="button"
+                  className="-mr-1.5 min-h-[28px] rounded-lg px-1.5 text-[11px] font-medium text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline"
+                  aria-pressed={customDuration}
+                  onClick={() => setCustomDuration((v) => !v)}
+                >
+                  {customDuration ? "Dùng mốc sẵn" : "Tùy chỉnh"}
+                </button>
+              </div>
+              {customDuration ? (
+                <div className="mt-1.5 flex items-center gap-2">
+                  <input
+                    aria-label="Thời hạn tùy chỉnh (phút)"
+                    className="input w-28 !py-2 text-sm"
+                    type="number"
+                    min={1}
+                    max={1440}
+                    value={durationMinutes}
+                    onChange={(e) => setDurationMinutes(Number(e.target.value))}
+                  />
+                  <span className="text-[13px] text-slate-500">phút (1–1440)</span>
+                </div>
+              ) : (
+                <div role="radiogroup" aria-label="Thời hạn trả lời" className="seg mt-1.5">
+                  {DURATION_PRESETS.map((d) => (
+                    <button
+                      key={d.minutes}
+                      type="button"
+                      role="radio"
+                      aria-checked={durationMinutes === d.minutes}
+                      aria-selected={durationMinutes === d.minutes}
+                      className="seg-item !min-h-[36px] !px-1 !text-[12px]"
+                      onClick={() => setDurationMinutes(d.minutes)}
+                    >
+                      {d.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* ---- actions ---- */}
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  className="-ml-1.5 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-1.5 text-[13px] font-semibold text-momo-text disabled:opacity-50"
+                  disabled={busy}
+                  onClick={askAssistant}
+                >
+                  <Icon name="sparkle" size={14} />
+                  Hỏi trợ lý AI
+                </button>
+                <span className="text-right text-[11px] leading-snug text-slate-600">
+                  {recipientAvailable
+                    ? "Gửi thẳng vào tài khoản người nhận"
+                    : "Sẽ tạo link mời để gửi riêng"}
+                </span>
+              </div>
+              <div className="mt-3 flex gap-3">
+                <button
+                  className="btn-ghost"
+                  disabled={busy}
+                  onClick={() => setStep(STEP_RELATION)}
+                >
+                  Quay lại
+                </button>
+                <button
+                  className="btn-primary flex-1"
+                  disabled={busy || !question.trim()}
+                  onClick={sendRequest}
+                >
+                  {busy ? <span className="btn-spinner" /> : <Icon name="send" size={17} strokeWidth={1.9} />}
+                  {busy ? "Đang gửi…" : recipientAvailable ? 'Gửi câu hỏi' : 'Tạo link mời'}
+                </button>
+              </div>
+          {error && (
+            <p className="note-critical mt-3 text-[13px]" role="alert">
+              {error}
+            </p>
+          )}
+        </section>
       )}
 
       {/* ---------------- skip confirmation ---------------- */}

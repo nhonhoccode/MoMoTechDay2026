@@ -29,7 +29,7 @@ export default function BottomNav() {
       <div aria-hidden className="tabbar-spacer h-[calc(68px+env(safe-area-inset-bottom))] md:hidden" />
       <nav
         aria-label="Điều hướng chính"
-        className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-[rgb(var(--line)/0.07)] bg-ink-900/95 backdrop-blur-md md:hidden"
+        className="tabbar pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-[rgb(var(--line)/0.07)] bg-ink-900/95 backdrop-blur-md md:hidden"
       >
         <ul className="mx-auto grid h-[68px] max-w-md grid-cols-5">
           {TABS.map((t) => {

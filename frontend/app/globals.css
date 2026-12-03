@@ -560,14 +560,17 @@ body {
 /* ---------- Single-screen pages ----------
    A page opts in with <FullScreenPage/>, which sets body[data-screen="full"].
    The shell then fills exactly one viewport: header pinned, footer hidden. */
-body[data-screen='full'] {
+body[data-screen='full'],
+body[data-screen='focus'] {
   height: 100svh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
-body[data-screen='full'] > header { flex: none; }
-body[data-screen='full'] > main {
+body[data-screen='full'] > header,
+body[data-screen='focus'] > header { flex: none; }
+body[data-screen='full'] > main,
+body[data-screen='focus'] > main {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -576,8 +579,36 @@ body[data-screen='full'] > main {
   padding-top: 1rem;
   padding-bottom: 1rem;
 }
-body[data-screen='full'] > footer { display: none; }
+body[data-screen='full'] > footer,
+body[data-screen='focus'] > footer { display: none; }
 body[data-screen='full'] > .tabbar-spacer { flex: none; }
+body[data-screen='focus'] > .tabbar-spacer,
+body[data-screen='focus'] .tabbar { display: none; }
+
+/* Short viewports — a landscape phone, a 13" laptop with a browser chrome, a
+   half-height window. A focused step tightens instead of scrolling, because
+   the action button below the fold is the one thing it cannot afford to hide.
+   Tall viewports are untouched. */
+@media (max-height: 820px) {
+  body[data-screen='focus'] .suggest-row { padding: 6px 12px; font-size: 12.5px; }
+  body[data-screen='focus'] .radio-dot-sm { margin-top: 2px; }
+  body[data-screen='focus'] textarea.input { min-height: 54px; }
+  body[data-screen='focus'] .seg-item { min-height: 30px; }
+  body[data-screen='focus'] .option { padding-top: 8px; padding-bottom: 8px; }
+  body[data-screen='focus'] .btn { min-height: 42px; }
+  body[data-screen='focus'] .panel { padding-top: 12px; padding-bottom: 12px; }
+}
+
+/* Shorter still: give back the shell's own breathing room and the page title's
+   display size, which are the last things on screen that are decoration. */
+@media (max-height: 780px) {
+  body[data-screen='focus'] > main { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  body[data-screen='focus'] .display { font-size: 1.3rem; }
+  body[data-screen='focus'] .suggest-row { padding-top: 4px; padding-bottom: 4px; }
+  body[data-screen='focus'] .sheet-label { font-size: 10px; }
+  body[data-screen='focus'] .seg { padding: 2px; }
+  body[data-screen='focus'] .panel { padding-top: 10px; padding-bottom: 10px; }
+}
 
 /* ---------- Theme toggle ---------- */
 .theme-icon { transition: opacity 0.25s ease, transform 0.25s var(--ease-out); }
