@@ -40,10 +40,17 @@ export default function NavBar() {
         <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label="Điều hướng chính">
           {LINKS.map((l) => {
             const active = pathname.startsWith(l.href);
+            /* /transfer sends signed-out visitors home, so pointing a nav tab at
+               it would just bounce them. Offer the login they actually need. */
+            const gated = l.href === '/transfer' && !user;
             return (
               <Link
                 key={l.href}
-                href={l.href}
+                href={gated ? '/login' : l.href}
+                onClick={() => {
+                  if (gated)
+                    try { sessionStorage.setItem('antam_after_login', '/transfer'); } catch { /* navigation still works */ }
+                }}
                 aria-current={active ? 'page' : undefined}
                 className={`whitespace-nowrap rounded-full px-3 py-2 text-sm transition-colors duration-150 ${
                   active

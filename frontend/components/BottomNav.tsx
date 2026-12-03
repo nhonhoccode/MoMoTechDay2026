@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { currentUser } from '@/lib/api';
 import Icon, { type IconName } from './Icon';
 
 const TABS: { href: string; label: string; icon: IconName; center?: boolean }[] = [
@@ -15,7 +17,18 @@ const TABS: { href: string; label: string; icon: IconName; center?: boolean }[] 
 /** Phone-only tab bar: five tabs, the most-used action raised in the middle. */
 export default function BottomNav() {
   const path = usePathname();
+  const [signedIn, setSignedIn] = useState(true);
+  useEffect(() => setSignedIn(!!currentUser()), [path]);
   const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+
+  /* /transfer sends signed-out visitors home, so pointing a tab at it would just
+     bounce them. Offer the login they actually need, and come back afterwards. */
+  const target = (href: string) =>
+    href === '/transfer' && !signedIn ? '/login' : href;
+  const remember = (href: string) => () => {
+    if (href === '/transfer' && !signedIn)
+      try { sessionStorage.setItem('antam_after_login', '/transfer'); } catch { /* navigation still works */ }
+  };
 
   return (
     <>
@@ -32,7 +45,8 @@ export default function BottomNav() {
               return (
                 <li key={t.href} className="flex justify-center">
                   <Link
-                    href={t.href}
+                    href={target(t.href)}
+                    onClick={remember(t.href)}
                     aria-current={on ? 'page' : undefined}
                     className="group flex flex-col items-center"
                   >
@@ -53,7 +67,8 @@ export default function BottomNav() {
             return (
               <li key={t.href}>
                 <Link
-                  href={t.href}
+                  href={target(t.href)}
+                  onClick={remember(t.href)}
                   aria-current={on ? 'page' : undefined}
                   className={`flex h-full flex-col items-center justify-center gap-1 transition-transform duration-150 ease-out active:scale-95 ${
                     on ? 'text-momo-text' : 'text-slate-500'
